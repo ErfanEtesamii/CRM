@@ -19,7 +19,7 @@ ACTION_VERBS = {
     "create": "ایجاد کرد", "update": "ویرایش کرد", "delete": "حذف کرد", "restore": "بازگرداند",
     "login": "وارد سیستم شد", "login_failed": "ورود ناموفق داشت", "logout": "از سیستم خارج شد",
     "export": "خروجی گرفت", "import": "اطلاعات وارد کرد", "permission_change": "دسترسی‌ها را تغییر داد",
-    "deactivate": "غیرفعال کرد", "merge": "ادغام کرد",
+    "deactivate": "غیرفعال کرد", "merge": "ادغام کرد", "bulk_update": "به‌صورت گروهی ویرایش کرد",
 }
 ACTOR_BADGES = {"user": "UI", "api": "API", "automation": "اتوماسیون", "sync": "همگام‌سازی", "system": "سیستم"}
 

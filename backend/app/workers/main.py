@@ -96,6 +96,15 @@ async def nightly_people(ctx):
     await _per_tenant(run)
 
 
+async def nightly_health(ctx):
+    """Stagnant / rotten flags for open deals and cases (Module 5 extends this in Part 4)."""
+    from app.modules.pipelines.service import recompute_all_health
+
+    async def run(s):
+        await recompute_all_health(s)
+    await _per_tenant(run)
+
+
 async def startup(ctx):
     setup_logging()
 
@@ -109,4 +118,5 @@ class WorkerSettings:
         cron(ensure_audit_partitions, hour={1}, minute={10}, run_at_startup=True),
         cron(cleanup_auth, hour={3}, minute={30}),
         cron(nightly_people, hour={2}, minute={15}),
+        cron(nightly_health, hour={2}, minute={45}),
     ]

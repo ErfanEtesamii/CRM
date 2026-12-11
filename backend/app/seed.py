@@ -82,6 +82,7 @@ async def seed():
                     session.add(Holiday(day=day, title=title))
 
         await seed_people(session, owner, javad, sara, reza, maryam)
+        await seed_pipelines(session, owner, javad, sara, reza, maryam)
 
         if not owner.settings.get("demo_seeded"):
             await notify(session, owner, "system", "به Faraz CRM خوش آمدید", "بخش ۱ (کاربران، دسترسی‌ها و موتورهای مشترک) آماده است.")
@@ -164,6 +165,139 @@ async def seed_people(session, owner, javad, sara, reza, maryam):
     await ps.set_followup(session, "company", comp["فولاد مبارکه"].id, "quarterly", javad.id)
     await ps.refresh_stats(session)
     owner.settings = {**owner.settings, "people_seeded": True}
+
+
+# Didar's pipelines at Farazhonar (DIDAR_FEATURES.md). Stage lists for سفارشات and سرنخ تازه are
+# Didar's; the others are reasonable defaults (DECISIONS.md) the owner edits in the pipeline editor.
+# (name, emoji, probability, stagnant_days, rotten_days, is_final)
+DEAL_PIPELINES = [
+    ("سفارشات", True, 10, [
+        ("مشتری جدید", "🆕", 10, 2, None, False), ("اکسپرس", "⚡", 20, 1, None, False),
+        ("درحال بررسی", "🔍", 30, 3, None, False), ("درحال هماهنگی", "📞", 40, 3, None, False),
+        ("کالا", "📦", 50, 5, None, False), ("بسته‌بندی", "🎁", 70, 2, None, False),
+        ("آماده ارسال", "✅", 80, 2, None, False), ("ارسال", "🚚", 90, 5, None, False),
+        ("تحویل", "🏁", 100, None, None, True)]),
+    ("تیم فروش", True, 21, [
+        ("سرنخ واجد شرایط", "🎯", 10, 7, 14, False), ("تماس اولیه", "☎️", 20, 7, 14, False),
+        ("ارسال پیش‌فاکتور", "📄", 40, 10, 21, False), ("مذاکره", "🤝", 60, 10, 21, False),
+        ("قرارداد", "✍️", 90, 7, 14, True)]),
+    ("باشگاه اینترنتی", False, 30, [
+        ("عضو جدید", "🌱", 0, None, None, False), ("خرید اول", "🛒", 0, 30, None, False),
+        ("خرید دوم", "🔁", 0, 60, None, False), ("مشتری وفادار", "💎", 0, None, None, True)]),
+    ("باشگاه سازمانی", False, 60, [
+        ("عضو جدید", "🌱", 0, None, None, False), ("خرید اول", "🛒", 0, 60, None, False),
+        ("قرارداد سالانه", "📑", 0, None, None, True)]),
+    ("باشگاه حضوری", False, 30, [
+        ("عضو جدید", "🌱", 0, None, None, False), ("خرید اول", "🛒", 0, 30, None, False),
+        ("مشتری وفادار", "💎", 0, None, None, True)]),
+    ("فعال‌سازی گارانتی", False, None, [
+        ("درخواست جدید", "📥", 0, 2, None, False), ("بررسی مدارک", "🔍", 0, 3, None, False),
+        ("فعال شد", "🛡️", 0, None, None, True)]),
+    ("دریافت کاتالوگ", True, 14, [
+        ("درخواست کاتالوگ", "📥", 10, 2, None, False), ("ارسال کاتالوگ", "📘", 20, 3, None, False),
+        ("پیگیری", "📞", 40, 7, None, False), ("علاقه‌مند به خرید", "⭐", 60, None, None, True)]),
+]
+CASE_PIPELINES = [
+    ("سرنخ تازه", False, 7, [
+        ("سرنخ اولیه", "🌱", 0, 2, None, False), ("درحال تماس", "📞", 0, 3, None, False),
+        ("تماس گرفته شد", "☑️", 0, 5, None, False), ("معامله ایجاد شد", "🤝", 0, None, None, True),
+        ("سرنخ مهم", "⭐", 0, 3, None, False)]),
+    ("تسویه فاکتورهای سازمانی", False, 30, [
+        ("فاکتور صادر شد", "🧾", 0, 7, None, False), ("ارسال به امور مالی", "📤", 0, 14, None, False),
+        ("در انتظار پرداخت", "⏳", 0, 21, None, False), ("تسویه شد", "✅", 0, None, None, True)]),
+]
+
+
+async def seed_pipelines(session, owner, javad, sara, reza, maryam):
+    """Module 4 demo data (idempotent): lookups, Didar's pipelines and demo deals and cases."""
+    from datetime import timedelta
+    from app.core.base import utcnow
+    from app.modules.people.models import Company, Person
+    from app.modules.pipelines import service as pv
+    from app.modules.pipelines.models import LostReason, Pipeline, Source, Tag
+    from app.shared.jalali import tehran_today
+    await pv.ensure_lookups(session)
+    if owner.settings.get("pipelines_seeded"):
+        return
+    pls = {}
+    for kind, defs in (("deal", DEAL_PIPELINES), ("case", CASE_PIPELINES)):
+        for name, use_prob, rot, stages in defs:
+            ex = (await session.execute(select(Pipeline).where(Pipeline.kind == kind, Pipeline.name == name))
+                  ).scalar_one_or_none()
+            if ex is None:
+                ex = await pv.save_pipeline(session, kind=kind, name=name, use_probability=use_prob,
+                                            global_rotten_days=rot, stages_in=[
+                                                pv.StageIn(name=n, emoji=e, default_probability=p, stagnant_days=sd,
+                                                           rotten_days=rd, is_final=f)
+                                                for n, e, p, sd, rd, f in stages])
+            pls[name] = {s.name: s for s in await pv.stages(session, ex.id)}
+    person = {p.display_name: p for p in (await session.execute(select(Person))).scalars()}
+    comp = {c.name: c for c in (await session.execute(select(Company))).scalars()}
+    tag = {t.name: t.id for t in (await session.execute(select(Tag))).scalars()}
+    src = {s.name: s.id for s in (await session.execute(select(Source))).scalars()}
+    reasons = {r.name: r.id for r in (await session.execute(select(LostReason))).scalars()}
+    today, now = tehran_today(), utcnow()
+
+    async def deal(pipe, stage, title, who, owner_u, amount=None, lines=None, days_old=0, tags=(), source=None,
+                   close_in=None, company=None, ext=None):
+        it, _ = await pv.create_item(
+            session, kind="deal", title=title, stage_id=pls[pipe][stage].id, person_id=person[who].id if who else None,
+            company_id=comp[company].id if company else None, owner_id=owner_u.id, amount=amount, lines=lines,
+            tags=[tag[t] for t in tags], source_id=src.get(source), external_ref=ext,
+            expected_close_date=today + timedelta(days=close_in) if close_in is not None else None)
+        if days_old:
+            it.created_at = it.stage_entered_at = now - timedelta(days=days_old)
+            await pv.recompute_health(session, it)
+        return it
+
+    L = lambda t, q, p: {"title": t, "qty": q, "unit_price": p}  # noqa: E731
+    await deal("سفارشات", "مشتری جدید", "سفارش اینترنتی #۴۸۲۱", "مریم احمدی", sara,
+               lines=[L("تابلو فیروزه‌کوبی ۳۰×۴۰", 1, 48_000_000), L("بشقاب میناکاری ۲۰ سانتی", 2, 9_500_000)],
+               source="سایت فرازهنر", tags=["هدیه"], ext="woo-4821")
+    await deal("سفارشات", "اکسپرس", "سفارش دیجی‌کالا ۹۸۳۴۵۶۱", "سفارشات انبار دیجی‌کالا", reza,
+               lines=[L("گلدان قلم‌زنی مس", 3, 6_200_000)], source="دیجی‌کالا", tags=["اکسپرس"], ext="dk-9834561")
+    await deal("سفارشات", "درحال هماهنگی", "سفارش باسلام - علی رضایی", "علی رضایی", reza,
+               lines=[L("جعبه خاتم‌کاری", 1, 12_000_000)], source="باسلام", days_old=5)
+    await deal("سفارشات", "بسته‌بندی", "سفارش حضوری نرگس طاهری", "نرگس طاهری", sara, amount=27_500_000,
+               days_old=1)
+    await deal("سفارشات", "ارسال", "سفارش اسنپ‌شاپ ۷۷۲۱", "محمد کریمی", reza,
+               lines=[L("قاب عکس منبت", 2, 4_800_000)], source="اسنپ‌شاپ", days_old=7)
+    await deal("تیم فروش", "سرنخ واجد شرایط", "هدایای نوروزی بانک ملت", "زهرا موسوی", javad,
+               amount=850_000_000, company="بانک ملت - اداره کل اصفهان", tags=["سازمانی", "فوری"],
+               source="معرفی مشتری", close_in=20)
+    await deal("تیم فروش", "ارسال پیش‌فاکتور", "تندیس‌های همایش فولاد مبارکه", "حسین نجفی", javad,
+               amount=1_200_000_000, company="فولاد مبارکه", tags=["سازمانی"], source="نمایشگاه", close_in=45,
+               days_old=12)
+    await deal("تیم فروش", "مذاکره", "هدیه اساتید دانشگاه اصفهان", "سارا کاظمی", maryam, amount=320_000_000,
+               company="دانشگاه اصفهان", tags=["سازمانی"], close_in=75)
+    await deal("تیم فروش", "تماس اولیه", "تجهیز گالری نقش جهان", "فاطمه صادقی", sara, amount=95_000_000,
+               company="گالری نقش جهان", days_old=25)                        # rotten: 25 days without activity
+    await deal("تیم فروش", "مذاکره", "پکیج هدیه کارکنان گفتینو", "امیر حسینی", sara, amount=140_000_000)
+    won = await deal("تیم فروش", "قرارداد", "سفارش سالانه بانک ملت ۱۴۰۴", "زهرا موسوی", javad, amount=640_000_000,
+                     company="بانک ملت - اداره کل اصفهان", tags=["سازمانی", "مشتری قدیمی"])
+    await pv.mark_won(session, won)
+    lost = await deal("تیم فروش", "ارسال پیش‌فاکتور", "هدایای نمایشگاه الکامپ", "رضا امینی", sara,
+                      amount=210_000_000, source="نمایشگاه")
+    await pv.mark_lost(session, lost, reasons["قیمت بالا"], "پیشنهاد رقیب ۱۵٪ ارزان‌تر بود")
+    await deal("دریافت کاتالوگ", "ارسال کاتالوگ", "کاتالوگ هدایای سازمانی - گفتینو", "امیر حسینی", sara,
+               amount=60_000_000, source="گوگل", close_in=35)
+    await deal("فعال‌سازی گارانتی", "درخواست جدید", "گارانتی تابلو فیروزه‌کوبی", "مریم احمدی", sara)
+    await deal("باشگاه اینترنتی", "خرید اول", "عضویت باشگاه - مریم احمدی", "مریم احمدی", sara)
+
+    async def case(pipe, stage, title, who, owner_u, company=None, tags=()):
+        it, _ = await pv.create_item(session, kind="case", title=title, stage_id=pls[pipe][stage].id,
+                                     person_id=person[who].id if who else None, owner_id=owner_u.id,
+                                     company_id=comp[company].id if company else None, tags=[tag[t] for t in tags])
+        return it
+    await case("سرنخ تازه", "سرنخ اولیه", "تماس ورودی - رضا امینی", "رضا امینی", sara)
+    await case("سرنخ تازه", "سرنخ مهم", "درخواست کاتالوگ فولاد مبارکه", "حسین نجفی", javad, "فولاد مبارکه",
+               ["سازمانی"])
+    lead = await case("سرنخ تازه", "تماس گرفته شد", "سرنخ نمایشگاه - امیر حسینی", "امیر حسینی", sara)
+    await pv.convert_case_to_deal(session, lead, (await session.get(Pipeline, pls["تیم فروش"]["تماس اولیه"]
+                                                                   .pipeline_id)).id)
+    await case("تسویه فاکتورهای سازمانی", "در انتظار پرداخت", "تسویه فاکتور ۱۰۲ بانک ملت", "زهرا موسوی", javad,
+               "بانک ملت - اداره کل اصفهان")
+    owner.settings = {**owner.settings, "pipelines_seeded": True}
 
 
 if __name__ == "__main__":

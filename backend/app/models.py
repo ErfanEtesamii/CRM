@@ -9,6 +9,9 @@ from app.modules.people import models as people_models  # noqa: F401
 from app.modules.people import service as people_service  # noqa: F401  (stats subscriber)
 from app.modules.people import registry as people_registry  # noqa: F401
 from app.modules.people import io_specs as people_io  # noqa: F401
+from app.modules.pipelines import models as pipeline_models  # noqa: F401
+from app.modules.pipelines import registry as pipeline_registry  # noqa: F401
+from app.modules.pipelines import io_specs as pipeline_io  # noqa: F401
 
 
 def load_all():

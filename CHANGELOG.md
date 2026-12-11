@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## [0.3.0] — 2026-12-11 — Part 3: pipelines, deals and cases
+
+### Added
+- **Module 4:** pipelines and stages (emoji, probability, stagnant/rotten days, final stage), one shared `pipeline_items` core for deals and cases, numbering (deals from 7465), people/links/pins per item, deal lines and amount.
+- `move_stage` as the single stage-change path with stage history and time-in-stage; won/lost (reason)/close/reopen rules with permissions; confirmation for planned activities; case → deal conversion; duplicate; soft delete.
+- Pipeline editor (add/reorder/delete stages with item move, delete pipeline with move or archive), lookups for tags, sources and lost reasons.
+- Kanban (drag and drop, per-column count and sum, load more), list with summary, forecast by Jalali month with a column for items with no date, quick filter, saved views and advanced filter on deal/case.
+- Item detail page: fields, lines, people, links, stage times, timeline (audit + stage moves).
+- Health flag columns + nightly job (stub rules); extension points for Module 5.
+- Filter fields, search providers, export, merge children and customer-360 provider for deals/cases.
+- Migration 0003 (only creates tables); seed for demo pipelines and 19 demo items.
+
 ## [0.2.0] — 2026-12-11 — Part 2: people and companies
 
 ### Added

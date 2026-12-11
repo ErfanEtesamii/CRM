@@ -4,7 +4,9 @@ One part per session. Do not start a part before the previous one is ticked.
 
 - [x] Part 1 — Setup + Module 1 (identity) + Module 2 (shared engines) — 2026-12-11, 90 backend + 2 e2e tests green
 - [x] Part 2 — Module 3: people and companies, dedupe/merge, import/export — 2026-12-11, 108 backend + 5 e2e tests green
-- [ ] Part 3 — Module 4: pipelines, stages, deals and cases
+- [x] Part 3 — Module 4: pipelines, stages, deals and cases (2026-12-11) — backend 125 tests passing (17 new), e2e 7 passing (2 new)
+  - For Part 4/5: call `register_open_activities` / `register_close_activities` / `register_health_provider`; listen to `item.stage_changed`, `deal.won`, `deal.lost`, `deal.reopened`, `case.closed`; set `last_activity_done_at`.
+  - For Part 6: add an FK on `DealLine.product_id`; turn on bulk SMS and the payment buttons.
 - [ ] Part 4 — Module 5: activities, calendar, reminders, health flags, My day
 - [ ] Part 5 — Module 6: products, inventory, proformas, invoices, payments
 - [ ] Part 6 — Module 7: SMS

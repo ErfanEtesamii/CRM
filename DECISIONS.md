@@ -50,3 +50,23 @@ Choices made where SPEC.md was silent or ambiguous (Part 0 rule 4). Newest at th
 41. **Bulk actions** «ارسال پیامک» and «عضویت در باشگاه» are visible but disabled until Parts 6 and 9 (the API answers 501). People have no tags in the spec's data model, so "add tag" is covered by groups. Bulk owner change/VIP/delete on more than one record needs `bulk.edit`.
 42. **Custom fields in filters:** `filter_engine.SYNC_HOOKS` refreshes runtime custom-field filter fields before the filter-field list, describe, saved views and list queries.
 43. **Alembic autogenerate** now ignores `audit_logs_*` partitions and `test_demo_*` tables (it had proposed dropping the partitions).
+
+## Part 3 — pipelines, deals and cases
+
+44. **One core for deals and cases:** both are rows in `pipeline_items` (`kind` = deal/case) with shared stages, history, people, links and pins. Deal-only fields (amount, probability, lines, payment status, won/lost) are empty for cases.
+45. **`move_stage` is the only way an item changes stage** (kanban drop, edit form, bulk, API, pipeline/stage deletion). It writes `stage_history`, resets `stage_entered_at` and emits `item.stage_changed`. Only open items move. Moving to another pipeline is allowed if the kind matches.
+46. **Probability:** a deal takes the stage's default probability on each move (only when its pipeline uses probability), unless a user set it by hand since the last move (`probability_manual`).
+47. **Won/lost/reopen:** won and lost need `deals.mark_won` and `deals.mark_lost`. Lost needs a reason. Reopen needs the permission matching the previous status. If a deal is won while it still has planned activities, the API asks the user to confirm (cancel or keep them) through `register_open_activities` / `register_close_activities`. Module 5 fills these in; until then the list is empty.
+48. **Health flags are a stub until Part 4/5.** The columns exist. «راکد» (stagnant) counts from `stage_entered_at` against the stage's `stagnant_days`. «فاسد» (rotten) counts from `last_activity_done_at`, or `created_at` if there is none, against the stage's `rotten_days`, or the pipeline's `global_rotten_days` if the stage has none. A nightly job (02:45) recomputes them, and `register_health_provider` lets Module 5 add rules.
+49. **Deleting a stage** is a soft delete. Its items must be given a target stage. Only open items get a history row. The last stage of a pipeline cannot be deleted.
+50. **Deleting a pipeline** archives it and never drops data. Its items are moved to another pipeline, or archived along with it. The last pipeline of a kind cannot be deleted.
+51. **Deal amount:** if the deal has lines, the amount is the sum of the lines unless a user typed an amount (`amount_manual`). `DealLine.product_id` has no foreign key until Module 6 (products).
+52. **Amounts in board, list and forecast sums** include only rows the user may see. Without `deals.see_others_amount`, the sum covers only the user's own deals. Hidden rows with `hidden.see_titles` show a masked title.
+53. **The quick filter** (owner, tag, source, today, stagnant, rotten…) is converted into ordinary filter-engine nodes, so saved views and the advanced filter use the same path.
+54. **The last-used pipeline** is stored per user in `user.settings["last_pipeline"][kind]`.
+55. **Lookups** (lost reasons, sources) need `settings.manage`. Any user can create tags. Default lost reasons, sources and tags are seeded. The seeded lists are my choice and can be changed in settings.
+56. **Seeded pipelines:** «سفارشات» and «سرنخ تازه» follow Didar's stages. The stages of تیم فروش, the three باشگاه pipelines, فعال‌سازی گارانتی, دریافت کاتالوگ and تسویه فاکتورهای سازمانی are **my invention**, and you should review them.
+57. **Converting a case to a deal** links the two, moves the case to «معامله ایجاد شد» (the stage is created if missing) and closes it.
+58. **Won deals count toward customer-360 LTV** until invoices exist (Module 6).
+59. **Placeholders:** bulk SMS (501, until Part 6), the club box and the payment buttons on the deal page (Parts 6/9), and the activity/note composer on the timeline (Part 4). The timeline already shows the audit trail and stage moves.
+60. `Person.source_id` still has no foreign key to `sources`. It will be added in a later migration after checking existing data.

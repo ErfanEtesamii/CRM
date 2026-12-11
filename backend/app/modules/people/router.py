@@ -735,7 +735,7 @@ async def create_export(body: ExportIn, user=Depends(current_user), session: Asy
                                          "permission": spec.permission})
     try:
         if body.filter:
-            await sync_custom_filters(session, body.entity)
+            await fe.sync_entity(session, body.entity)
             fe.compile_filter(body.filter, body.entity, fe.Ctx(user_id=user.id))     # validate now
         j = await sio.create_export(session, user, body.entity, body.filter, body.columns)
     except sio.RowError as e:
