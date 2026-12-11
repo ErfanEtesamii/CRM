@@ -1,0 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+html.dark { color-scheme: dark; }
+body { @apply bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100 font-sans antialiased; }
+:focus-visible { @apply outline-none ring-2 ring-brand ring-offset-1; }
+.ltr { direction: ltr; unicode-bidi: isolate; }

@@ -1,0 +1,13 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+node_modules/
+.next/
+out/
+test-results/
+playwright-report/
+*.log
+.DS_Store
+Thumbs.db
