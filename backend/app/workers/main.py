@@ -46,6 +46,56 @@ async def cleanup_auth(ctx):
         await s.commit()
 
 
+# ---------------- Module 3 ----------------
+
+def _tenant(tenant_id):
+    import uuid
+    from app.core.context import set_tenant
+    if tenant_id:
+        set_tenant(uuid.UUID(tenant_id))
+
+
+async def import_job(ctx, job_id: str, tenant_id: str | None = None):
+    import uuid
+    from app.shared.io import run_import
+    _tenant(tenant_id)
+    return await run_import(sessionmaker(), uuid.UUID(job_id))
+
+
+async def export_job(ctx, job_id: str, tenant_id: str | None = None):
+    import uuid
+    from app.shared.io import run_export
+    _tenant(tenant_id)
+    return await run_export(sessionmaker(), uuid.UUID(job_id))
+
+
+async def _per_tenant(fn):
+    from app.core.context import Actor, set_actor, set_tenant
+    from app.modules.identity.models import Tenant
+    from sqlalchemy import select
+    async with sessionmaker()() as s:
+        tids = (await s.execute(select(Tenant.id))).scalars().all()
+    for tid in tids:
+        set_tenant(tid)
+        set_actor(Actor(type="system", name="سیستم"))
+        async with sessionmaker()() as s:
+            await fn(s)
+            await s.commit()
+
+
+async def nightly_people(ctx):
+    """Duplicate scan (SPEC 3.3 step 2), customer-360 refresh (step 5), expired exports."""
+    from app.modules.people.service import refresh_stats, scan_duplicates
+    from app.shared.io import cleanup_exports
+
+    async def run(s):
+        await scan_duplicates(s, entity="person")
+        await scan_duplicates(s, entity="company")
+        await refresh_stats(s)
+        await cleanup_exports(s)
+    await _per_tenant(run)
+
+
 async def startup(ctx):
     setup_logging()
 
@@ -53,9 +103,10 @@ async def startup(ctx):
 class WorkerSettings:
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
     on_startup = startup
-    functions = [dispatch_outbox]
+    functions = [dispatch_outbox, import_job, export_job]
     cron_jobs = [
         cron(dispatch_outbox, second={0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55}, run_at_startup=True),
         cron(ensure_audit_partitions, hour={1}, minute={10}, run_at_startup=True),
         cron(cleanup_auth, hour={3}, minute={30}),
+        cron(nightly_people, hour={2}, minute={15}),
     ]

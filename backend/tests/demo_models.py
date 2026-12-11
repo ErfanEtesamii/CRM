@@ -42,3 +42,17 @@ class DemoItem(IdMixin, TenantMixin, TimestampMixin, SoftDeleteMixin, Base):
     vip: Mapped[bool | None] = mapped_column(info={"label": "ویژه"})
     custom: Mapped[dict] = mapped_column(JSONB, default=dict)
     search_text: Mapped[str] = mapped_column(String, default="")
+
+
+class DemoPersonChild(IdMixin, TenantMixin, Base):
+    """Stands in for deals/activities/SMS rows pointing at a person until Modules 4-7."""
+    __tablename__ = "test_demo_person_children"
+    person_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("people.id"))
+    title: Mapped[str] = mapped_column(String(100), default="")
+
+
+class DemoClubAccount(IdMixin, TenantMixin, Base):
+    """Stands in for the Module 8 club account (points balance per person)."""
+    __tablename__ = "test_demo_club_accounts"
+    person_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("people.id"))
+    points: Mapped[int] = mapped_column(BigInteger, default=0)

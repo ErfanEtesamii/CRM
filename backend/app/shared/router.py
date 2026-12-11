@@ -22,9 +22,10 @@ router = APIRouter()
 # ---------- filters ----------
 
 @router.get("/filters/{entity}/fields", tags=["filters"])
-async def filter_fields(entity: str, user=Depends(current_user)):
+async def filter_fields(entity: str, user=Depends(current_user), session: AsyncSession = Depends(db)):
     if entity not in fe.REGISTRY:
         raise HTTPException(404, "موجودیت ناشناخته")
+    await fe.sync_entity(session, entity)
     return {"fields": fe.registry_for_ui(entity), "comparator_labels": fe.CMP_LABELS}
 
 
@@ -33,7 +34,8 @@ class DescribeIn(BaseModel):
 
 
 @router.post("/filters/{entity}/describe", tags=["filters"])
-async def describe(entity: str, body: DescribeIn, user=Depends(current_user)):
+async def describe(entity: str, body: DescribeIn, user=Depends(current_user), session: AsyncSession = Depends(db)):
+    await fe.sync_entity(session, entity)
     fe.compile_filter(body.filter, entity)   # validates
     return {"chips": fe.describe(body.filter, entity)}
 
@@ -58,6 +60,7 @@ async def list_saved(entity: str, user=Depends(current_user), session: AsyncSess
 
 @router.post("/saved-filters", tags=["filters"])
 async def create_saved(body: SavedFilterIn, user=Depends(current_user), session: AsyncSession = Depends(db)):
+    await fe.sync_entity(session, body.entity)
     fe.compile_filter(body.filter, body.entity)
     r = SavedFilter(owner_id=user.id, **body.model_dump())
     session.add(r)

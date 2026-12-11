@@ -16,8 +16,19 @@ def run_offline():
         context.run_migrations()
 
 
+def include_object(obj, name, type_, reflected, compare_to):
+    # audit_logs partitions and test-only tables are created outside the ORM metadata;
+    # autogenerate must never propose dropping them.
+    if type_ in ("table", "index") and reflected and compare_to is None:
+        table = name if type_ == "table" else getattr(getattr(obj, "table", None), "name", "")
+        if table.startswith(("audit_logs_", "test_demo_")):
+            return False
+    return True
+
+
 def _run(conn):
-    context.configure(connection=conn, target_metadata=target_metadata, compare_type=True)
+    context.configure(connection=conn, target_metadata=target_metadata, compare_type=True,
+                      include_object=include_object)
     with context.begin_transaction():
         context.run_migrations()
 

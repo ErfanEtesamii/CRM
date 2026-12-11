@@ -80,6 +80,14 @@ class EntityDef:
 
 
 REGISTRY: dict[str, EntityDef] = {}
+# entity -> async fn(session): refreshes runtime fields (custom fields) before use.
+SYNC_HOOKS: dict[str, Callable] = {}
+
+
+async def sync_entity(session, entity: str):
+    hook = SYNC_HOOKS.get(entity)
+    if hook is not None:
+        await hook(session)
 
 
 def register_entity(name: str, model, label: str, visibility_entity: str | None = None) -> EntityDef:

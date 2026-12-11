@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Home, Settings, Users, Shield, Eye, UsersRound, History, LogOut } from "lucide-react";
+import { Home, Settings, Users, Shield, Eye, UsersRound, History, LogOut, Contact, Copy, FileDown, FileUp, Tags } from "lucide-react";
 import { api, hasToken, logout } from "@/lib/api";
 import { cn } from "@/components/ui";
 import NotificationBell from "@/components/notification-bell";
@@ -11,12 +11,17 @@ import GlobalSearch from "@/components/global-search";
 
 const NAV = [
   { href: "/", label: "خانه", icon: Home },
+  { href: "/people", label: "اشخاص و شرکت‌ها", icon: Contact },
   { href: "/settings/users", label: "کاربران", icon: Users },
   { href: "/settings/roles", label: "دسترسی عملیاتی", icon: Settings },
   { href: "/settings/visibility", label: "مجوز مشاهده", icon: Eye },
   { href: "/settings/teams", label: "تیم‌ها", icon: UsersRound },
   { href: "/settings/security", label: "امنیت", icon: Shield },
   { href: "/settings/audit", label: "سوابق", icon: History },
+  { href: "/settings/groups", label: "گروه‌بندی", icon: Tags },
+  { href: "/settings/duplicates", label: "موارد تکراری", icon: Copy },
+  { href: "/settings/import", label: "ورود اطلاعات", icon: FileUp },
+  { href: "/settings/export", label: "خروجی", icon: FileDown },
 ];
 
 export default function AppLayout({ children }: { children: ReactNode }) {

@@ -3,7 +3,7 @@
 One part per session. Do not start a part before the previous one is ticked.
 
 - [x] Part 1 — Setup + Module 1 (identity) + Module 2 (shared engines) — 2026-12-11, 90 backend + 2 e2e tests green
-- [ ] Part 2 — Module 3: people and companies, dedupe/merge, import/export
+- [x] Part 2 — Module 3: people and companies, dedupe/merge, import/export — 2026-12-11, 108 backend + 5 e2e tests green
 - [ ] Part 3 — Module 4: pipelines, stages, deals and cases
 - [ ] Part 4 — Module 5: activities, calendar, reminders, health flags, My day
 - [ ] Part 5 — Module 6: products, inventory, proformas, invoices, payments
@@ -21,3 +21,8 @@ One part per session. Do not start a part before the previous one is ticked.
 - Register a `SearchProvider` per searchable entity in `app.shared.search`.
 - Import new model modules in `app/models.py`, then `alembic revision --autogenerate`.
 - Emit domain events with `app.core.events.emit(session, "deal.created", ...)` inside the same transaction.
+- Module 3 registries for later parts: `people.service.register_child(ChildRef(...))` for every table with a `person_id`/`company_id` (merge re-points it), `register_merge_hook` (club accounts), `register_stats_provider` (customer 360 numbers from deals/invoices/orders).
+- Part 4 must consume `followup.scheduled` / `followup.cancelled` events and call `people.service.contact_activity_done()` when a call/meeting/message activity is done.
+- Every SMS path (Part 6, Part 9) must check `people.service.sms_allowed(number)`.
+- New importers/exporters: `app.shared.io.register_importer` / `register_exporter`.
+- Order sync (Part 8): use `create_person(source="sync")` for upsert and `get_system_person("digikala_fbd")` for orders without a phone.

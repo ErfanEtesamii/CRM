@@ -35,6 +35,8 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-crm}:${POSTGRES_PASSWORD:-crm}@postgres:5432/${POSTGRES_DB:-crm}
       REDIS_URL: redis://redis:6379/0
       S3_ENDPOINT: http://minio:9000
+      STORAGE_DIR: /data/files
+    volumes: [crmfiles:/data/files]
     depends_on:
       postgres: {condition: service_healthy}
       redis: {condition: service_started}
@@ -47,6 +49,8 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-crm}:${POSTGRES_PASSWORD:-crm}@postgres:5432/${POSTGRES_DB:-crm}
       REDIS_URL: redis://redis:6379/0
+      STORAGE_DIR: /data/files
+    volumes: [crmfiles:/data/files]
     depends_on: [backend, redis]
 
   frontend:
@@ -61,3 +65,4 @@ services:
 volumes:
   pgdata:
   miniodata:
+  crmfiles:

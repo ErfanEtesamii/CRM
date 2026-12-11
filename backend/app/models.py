@@ -5,6 +5,10 @@ from app.modules.identity import models as identity_models  # noqa: F401
 from app.modules.identity import service as identity_service  # noqa: F401  (security subscriber)
 from app.modules.identity import registry as identity_registry  # noqa: F401
 from app.shared import models as shared_models  # noqa: F401
+from app.modules.people import models as people_models  # noqa: F401
+from app.modules.people import service as people_service  # noqa: F401  (stats subscriber)
+from app.modules.people import registry as people_registry  # noqa: F401
+from app.modules.people import io_specs as people_io  # noqa: F401
 
 
 def load_all():

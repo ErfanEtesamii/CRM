@@ -85,3 +85,41 @@ class Holiday(IdMixin, TenantMixin, Base):
     __display__ = "title"
     day: Mapped[date] = mapped_column(Date, info={"label": "تاریخ"})
     title: Mapped[str] = mapped_column(String(200), info={"label": "عنوان"})
+
+
+class ImportJob(IdMixin, TenantMixin, Base):
+    """SPEC 3.4: one uploaded file. Every row it creates carries import_job_id so the
+    whole import can be undone."""
+    __tablename__ = "import_jobs"
+    entity: Mapped[str] = mapped_column(String(20), index=True)
+    filename: Mapped[str] = mapped_column(String(300))
+    file_key: Mapped[str] = mapped_column(String(300))
+    header_row: Mapped[int] = mapped_column(Integer, default=1)
+    headers: Mapped[list] = mapped_column(JSONB, default=list)
+    mapping: Mapped[dict] = mapped_column(JSONB, default=dict)        # column index (str) -> field key
+    options: Mapped[dict] = mapped_column(JSONB, default=dict)
+    status: Mapped[str] = mapped_column(String(15), default="uploaded")  # uploaded, queued, running, done, failed, undone
+    total: Mapped[int] = mapped_column(Integer, default=0)
+    processed: Mapped[int] = mapped_column(Integer, default=0)
+    counts: Mapped[dict] = mapped_column(JSONB, default=dict)
+    dry_run_counts: Mapped[dict | None] = mapped_column(JSONB)
+    error_file_key: Mapped[str | None] = mapped_column(String(300))
+    error: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ExportJob(IdMixin, TenantMixin, Base):
+    __tablename__ = "export_jobs"
+    entity: Mapped[str] = mapped_column(String(20), index=True)
+    filter: Mapped[dict | None] = mapped_column(JSONB)
+    columns: Mapped[list] = mapped_column(JSONB, default=list)
+    status: Mapped[str] = mapped_column(String(15), default="queued")   # queued, running, done, failed
+    count: Mapped[int] = mapped_column(Integer, default=0)
+    file_key: Mapped[str | None] = mapped_column(String(300))
+    error: Mapped[str | None] = mapped_column(Text)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

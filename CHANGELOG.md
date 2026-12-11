@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## [0.2.0] — 2026-12-11 — Part 2: people and companies
+
+### Added
+- **Module 3 — people and companies:** people and companies with auto code (people from 10146) and manual code, several phones (mobile/phone/fax/WhatsApp, SMS opt-out, shared flag), emails, addresses with postal code, person ↔ company links with role, groups, VIP, birthday, custom fields, owner + related users, visibility.
+- Duplicate check on every create (phone 100, national ID 100, email 90, similar name in the same city/company 60): UI blocks with "open existing" / "add anyway" (new permission `people.create_duplicate`), API/sync upsert returns the existing person, lower scores create merge candidates; nightly duplicate scan.
+- Merge (one transaction): field choices, union of phones/emails/addresses/groups/company links, re-points registered children, merge hooks (club points), audit on both, redirect of the old URL.
+- Finglish → Persian name conversion with the raw name kept and staff correction locked; placeholder person «سفارشات انبار دیجی‌کالا»; SMS opt-out lookup for every SMS path.
+- Periodic follow-up rules (weekly … yearly, Jalali months) emitting events for Module 5.
+- Customer 360 table refreshed by events and nightly.
+- Shared import/export framework: XLSX/CSV, header-row detection, auto mapping by Persian/English names, last mapping remembered, dedupe key and on-match options, default owner and group, dry run identical to the real run, background run with progress, error file, undo per import; exports with columns and filter, 30-day files, audit + security event.
+- Filter fields for person and company (Didar's list), global search providers, deactivation wizard registration.
+- Frontend: people/companies list (tabs, search, group filter, advanced filter, saved views, columns, bulk actions, pagination), create/edit form with live duplicate warning, person and company profile pages, merge screen, duplicates queue, groups, import wizard, exports.
+- Docs: `docs/DIDAR_FEATURES.md` (Didar parity reference); `docs/SPEC.md` updated.
+- Tests: 18 new backend tests (108 total) and 3 new Playwright tests (5 total).
+
+### Changed
+- Audit diffs ignore `search_name`, `display_name_locked`, `import_job_id`; new audit verb «ادغام کرد».
+- Filter-field, describe and saved-view endpoints refresh custom-field filters first.
+
 ## [0.1.0] — 2026-12-11 — Part 1: setup, identity, shared engines
 
 ### Added

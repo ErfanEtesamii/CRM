@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     environment: str = "development"
     database_url: str = "postgresql+asyncpg://crm:crm@localhost:5432/crm"
     redis_url: str = "redis://localhost:6379/0"
+    # Run background jobs inside the request (tests, single-process dev).
+    jobs_inline: bool = False
     jwt_secret: str = "change-me-in-env"
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = 15
@@ -23,6 +25,8 @@ class Settings(BaseSettings):
     s3_access_key: str = ""
     s3_secret_key: str = ""
     s3_bucket: str = "crm"
+    # Generated/uploaded files (imports, exports). Local volume for now, see DECISIONS D-026.
+    storage_dir: str = "/tmp/faraz-crm-files"
     telegram_bot_token: str = ""
     bale_bot_token: str = ""
     seed_owner_email: str = "owner@farazhonar.com"

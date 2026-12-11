@@ -59,7 +59,8 @@ class SoftDeleteMixin:
 
 
 # Fields that never appear in audit diffs.
-TECHNICAL_FIELDS = {"updated_at", "created_at", "search_text", "version", "tenant_id", "password_hash", "id", "settings", "last_login_at"}
+TECHNICAL_FIELDS = {"updated_at", "created_at", "search_text", "version", "tenant_id", "password_hash", "id", "settings", "last_login_at",
+                    "search_name", "display_name_locked", "import_job_id"}
 
 
 def user_fk(**kw):

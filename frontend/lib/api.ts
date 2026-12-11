@@ -93,3 +93,27 @@ export async function logout() {
     location.href = "/login";
   }
 }
+
+/** Downloads a protected file (export, error file) with the bearer token. */
+export async function download(path: string, filename: string) {
+  const token = store()?.getItem(ACCESS);
+  const r = await fetch(`/api/v1${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!r.ok) {
+    let detail: any = null;
+    try { detail = (await r.json()).detail; } catch {}
+    throw new ApiError(r.status, detail);
+  }
+  const url = URL.createObjectURL(await r.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Multipart upload (import files). */
+export async function upload<T = any>(path: string, file: File): Promise<T> {
+  const fd = new FormData();
+  fd.append("file", file);
+  return api<T>(path, { method: "POST", body: fd });
+}

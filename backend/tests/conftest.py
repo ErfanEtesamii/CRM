@@ -5,6 +5,8 @@ import sys
 TEST_DB = os.environ.get("TEST_DATABASE_URL", "postgresql+asyncpg://postgres@/crm_test?host=/tmp")
 os.environ["DATABASE_URL"] = TEST_DB
 os.environ.setdefault("JWT_SECRET", "test-secret-test-secret-test-secret!")
+os.environ["JOBS_INLINE"] = "true"
+os.environ.setdefault("STORAGE_DIR", "/tmp/faraz-crm-test-files")
 
 import pytest  # noqa: E402
 import pytest_asyncio  # noqa: E402
@@ -18,7 +20,7 @@ from app.modules.identity import service as svc  # noqa: E402
 from app.modules.identity.models import Tenant, VisibilityGroup  # noqa: E402
 from app.shared import filter_engine as fe  # noqa: E402
 from app.shared.sequences import ensure_sequences  # noqa: E402
-from tests.demo_models import DemoItem, DemoStage, DemoTag  # noqa: E402
+from tests.demo_models import DemoClubAccount, DemoItem, DemoPersonChild, DemoStage, DemoTag  # noqa: E402
 
 PASSWORD = "Passw0rd!x"
 
@@ -50,11 +52,43 @@ _register_demo_entity()
 from app.shared.entities import register_entity_name  # noqa: E402
 register_entity_name("test_demo_items", "معامله")
 
+# Module 3 merge registries: a child table and a club-points hook standing in for later modules.
+from sqlalchemy import select as _select  # noqa: E402
+from app.modules.people import service as people_svc  # noqa: E402
+people_svc.register_child(people_svc.ChildRef("demo_children", "موارد نمونه", DemoPersonChild, "person_id"))
+
+
+@people_svc.register_merge_hook
+async def _demo_club_merge(session, entity, survivor, loser):
+    if entity != "person":
+        return None
+    acc = {a.person_id: a for a in (await session.execute(_select(DemoClubAccount).where(
+        DemoClubAccount.person_id.in_([survivor.id, loser.id])))).scalars()}
+    if loser.id not in acc:
+        return None
+    if survivor.id in acc:
+        acc[survivor.id].points += acc[loser.id].points
+        await session.delete(acc[loser.id])
+    else:
+        acc[loser.id].person_id = survivor.id
+    return {"club_points": acc[loser.id].points}
+
 
 @pytest.fixture(scope="session", autouse=True)
 def migrated_db():
     env = {**os.environ, "DATABASE_URL": TEST_DB}
     root = os.path.dirname(os.path.dirname(__file__))
+    import asyncio
+    from sqlalchemy.ext.asyncio import create_async_engine
+
+    async def drop_demo():               # test-only tables reference migrated ones
+        eng = create_async_engine(TEST_DB)
+        async with eng.begin() as c:
+            for t in ("test_demo_person_children", "test_demo_club_accounts", "test_demo_items",
+                      "test_demo_tags", "test_demo_stages"):
+                await c.execute(text(f"DROP TABLE IF EXISTS {t} CASCADE"))
+        await eng.dispose()
+    asyncio.run(drop_demo())
     subprocess.run([sys.executable, "-m", "alembic", "downgrade", "base"], cwd=root, env=env,
                    capture_output=True)
     r = subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=root, env=env,
@@ -69,7 +103,8 @@ async def sm(migrated_db):
     engine = dbmod.get_engine()
     async with engine.begin() as conn:
         await conn.run_sync(lambda c: Base.metadata.create_all(
-            c, tables=[DemoStage.__table__, DemoTag.__table__, DemoItem.__table__]))
+            c, tables=[DemoStage.__table__, DemoTag.__table__, DemoItem.__table__,
+                    DemoPersonChild.__table__, DemoClubAccount.__table__]))
     yield dbmod.sessionmaker()
     await engine.dispose()
 

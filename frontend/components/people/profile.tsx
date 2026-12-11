@@ -1,0 +1,217 @@
+"use client";
+// Person / company profile (SPEC 3.2 screens 2-3): info column on the right, work area on the left.
+import { Fragment, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Copy, Mail, MessageSquare, MoreVertical, Phone, Send, Star } from "lucide-react";
+import { api, ApiError } from "@/lib/api";
+import { faDigits, money } from "@/lib/fa";
+import { jDate } from "@/lib/jalali";
+import { Badge, Button, Card, Empty, Input, Modal, Select } from "@/components/ui";
+import ContactForm from "@/components/people/contact-form";
+
+type Entity = "person" | "company";
+const PERIODS = [["", "غیرفعال"], ["weekly", "هفتگی"], ["biweekly", "دو هفته یک‌بار"], ["monthly", "ماهانه"],
+  ["quarterly", "سه‌ماهه"], ["semiannual", "شش‌ماهه"], ["yearly", "سالانه"]];
+const TABS = [["all", "همه"], ["activities", "فعالیت‌ها"], ["notes", "یادداشت‌ها"], ["attachments", "پیوست‌ها"], ["changes", "سابقه"]];
+const intl = (n: string) => n.replace(/^0/, "98");
+
+export default function Profile({ entity, id }: { entity: Entity; id: string }) {
+  const router = useRouter();
+  const qc = useQueryClient();
+  const base = entity === "person" ? "/people" : "/companies";
+  const d = useQuery({ queryKey: [entity, id], queryFn: () => api(`${base}/${id}`) });
+  const hist = useQuery({ queryKey: [entity, id, "history"], queryFn: () => api(`${base}/${id}/history`), enabled: !!d.data?.id });
+  const users = useQuery({ queryKey: ["users"], queryFn: () => api("/users") });
+  const [edit, setEdit] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [mergeOpen, setMergeOpen] = useState(false);
+  const [tab, setTab] = useState("all");
+  const [toast, setToast] = useState("");
+  useEffect(() => { if (d.data?.merged_into_id) router.replace(`${base}/${d.data.merged_into_id}`); }, [d.data, router, base]);
+  const refresh = () => { qc.invalidateQueries({ queryKey: [entity, id] }); };
+
+  if (d.error) return <Empty title="پیدا نشد" hint={(d.error as Error).message} />;
+  const p = d.data;
+  if (!p || p.merged_into_id) return <p className="text-sm text-stone-500">در حال بارگذاری…</p>;
+  const title = entity === "person" ? p.display_name : p.name;
+
+  async function patch(json: any) {
+    try { await api(`${base}/${id}`, { method: "PATCH", json }); refresh(); } catch (e) { setToast((e as ApiError).message); }
+  }
+  async function followup(period: string) {
+    await api(`${base}/${id}/followup`, { method: "POST", json: { period: period || null } });
+    refresh();
+  }
+  async function remove() {
+    if (!confirm(`«${title}» حذف شود؟`)) return;
+    try { await api(`${base}/${id}`, { method: "DELETE" }); router.push(entity === "person" ? "/people" : "/people?tab=companies"); }
+    catch (e) { setToast((e as ApiError).message); }
+  }
+  const copy = (t: string) => { navigator.clipboard?.writeText(t); setToast("کپی شد"); setTimeout(() => setToast(""), 1500); };
+  const changes = hist.data?.changes ?? [];
+  const timeline = tab === "changes" || tab === "all" ? changes : [];
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
+      {/* right column: info */}
+      <div className="space-y-4">
+        <Card className="space-y-3">
+          <div className="flex items-start gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-lg font-bold text-brand" aria-hidden>{title?.[0]}</div>
+            <div className="flex-1">
+              <h1 className="text-lg font-bold">{title} {p.vip && <Star size={14} className="inline text-amber-500" aria-label="VIP" />}</h1>
+              {p.job_title && <p className="text-sm text-stone-500">{p.job_title}</p>}
+              {p.system && <Badge tone="amber">رکورد سیستمی</Badge>}
+            </div>
+            <div className="relative">
+              <Button variant="ghost" aria-label="منو" onClick={() => setMenu((m) => !m)}><MoreVertical size={18} /></Button>
+              {menu && (
+                <div className="absolute left-0 z-20 w-40 rounded-lg border bg-white p-1 text-sm shadow dark:bg-stone-900" onMouseLeave={() => setMenu(false)}>
+                  <button className="w-full rounded p-2 text-right text-stone-400" disabled title="در بخش ۳ فعال می‌شود">پین</button>
+                  <button className="w-full rounded p-2 text-right hover:bg-stone-100" onClick={() => { setEdit(true); setMenu(false); }}>ویرایش</button>
+                  {entity === "person" && <button className="w-full rounded p-2 text-right text-stone-400" disabled title="در بخش نظرسنجی فعال می‌شود">ارسال نظرسنجی</button>}
+                  <button className="w-full rounded p-2 text-right hover:bg-stone-100" onClick={() => { setMergeOpen(true); setMenu(false); }}>ادغام با…</button>
+                  <button className="w-full rounded p-2 text-right text-red-600 hover:bg-red-50" onClick={remove}>حذف</button>
+                </div>
+              )}
+            </div>
+          </div>
+          <label className="block text-sm">مسئول
+            <Select value={p.owner_id ?? ""} onChange={(e) => patch({ owner_id: e.target.value || null })} aria-label="مسئول">
+              <option value="">—</option>
+              {(users.data ?? []).filter((u: any) => u.is_active || u.id === p.owner_id).map((u: any) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
+            </Select>
+          </label>
+          <label className="block text-sm">پیگیری دوره‌ای
+            <Select value={p.followup.period ?? ""} onChange={(e) => followup(e.target.value)} aria-label="پیگیری دوره‌ای">
+              {PERIODS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </Select>
+            {p.followup.next_due_jalali && <span className="text-xs text-stone-500">پیگیری بعدی: {p.followup.next_due_jalali}</span>}
+          </label>
+        </Card>
+
+        <Card className="space-y-2 text-sm">
+          <h2 className="font-medium">اطلاعات تماس</h2>
+          {p.phones.map((ph: any) => (
+            <div key={ph.id} className="flex items-center gap-1">
+              <span className="w-14 text-stone-500">{ph.kind_label}</span>
+              <span dir="ltr" className="flex-1 text-left">{faDigits(ph.number)}</span>
+              {ph.is_shared && <Badge tone="amber">مشترک</Badge>}
+              {ph.sms_opt_out && <Badge tone="red">لغو پیامک</Badge>}
+              <a href={`tel:${ph.number_norm}`} aria-label="تماس" className="p-1 hover:text-brand"><Phone size={15} /></a>
+              <button onClick={() => copy(ph.number_norm)} aria-label="کپی" className="p-1 hover:text-brand"><Copy size={15} /></button>
+              <a href={`sms:${ph.number_norm}`} aria-label="پیامک" className="p-1 hover:text-brand"><MessageSquare size={15} /></a>
+              <a href={`https://wa.me/${intl(ph.number_norm)}`} target="_blank" rel="noreferrer" aria-label="واتس‌اپ" className="p-1 text-xs hover:text-brand">WA</a>
+              <a href={`https://t.me/+${intl(ph.number_norm)}`} target="_blank" rel="noreferrer" aria-label="تلگرام" className="p-1 hover:text-brand"><Send size={15} /></a>
+            </div>
+          ))}
+          {p.emails.map((e: string) => <p key={e} className="flex items-center gap-2"><Mail size={14} /><a dir="ltr" href={`mailto:${e}`}>{e}</a></p>)}
+          {p.addresses.map((a: any) => (
+            <p key={a.id} className="text-stone-600">{[a.province, a.city, a.address_line].filter(Boolean).join("، ")}
+              {a.postal_code && <span> — کد پستی <span dir="ltr">{faDigits(a.postal_code)}</span></span>}</p>
+          ))}
+          <dl className="grid grid-cols-2 gap-1 pt-2 text-xs">
+            <dt className="text-stone-500">کد اتوماتیک</dt><dd>{faDigits(p.auto_code)}</dd>
+            <dt className="text-stone-500">کد دستی</dt><dd>{p.manual_code ? faDigits(p.manual_code) : "—"}</dd>
+            {entity === "person" && <><dt className="text-stone-500">تاریخ تولد</dt><dd>{p.birthday_jalali ?? "—"}</dd></>}
+            {entity === "person" && p.name_raw && <><dt className="text-stone-500">نام در فروشگاه</dt><dd dir="ltr" className="text-right">{p.name_raw}</dd></>}
+            {entity === "company" && <><dt className="text-stone-500">شناسه ملی</dt><dd>{faDigits(p.national_id) || "—"}</dd>
+              <dt className="text-stone-500">کد اقتصادی</dt><dd>{faDigits(p.economic_code) || "—"}</dd>
+              <dt className="text-stone-500">صنعت</dt><dd>{p.industry ?? "—"}</dd></>}
+            <dt className="text-stone-500">ایجادکننده</dt><dd>{p.created_by ?? "سیستم"}</dd>
+            <dt className="text-stone-500">تاریخ ثبت</dt><dd>{jDate(p.created_at)}</dd>
+          </dl>
+          {p.groups.length > 0 && <div className="flex flex-wrap gap-1">{p.groups.map((g: any) => <Badge key={g.id} tone="brand">{g.name}</Badge>)}</div>}
+        </Card>
+
+        {p.custom_defs.length > 0 && (
+          <Card className="text-sm"><h2 className="mb-2 font-medium">فیلدهای اضافه</h2>
+            <dl className="grid grid-cols-2 gap-1">{p.custom_defs.map((cd: any) => <Fragment key={cd.id}><dt className="text-stone-500">{cd.label}</dt><dd>{String(p.custom[cd.id] ?? "—")}</dd></Fragment>)}</dl>
+          </Card>
+        )}
+
+        {entity === "person" ? (
+          <>
+            {p.companies.length > 0 && <Card className="text-sm"><h2 className="mb-2 font-medium">شرکت‌ها</h2>
+              {p.companies.map((c: any) => <p key={c.id}><Link className="text-brand" href={`/companies/${c.id}`}>{c.name}</Link>{c.role && <span className="text-stone-500"> — {c.role}</span>}</p>)}</Card>}
+            <Card className="text-sm">
+              <h2 className="mb-2 font-medium">نمایه مشتری</h2>
+              <dl className="grid grid-cols-2 gap-1">
+                <dt className="text-stone-500">ارزش طول عمر</dt><dd>{money(p.stats.ltv, true)}</dd>
+                <dt className="text-stone-500">تعداد خرید</dt><dd>{faDigits(p.stats.orders_count)}</dd>
+                <dt className="text-stone-500">میانگین سفارش</dt><dd>{money(p.stats.avg_order, true)}</dd>
+                <dt className="text-stone-500">آخرین خرید</dt><dd>{p.stats.last_purchase_at ? jDate(p.stats.last_purchase_at) : "—"}</dd>
+                <dt className="text-stone-500">کانال‌ها</dt><dd>{p.stats.channels.join("، ") || "—"}</dd>
+                <dt className="text-stone-500">سگمنت</dt><dd>{p.stats.rfm_segment ?? "—"}</dd>
+              </dl>
+            </Card>
+            <Card className="text-sm"><h2 className="mb-1 font-medium">باشگاه مشتریان</h2><p className="text-stone-500">عضو باشگاه نیست.</p></Card>
+          </>
+        ) : (
+          <Card className="text-sm"><h2 className="mb-2 font-medium">اشخاص این شرکت</h2>
+            {p.people.length === 0 ? <p className="text-stone-500">هنوز کسی به این شرکت وصل نشده است.</p> :
+              p.people.map((x: any, i: number) => x.masked ? <p key={i} className="text-stone-400">{x.name} (پنهان)</p> :
+                <p key={x.id}><Link className="text-brand" href={`/people/${x.id}`}>{x.name}</Link>{x.role && <span className="text-stone-500"> — {x.role}</span>}</p>)}
+          </Card>
+        )}
+        <Card className="text-sm"><h2 className="mb-1 font-medium">معاملات جاری</h2><p className="text-stone-500">معامله‌ای ثبت نشده است.</p>
+          <h2 className="mb-1 mt-3 font-medium">کارت‌های جاری</h2><p className="text-stone-500">کارتی ثبت نشده است.</p></Card>
+      </div>
+
+      {/* left column: work area */}
+      <div className="space-y-4">
+        <Card>
+          <div className="flex gap-2 border-b pb-2 text-sm">
+            <span className="rounded-md bg-brand-soft px-3 py-1 text-brand">فعالیت جدید</span>
+            <span className="rounded-md px-3 py-1 text-stone-500">یادداشت</span>
+          </div>
+          <p className="pt-3 text-sm text-stone-500">ثبت فعالیت و یادداشت همراه با کاریزها و فعالیت‌ها (بخش‌های ۳ و ۴) فعال می‌شود.</p>
+        </Card>
+        <Card>
+          <h2 className="mb-2 font-medium">فعالیت‌های برنامه‌ریزی‌شده</h2>
+          <p className="text-sm text-stone-500">همه چیز در این پرونده مرتب است؛ فعالیتی برای آینده برنامه‌ریزی نشده.</p>
+        </Card>
+        <Card>
+          <div className="mb-3 flex flex-wrap gap-1" role="tablist">
+            {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+              className={`rounded-full px-3 py-1 text-sm ${tab === k ? "bg-brand text-white" : "bg-stone-100 dark:bg-stone-800"}`}>{l}</button>)}
+          </div>
+          {timeline.length === 0 ? <Empty title="چیزی برای نمایش نیست" hint="هنوز سابقه‌ای در این بخش ثبت نشده است." /> : (
+            <ol className="space-y-2 text-sm">
+              {timeline.map((h: any) => (
+                <li key={h.id} className="border-r-2 border-brand-soft pr-3">
+                  <p>{h.sentence}</p>
+                  <p className="text-xs text-stone-500">{h.at_jalali} {h.actor_type !== "user" && <Badge>{({ api: "API", system: "سیستم", sync: "همگام‌سازی", automation: "اتوماسیون" } as Record<string, string>)[h.actor_type] ?? h.actor_type}</Badge>}</p>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Card>
+      </div>
+      {toast && <div role="status" className="fixed bottom-4 left-4 rounded-lg bg-stone-800 px-4 py-2 text-sm text-white">{toast}</div>}
+      <ContactForm entity={entity} open={edit} onClose={() => setEdit(false)} initial={p} onSaved={refresh} />
+      <MergePicker entity={entity} open={mergeOpen} onClose={() => setMergeOpen(false)} self={id} />
+    </div>
+  );
+}
+
+function MergePicker({ entity, open, onClose, self }: { entity: Entity; open: boolean; onClose: () => void; self: string }) {
+  const router = useRouter();
+  const [q, setQ] = useState("");
+  const res = useQuery({ queryKey: ["merge-pick", entity, q], enabled: open && q.length >= 2,
+    queryFn: () => api(entity === "person" ? "/people/query" : "/companies/query", { method: "POST", json: { q, size: 10 } }) });
+  return (
+    <Modal open={open} onClose={onClose} title="ادغام با رکورد دیگر">
+      <Input autoFocus placeholder="نام یا شماره رکورد تکراری…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="جستجوی رکورد تکراری" />
+      <div className="mt-2 space-y-1">
+        {(res.data?.items ?? []).filter((x: any) => x.id && x.id !== self).map((x: any) => (
+          <Button key={x.id} variant="ghost" className="w-full justify-start" onClick={() => router.push(`/merge?entity=${entity}&a=${self}&b=${x.id}`)}>
+            {x.title} <span className="text-xs text-stone-500" dir="ltr">{faDigits(x.mobile)}</span>
+          </Button>
+        ))}
+      </div>
+    </Modal>
+  );
+}
