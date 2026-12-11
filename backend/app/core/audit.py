@@ -8,6 +8,7 @@ one audit_logs row per object in the same transaction.
 from datetime import date, datetime, time
 import json
 import uuid
+from decimal import Decimal
 
 from sqlalchemy import event, inspect
 from sqlalchemy.orm import Session
@@ -131,8 +132,12 @@ def _diff(session: Session, obj, include_unchanged_new: bool = False) -> list[di
 def _jsonable(v):
     if isinstance(v, (uuid.UUID, datetime, date, time)):
         return str(v)
+    if isinstance(v, Decimal):
+        return int(v) if v == v.to_integral_value() else float(v)
     if isinstance(v, list):
         return [_jsonable(x) for x in v]
+    if isinstance(v, dict):
+        return {k: _jsonable(x) for k, x in v.items()}
     return v
 
 

@@ -115,6 +115,24 @@ async def send_reminders(ctx):
     await _per_tenant(run)
 
 
+async def nightly_payments(ctx):
+    """SPEC 6.3.7: reminder activities N days before due, overdue the day after, expired proformas."""
+    from app.modules.billing.service import run_payment_automation
+
+    async def run(s):
+        await run_payment_automation(s)
+    await _per_tenant(run)
+
+
+async def sync_stock(ctx):
+    """SPEC 6.3.5: every 15 minutes pull stock from WooCommerce when connected."""
+    from app.modules.billing.service import sync_stock as run_sync
+
+    async def run(s):
+        await run_sync(s)
+    await _per_tenant(run)
+
+
 async def startup(ctx):
     setup_logging()
 
@@ -130,4 +148,6 @@ class WorkerSettings:
         cron(nightly_people, hour={2}, minute={15}),
         cron(nightly_health, hour={2}, minute={45}),
         cron(send_reminders, second={20}),
+        cron(nightly_payments, hour={3}, minute={5}),
+        cron(sync_stock, minute={0, 15, 30, 45}, second={40}),
     ]

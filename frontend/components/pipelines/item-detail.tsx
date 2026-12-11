@@ -11,6 +11,10 @@ import { faDigits, money, toAsciiDigits } from "@/lib/fa";
 import { jDate, jDateTime, jalaliToIso } from "@/lib/jalali";
 import { Badge, Button, Card as Box, cn, Empty, Input, Modal, Select } from "@/components/ui";
 import { HealthIcons } from "@/components/pipelines/item-card";
+import PaymentsPanel from "@/components/billing/payments-panel";
+import DealDocuments from "@/components/billing/deal-documents";
+import LineItems, { toPayload } from "@/components/billing/line-items";
+import WideModal from "@/components/billing/wide-modal";
 import { KIND, useLookup, usePipelines, useUsers, type Kind } from "@/lib/pipelines";
 import { ActivityLine, Reactions, useActivityUI, type ActivityUI } from "@/components/activities/activity-ui";
 import ActivityForm from "@/components/activities/activity-form";
@@ -209,13 +213,7 @@ export default function ItemDetail({ id }: { id: string }) {
               : <CompanyPicker onPick={(cid) => patch({ company_id: cid })} />}
           </Box>
           <CustomFields kind={kind} values={it.custom} canCreate={it.can.create_field} onSave={(c) => patch({ custom: c })} />
-          {kind === "deal" && (
-            <Box className="space-y-2 text-sm">
-              <p className="font-medium">پرداخت‌ها</p>
-              <Button variant="outline" className="w-full" disabled title="در بخش فاکتور و پرداخت (بخش ۵) فعال می‌شود">ایجاد یک پرداخت معادل مبلغ معامله</Button>
-              <Button variant="outline" className="w-full" disabled title="در بخش فاکتور و پرداخت (بخش ۵) فعال می‌شود">ایجاد پرداخت چند مرحله‌ای</Button>
-            </Box>
-          )}
+          {kind === "deal" && <Box><PaymentsPanel it={it} onChanged={refresh} /></Box>}
           <Box className="space-y-2 text-sm">
             <Field label="شیوه آشنایی">
               <Select className="w-full" value={it.source_id ?? ""} aria-label="شیوه آشنایی" onChange={(e) => patch({ source_id: e.target.value || null })}>
@@ -524,7 +522,7 @@ function NoteItem({ n, onChange }: { n: any; onChange?: () => void }) {
   );
 }
 
-/** Composer: «افزودن فعالیت جدید» / «افزودن یادداشت» (+ invoice placeholder until Module 6). */
+/** Composer: «افزودن فعالیت جدید» / «افزودن یادداشت» / «ایجاد فاکتور یا پیش‌فاکتور» (Module 6). */
 function Composer({ it, ui, onNote }: { it: any; ui: ActivityUI; onNote: () => void }) {
   const [tab, setTab] = useState<"activity" | "note" | "invoice">("activity");
   const [body, setBody] = useState("");
@@ -564,7 +562,7 @@ function Composer({ it, ui, onNote }: { it: any; ui: ActivityUI; onNote: () => v
           </div>
         </form>
       )}
-      {tab === "invoice" && <p className="rounded-lg border border-dashed p-4 text-center text-sm text-stone-500">فاکتور و پیش‌فاکتور در بخش ۵ (کالا و فاکتور) فعال می‌شود.</p>}
+      {tab === "invoice" && <DealDocuments it={it} onChanged={() => { onNote(); ui.refresh(); }} />}
     </Box>
   );
 }
@@ -587,47 +585,21 @@ function BigTimeline({ items }: { items: any[] }) {
 
 function LinesEditor({ it, onClose, onSaved, onError }: { it: any; onClose: () => void; onSaved: () => void; onError: (e: unknown) => void }) {
   const [rows, setRows] = useState<any[]>(it.lines.length ? it.lines : [{ title: "", qty: 1, unit_price: 0, discount_type: "amount", discount_value: 0, tax_percent: 0 }]);
-  const num = (v: any) => Number(toAsciiDigits(String(v ?? "")).replace(/[^\d.]/g, "")) || 0;
-  const total = (r: any) => {
-    const gross = num(r.qty) * num(r.unit_price);
-    const disc = r.discount_type === "percent" ? gross * num(r.discount_value) / 100 : num(r.discount_value);
-    return Math.round(Math.max(gross - disc, 0) * (1 + num(r.tax_percent) / 100));
-  };
-  const set = (i: number, k: string, v: any) => setRows(rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
   async function save(keep: boolean) {
     try {
-      await api(`/items/${it.id}/lines?keep_manual_amount=${keep}`, { method: "PUT", json: rows.filter((r) => r.title).map((r) => ({
-        product_id: r.product_id ?? null, title: r.title, qty: num(r.qty), unit_price: num(r.unit_price), discount_type: r.discount_type,
-        discount_value: num(r.discount_value), tax_percent: num(r.tax_percent) })) });
+      await api(`/items/${it.id}/lines?keep_manual_amount=${keep}`, { method: "PUT", json: toPayload(rows) });
       onSaved();
     } catch (e) { onError(e); }
   }
-  const sum = rows.reduce((a, r) => a + (r.title ? total(r) : 0), 0);
   return (
-    <Modal open onClose={onClose} title="محصولات معامله">
-      <div className="max-h-[60vh] space-y-2 overflow-y-auto text-sm">
-        {rows.map((r, i) => (
-          <div key={i} className="grid grid-cols-12 items-center gap-1">
-            <Input className="col-span-4 py-1" placeholder="عنوان محصول" value={r.title} onChange={(e) => set(i, "title", e.target.value)} aria-label="عنوان محصول" />
-            <Input className="col-span-1 py-1" value={r.qty} onChange={(e) => set(i, "qty", e.target.value)} aria-label="تعداد" />
-            <Input className="col-span-2 py-1" value={r.unit_price} onChange={(e) => set(i, "unit_price", e.target.value)} aria-label="قیمت واحد" />
-            <Input className="col-span-1 py-1" value={r.discount_value} onChange={(e) => set(i, "discount_value", e.target.value)} aria-label="تخفیف" />
-            <Select className="col-span-1 py-1 text-xs" value={r.discount_type} onChange={(e) => set(i, "discount_type", e.target.value)} aria-label="نوع تخفیف"><option value="amount">ریال</option><option value="percent">٪</option></Select>
-            <Input className="col-span-1 py-1" value={r.tax_percent} onChange={(e) => set(i, "tax_percent", e.target.value)} aria-label="مالیات ٪" />
-            <span className="col-span-1 text-xs">{faDigits(total(r).toLocaleString("en-US"))}</span>
-            <button className="col-span-1" aria-label="حذف ردیف" onClick={() => setRows(rows.filter((_, j) => j !== i))}><X size={14} /></button>
-          </div>
-        ))}
-        <p className="text-xs text-stone-400">ستون‌ها: عنوان، تعداد، قیمت واحد، تخفیف، نوع تخفیف، مالیات٪، جمع. انتخاب از فهرست کالاها در بخش ۵ اضافه می‌شود.</p>
-        <Button variant="ghost" onClick={() => setRows([...rows, { title: "", qty: 1, unit_price: 0, discount_type: "amount", discount_value: 0, tax_percent: 0 }])}><Plus size={14} /> ردیف جدید</Button>
-        <p className="font-medium">جمع: {money(sum)}</p>
-      </div>
+    <WideModal title="محصولات معامله" size="lg" onClose={onClose}>
+      <LineItems rows={rows} onChange={setRows} itemId={it.id} />
       <div className="mt-4 flex flex-wrap justify-end gap-2">
         <Button variant="ghost" onClick={onClose}>انصراف</Button>
         {it.amount_manual && <Button variant="outline" onClick={() => save(true)}>ذخیره و نگه‌داشتن مبلغ دستی</Button>}
         <Button onClick={() => save(false)}>ذخیره (مبلغ = جمع محصولات)</Button>
       </div>
-    </Modal>
+    </WideModal>
   );
 }
 

@@ -23,6 +23,7 @@ PERMISSIONS: dict[str, tuple[str, str]] = {
     "deals.mark_lost": ("ناموفق کردن معامله", "علامت زدن معامله به‌عنوان ناموفق"),
     "proformas.manage": ("مدیریت پیش‌فاکتورها", "صدور و ویرایش پیش‌فاکتور"),
     "invoices.manage": ("مدیریت فاکتورها", "صدور و ویرایش فاکتور"),
+    "discounts.approve": ("تأیید تخفیف بالا", "تأیید پیش‌فاکتور و فاکتورهایی که تخفیفشان از حد مجاز بیشتر است"),
     "bulk.edit": ("ویرایش گروهی", "تغییر هم‌زمان چند رکورد"),
     "club.manage": ("مدیریت باشگاه مشتریان", "تنظیم باشگاه، سطوح و کمپین‌ها"),
     "club.adjust_points": ("اصلاح امتیاز اعضا", "افزودن یا کم کردن دستی امتیاز"),
@@ -40,6 +41,6 @@ ROLE_SEEDS = {
     "manager": ("مدیر", [p for p in ALL if p not in ("settings.manage", "sync.manage")]),
     "user": ("کاربر", [
         "deals.manage", "cases.manage", "activities.manage", "people.manage", "companies.manage",
-        "sms.panel", "deals.mark_won", "deals.mark_lost",
+        "sms.panel", "deals.mark_won", "deals.mark_lost", "proformas.manage",
     ]),
 }

@@ -8,7 +8,8 @@
     "start": "next start -p 3000",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:unit": "node --test scripts/test-money.mjs"
   },
   "dependencies": {
     "@fontsource-variable/vazirmatn": "^5.2.5",

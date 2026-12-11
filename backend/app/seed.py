@@ -25,6 +25,93 @@ FIXED_HOLIDAYS = [(1, 1, "نوروز"), (1, 2, "نوروز"), (1, 3, "نوروز
                   (3, 15, "قیام ۱۵ خرداد"), (11, 22, "پیروزی انقلاب"), (12, 29, "ملی شدن صنعت نفت")]
 
 
+# SPEC 6.1 product groups, in the order given there
+PRODUCT_GROUPS = ["خاتم", "پرداز", "قاب", "مسی", "متفرقه", "هنر پارچه", "تخته", "آیینه", "مینا", "فیروزه", "ساعت",
+                  "خوراکی", "الماس تراش", "قلم‌زنی", "نقاشی", "ملیله", "اکسسوری", "پک"]
+# Demo catalog (invented names and prices, only for the owner demo): code, title, group, price, tehran, isfahan
+DEMO_PRODUCTS = [
+    ("KH-101", "جعبه خاتم‌کاری ۲۰ سانتی", "خاتم", 12_000_000, 14, 6), ("KH-102", "قاب آینه خاتم", "خاتم", 18_500_000, 5, 2),
+    ("KH-103", "جاکلیدی خاتم", "خاتم", 1_200_000, 120, 40), ("PR-201", "سینی پرداز طرح گل و مرغ", "پرداز", 7_800_000, 9, 3),
+    ("PR-202", "گلدان پرداز بزرگ", "پرداز", 9_900_000, 4, 0), ("GH-301", "قاب عکس منبت ۲۰×۳۰", "قاب", 4_800_000, 25, 10),
+    ("GH-302", "قاب آینه چوبی", "قاب", 6_100_000, 11, 4), ("MS-401", "گلدان قلم‌زنی مس", "مسی", 6_200_000, 18, 9),
+    ("MS-402", "سماور مسی تزئینی", "مسی", 15_500_000, 3, 1), ("MT-501", "نعلبکی و استکان طرح سنتی", "متفرقه", 2_300_000, 60, 12),
+    ("HP-601", "رومیزی ترمه", "هنر پارچه", 3_900_000, 30, 8), ("HP-602", "شال ترمه یزد", "هنر پارچه", 5_400_000, 14, 0),
+    ("TK-701", "تخته نرد منبت", "تخته", 8_700_000, 6, 2), ("AY-801", "آینه و شمعدان نقره‌کوب", "آیینه", 11_200_000, 7, 3),
+    ("MN-901", "بشقاب میناکاری ۲۰ سانتی", "مینا", 9_500_000, 22, 7), ("MN-902", "جعبه جواهر میناکاری", "مینا", 13_800_000, 5, 1),
+    ("FR-001", "تابلو فیروزه‌کوبی ۳۰×۴۰", "فیروزه", 48_000_000, 4, 2), ("FR-002", "انگشتر فیروزه نیشابور", "فیروزه", 7_300_000, 16, 5),
+    ("SA-011", "ساعت رومیزی خاتم", "ساعت", 14_900_000, 4, 0), ("KH-021", "گز و سوهان هدیه", "خوراکی", 1_750_000, 200, 90),
+    ("DT-031", "گردنبند الماس تراش", "الماس تراش", 26_000_000, 3, 0), ("GZ-041", "قلم‌زنی سینی بزرگ", "قلم‌زنی", 21_000_000, 2, 1),
+    ("NQ-051", "تابلو نقاشی مینیاتور", "نقاشی", 32_000_000, 3, 0), ("ML-061", "جعبه ملیله نقره", "ملیله", 17_400_000, 6, 2),
+    ("AC-071", "گوشواره دست‌ساز", "اکسسوری", 2_900_000, 45, 12), ("PK-081", "پک هدیه سازمانی ویژه", "پک", 3_400_000, 90, 40),
+    ("PK-082", "پک هدیه نوروزی", "پک", 2_600_000, 150, 60), ("TD-091", "تندیس همایش (سفارشی)", "متفرقه", 5_200_000, 40, 0),
+]
+
+
+async def seed_billing(session, owner, javad, sara, reza, maryam):
+    """Module 6 demo data (idempotent): groups, products with stock, billing settings, and documents in every state."""
+    from datetime import timedelta
+    from sqlalchemy import select as sel
+    from app.modules.billing import service as bs
+    from app.modules.billing.models import Invoice, Payment, Product, ProductGroup, Quote
+    from app.modules.pipelines.models import PipelineItem
+    from app.shared.jalali import tehran_today
+    gmap = {}
+    for i, name in enumerate(PRODUCT_GROUPS):
+        g = (await session.execute(sel(ProductGroup).where(ProductGroup.name == name))).scalar_one_or_none()
+        if g is None:
+            g = ProductGroup(name=name, order=i)
+            session.add(g)
+            await session.flush()
+        gmap[name] = g.id
+    await bs.get_billing(session)
+    if owner.settings.get("billing_seeded"):
+        return
+    prod = {}
+    for code, title, grp, price, th, isf in DEMO_PRODUCTS:
+        p = (await session.execute(sel(Product).where(Product.code == code))).scalar_one_or_none()
+        if p is None:
+            p = await bs.create_product(session, {"code": code, "title": title, "group_id": gmap[grp], "price": price,
+                                                  "cost_price": int(price * 0.55), "tax_percent": 10 if grp != "خوراکی" else 0})
+            await bs.adjust_stock(session, p.id, "tehran", new_on_hand=th, source="import")
+            await bs.adjust_stock(session, p.id, "isfahan", new_on_hand=isf, source="import")
+        prod[code] = p
+    st = await bs.get_billing(session)
+    st.economic_code, st.province, st.city, st.default_tax_percent = "", "اصفهان", "اصفهان", 10
+    today = tehran_today()
+    deal = {d.title: d for d in (await session.execute(sel(PipelineItem).where(PipelineItem.kind == "deal"))).scalars()}
+
+    def L(code, qty, disc_type="amount", disc=0):
+        p = prod[code]
+        return {"product_id": p.id, "title": p.title, "qty": qty, "unit_price": p.price, "tax_percent": float(p.tax_percent),
+                "discount_type": disc_type, "discount_value": disc}
+    # 1) a proforma sent to Bank Mellat, with a 3-step payment plan attached (accepted from the public page in the demo)
+    d1 = deal["هدایای نوروزی بانک ملت"]
+    q1 = await bs.create_quote(session, user=javad, item_id=d1.id, lines=[L("PK-082", 200, "percent", 5), L("TD-091", 20)],
+                               payment_plan={"count": 3, "first_due": str(today + timedelta(days=10)),
+                                             "interval_days": 30, "down_payment": 100_000_000,
+                                             "down_payment_due": str(today + timedelta(days=2))})
+    await bs.send_quote(session, q1, javad, send_sms=False)
+    # 2) a proforma whose discount is above the threshold: waiting for a manager
+    d2 = deal["تندیس‌های همایش فولاد مبارکه"]
+    await bs.create_quote(session, user=sara, item_id=d2.id, lines=[L("TD-091", 150, "percent", 25)])
+    # 3) an issued invoice with installments: one paid, one due soon, one overdue
+    d3 = deal["سفارش حضوری نرگس طاهری"]
+    inv = await bs.create_invoice(session, user=owner, item_id=d3.id, issue=True,
+                                  lines=[L("FR-001", 0.5), L("MN-901", 1), L("HP-601", 2)])
+    d3.amount = inv.total
+    parts = await bs.create_schedule(session, d3, count=4, first_due=today - timedelta(days=14), interval_days=7,
+                                     total=inv.total, invoice=inv, user=None)
+    await bs.mark_paid(session, parts[0], user=owner, method="card_to_card", reference="1405091200123")
+    await bs.run_payment_automation(session, today)
+    # 4) a paid invoice and an old accepted proforma
+    d4 = deal["سفارش اینترنتی #۴۸۲۱"]
+    inv2 = await bs.create_invoice(session, user=owner, item_id=d4.id, issue=True)
+    await bs.create_payment(session, item_id=d4.id, invoice_id=inv2.id, amount=inv2.total, user=owner, paid_now=True,
+                            method="gateway", reference="ZP-998877")
+    await bs.recompute_reserved(session)
+    owner.settings = {**owner.settings, "billing_seeded": True}
+
+
 async def seed():
     set_actor(Actor(type="system", name="راه‌اندازی اولیه"))
     s = get_settings()
@@ -84,6 +171,7 @@ async def seed():
         await seed_people(session, owner, javad, sara, reza, maryam)
         await seed_pipelines(session, owner, javad, sara, reza, maryam)
         await seed_activities(session, owner, javad, sara, reza, maryam)
+        await seed_billing(session, owner, javad, sara, reza, maryam)
 
         if not owner.settings.get("demo_seeded"):
             await notify(session, owner, "system", "به Faraz CRM خوش آمدید", "بخش ۱ (کاربران، دسترسی‌ها و موتورهای مشترک) آماده است.")

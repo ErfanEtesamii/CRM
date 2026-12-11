@@ -16,6 +16,10 @@ from app.modules.activities import models as activity_models  # noqa: F401
 from app.modules.activities import service as activity_service  # noqa: F401  (health provider, subscribers)
 from app.modules.activities import registry as activity_registry  # noqa: F401
 
+from app.modules.billing import models as billing_models  # noqa: F401
+from app.modules.billing import service as billing_service  # noqa: F401  (stock, health subscribers)
+from app.modules.billing import registry as billing_registry  # noqa: F401
+
 
 def load_all():
     return True

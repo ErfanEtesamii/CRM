@@ -1,0 +1,174 @@
+[
+ {
+  "name": "plain",
+  "lines": [
+   {
+    "qty": 2,
+    "unit_price": 1250000,
+    "discount_type": "amount",
+    "discount_value": 0,
+    "tax_percent": 10
+   }
+  ],
+  "shipping": 0,
+  "doc_discount": 0,
+  "expected": {
+   "subtotal": 2500000,
+   "tax_total": 250000,
+   "total": 2750000
+  }
+ },
+ {
+  "name": "percent discount",
+  "lines": [
+   {
+    "qty": 2,
+    "unit_price": 1250000,
+    "discount_type": "percent",
+    "discount_value": 10,
+    "tax_percent": 10
+   },
+   {
+    "qty": 1.5,
+    "unit_price": 300000,
+    "discount_type": "amount",
+    "discount_value": 0,
+    "tax_percent": 0
+   }
+  ],
+  "shipping": 0,
+  "doc_discount": 0,
+  "expected": {
+   "subtotal": 2700000,
+   "tax_total": 225000,
+   "total": 2925000
+  }
+ },
+ {
+  "name": "rounding half up",
+  "lines": [
+   {
+    "qty": 1,
+    "unit_price": 105,
+    "discount_type": "amount",
+    "discount_value": 0,
+    "tax_percent": 10
+   },
+   {
+    "qty": 1,
+    "unit_price": 15,
+    "discount_type": "amount",
+    "discount_value": 0,
+    "tax_percent": 10
+   }
+  ],
+  "shipping": 0,
+  "doc_discount": 0,
+  "expected": {
+   "subtotal": 120,
+   "tax_total": 13,
+   "total": 133
+  }
+ },
+ {
+  "name": "fractional qty and percent",
+  "lines": [
+   {
+    "qty": 0.5,
+    "unit_price": 48000000,
+    "discount_type": "percent",
+    "discount_value": 7.5,
+    "tax_percent": 9
+   }
+  ],
+  "shipping": 150000,
+  "doc_discount": 20000,
+  "expected": {
+   "subtotal": 22200000,
+   "tax_total": 1998000,
+   "total": 24328000
+  }
+ },
+ {
+  "name": "discount above gross is capped",
+  "lines": [
+   {
+    "qty": 1,
+    "unit_price": 1000,
+    "discount_type": "amount",
+    "discount_value": 5000,
+    "tax_percent": 10
+   }
+  ],
+  "shipping": 0,
+  "doc_discount": 0,
+  "expected": {
+   "subtotal": 0,
+   "tax_total": 0,
+   "total": 0
+  }
+ },
+ {
+  "name": "shipping and doc discount",
+  "lines": [
+   {
+    "qty": 3,
+    "unit_price": 6200000,
+    "discount_type": "amount",
+    "discount_value": 200000,
+    "tax_percent": 10
+   },
+   {
+    "qty": 10,
+    "unit_price": 2600000,
+    "discount_type": "percent",
+    "discount_value": 2.5,
+    "tax_percent": 0
+   }
+  ],
+  "shipping": 500000,
+  "doc_discount": 1000000,
+  "expected": {
+   "subtotal": 43750000,
+   "tax_total": 1840000,
+   "total": 45090000
+  }
+ },
+ {
+  "name": "empty",
+  "lines": [],
+  "shipping": 0,
+  "doc_discount": 0,
+  "expected": {
+   "subtotal": 0,
+   "tax_total": 0,
+   "total": 0
+  }
+ },
+ {
+  "name": "tricky .5 tax",
+  "lines": [
+   {
+    "qty": 1,
+    "unit_price": 5,
+    "discount_type": "amount",
+    "discount_value": 0,
+    "tax_percent": 10
+   },
+   {
+    "qty": 3,
+    "unit_price": 1005,
+    "discount_type": "percent",
+    "discount_value": 0.1,
+    "tax_percent": 9
+   }
+  ],
+  "shipping": 0,
+  "doc_discount": 0,
+  "expected": {
+   "subtotal": 3017,
+   "tax_total": 272,
+   "total": 3289
+  }
+ }
+]

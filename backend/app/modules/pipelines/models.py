@@ -153,7 +153,7 @@ class ItemLink(IdMixin, TenantMixin, Base):
 class DealLine(IdMixin, TenantMixin, Base):
     __tablename__ = "deal_lines"
     item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("pipeline_items.id", ondelete="CASCADE"), index=True)
-    product_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))     # FK added with Module 6
+    product_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("products.id", ondelete="SET NULL"), index=True)
     title_snapshot: Mapped[str] = mapped_column(String(300))
     qty: Mapped[float] = mapped_column(Numeric(14, 3), default=1)
     unit_price: Mapped[int] = mapped_column(BigInteger, default=0)

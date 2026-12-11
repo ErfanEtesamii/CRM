@@ -5,6 +5,7 @@ from app.shared.router import router as shared_router
 from app.modules.people.router import router as people_router
 from app.modules.pipelines.router import router as pipelines_router
 from app.modules.activities.router import router as activities_router
+from app.modules.billing.router import public as billing_public_router, router as billing_router
 
 api_router = APIRouter()
 api_router.include_router(identity_router)
@@ -12,3 +13,5 @@ api_router.include_router(shared_router)
 api_router.include_router(people_router)
 api_router.include_router(pipelines_router)
 api_router.include_router(activities_router)
+api_router.include_router(billing_router)
+api_router.include_router(billing_public_router)

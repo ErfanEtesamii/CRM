@@ -59,7 +59,7 @@ class SoftDeleteMixin:
 
 
 # Fields that never appear in audit diffs.
-TECHNICAL_FIELDS = {"updated_at", "created_at", "search_text", "version", "tenant_id", "password_hash", "id", "settings", "last_login_at",
+TECHNICAL_FIELDS = {"updated_at", "gateway_config", "created_at", "search_text", "version", "tenant_id", "password_hash", "id", "settings", "last_login_at",
                     "search_name", "display_name_locked", "import_job_id",
                     # computed health signals (SPEC 5.6) change with time and activities, not with user edits
                     "has_next_activity", "has_overdue", "is_stagnant", "is_rotten", "health_score",

@@ -117,3 +117,19 @@ export async function upload<T = any>(path: string, file: File): Promise<T> {
   fd.append("file", file);
   return api<T>(path, { method: "POST", body: fd });
 }
+
+/** Fetches a protected text/blob (HTML preview, PDF) with the bearer token. */
+export async function apiBlob(path: string, init: RequestInit & { json?: unknown } = {}): Promise<Blob> {
+  const headers: Record<string, string> = { ...(init.headers as Record<string, string>) };
+  const token = store()?.getItem(ACCESS);
+  if (token) headers.Authorization = `Bearer ${token}`;
+  let body = init.body;
+  if (init.json !== undefined) { headers["Content-Type"] = "application/json"; body = JSON.stringify(init.json); }
+  const r = await fetch(`/api/v1${path}`, { ...init, headers, body });
+  if (!r.ok) {
+    let detail: any = null;
+    try { detail = (await r.json()).detail; } catch {}
+    throw new ApiError(r.status, detail);
+  }
+  return r.blob();
+}

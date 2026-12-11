@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## [0.5.0] — 2026-12-11 — Part 5: products, inventory, documents, payments
+
+### Added
+- **Module 6:** product groups and products (18 groups, 28 demo products), stock per warehouse with reservation and deduction when a deal is won, bulk price update with preview.
+- Proformas (versions, discount approval, public page with mobile OTP accept) and invoices with installments, payment statuses, an approval queue and reminder automation.
+- RTL PDF output (WeasyPrint, Vazirmatn) with an editable template and live preview.
+- Screens: «صورت‌های مالی», «محصولات», «تنظیمات مالی», the document workspace, the payments panel on deals, and the public proforma page.
+- One shared totals function in backend and frontend, tested against the same fixture.
+
+### Changed
+- The Part 3 line total now follows the shared money function. Audit logs skip gateway secrets and accept decimals.
+- Docker image needs pango and poppler (rebuild).
+
 ## [0.4.0] — 2026-12-11 — Part 4: activities, calendar and health
 
 ### Added

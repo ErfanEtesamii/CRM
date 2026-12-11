@@ -1,0 +1,138 @@
+"use client";
+// Products (SPEC 6.2.1): group tree with counts, search across all products, table (title + description, code,
+// unit, price, stock per warehouse, active toggle, group), add / edit product, add group, bulk price update by
+// percent per group (preview first), per-warehouse stock edit. Bulk import lives in «ورود اطلاعات».
+import { useState } from "react";
+import Link from "next/link";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, ApiError } from "@/lib/api";
+import { faDigits, money, toAsciiDigits } from "@/lib/fa";
+import { Badge, Button, cn, Empty, Input, Label, Select } from "@/components/ui";
+import WideModal from "@/components/billing/wide-modal";
+
+const WH: Record<string, string> = { tehran: "تهران", isfahan: "اصفهان", digikala_fbd: "FBD" };
+const digits = (v: string) => Number(toAsciiDigits(v).replace(/[^\d.]/g, "")) || 0;
+
+export default function ProductsPage() {
+  const qc = useQueryClient();
+  const [gid, setGid] = useState<string>("");
+  const [q, setQ] = useState("");
+  const [edit, setEdit] = useState<any | "new" | null>(null);
+  const [bulk, setBulk] = useState(false);
+  const [groupName, setGroupName] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const groups = useQuery({ queryKey: ["product-groups"], queryFn: () => api<any>("/product-groups") });
+  const list = useQuery({ queryKey: ["products", gid, q], queryFn: () => api<any>(`/products?size=100${gid ? `&group_id=${gid}` : ""}${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ""}`) });
+  const refresh = () => { qc.invalidateQueries({ queryKey: ["products"] }); qc.invalidateQueries({ queryKey: ["product-groups"] }); };
+  const wrap = async (fn: () => Promise<unknown>) => { setErr(null); try { await fn(); refresh(); } catch (e) { setErr(e instanceof ApiError ? e.message : "خطا"); } };
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="text-xl font-bold">محصولات</h1>
+        <Input className="w-64" value={q} onChange={(e) => setQ(e.target.value)} placeholder="جستجو در همه محصولات (کد، عنوان، کد بازار)…" aria-label="جستجوی محصول" />
+        <Button onClick={() => setEdit("new")}>افزودن محصول</Button>
+        <Button variant="outline" onClick={() => setBulk(true)}>تغییر قیمت گروهی</Button>
+        <Link href="/settings/import" className="text-sm text-brand hover:underline">ورود از اکسل</Link>
+      </div>
+      {err && <p role="alert" className="text-sm text-red-600">{err}</p>}
+      <div className="grid gap-4 md:grid-cols-[14rem_1fr]">
+        <aside className="space-y-1 text-sm" aria-label="گروه‌ها">
+          <button onClick={() => setGid("")} className={cn("flex w-full justify-between rounded-lg px-2 py-1.5", !gid && "bg-brand-soft text-brand")}>همه محصولات <span>{faDigits(groups.data?.total ?? 0)}</span></button>
+          {(groups.data?.groups ?? []).map((g: any) => (
+            <button key={g.id} onClick={() => setGid(g.id)} data-testid="group-item" className={cn("flex w-full justify-between rounded-lg px-2 py-1.5 text-right", gid === g.id && "bg-brand-soft text-brand")}>{g.name}<span>{faDigits(g.count)}</span></button>
+          ))}
+          <form className="flex gap-1 pt-2" onSubmit={(e) => { e.preventDefault(); if (groupName.trim()) wrap(async () => { await api("/product-groups", { method: "POST", json: { name: groupName } }); setGroupName(""); }); }}>
+            <Input className="py-1" value={groupName} onChange={(e) => setGroupName(e.target.value)} placeholder="گروه جدید" aria-label="نام گروه جدید" /><Button type="submit" variant="outline" className="px-2">+</Button>
+          </form>
+        </aside>
+        <div>
+          {list.data && list.data.items.length === 0 ? <Empty title="محصولی پیدا نشد" /> : (
+            <table className="w-full text-sm" data-testid="products-table">
+              <thead><tr className="border-b text-right text-xs text-stone-500"><th className="p-2">عنوان</th><th>کد</th><th>واحد</th><th>قیمت</th><th>موجودی (تهران / اصفهان)</th><th>فعال</th><th>گروه</th><th></th></tr></thead>
+              <tbody>
+                {list.data?.items.map((p: any) => (
+                  <tr key={p.id} className="border-b" data-testid="product-row">
+                    <td className="p-2"><b>{p.title}</b>{p.description && <div className="text-xs text-stone-400">{p.description}</div>}</td>
+                    <td dir="ltr" className="text-right">{p.code}</td><td>{p.unit}</td><td>{money(p.price)}</td>
+                    <td>{faDigits(p.stock?.tehran?.on_hand ?? 0)} / {faDigits(p.stock?.isfahan?.on_hand ?? 0)}{Object.values(p.stock ?? {}).some((s: any) => s.reserved) && <span className="mr-1 text-xs text-amber-600">(رزرو {faDigits(Object.values(p.stock).reduce((a: number, s: any) => a + s.reserved, 0) as number)})</span>}</td>
+                    <td><input type="checkbox" aria-label={`فعال بودن ${p.title}`} checked={p.active} onChange={(e) => wrap(() => api(`/products/${p.id}`, { method: "PATCH", json: { active: e.target.checked } }))} /></td>
+                    <td>{p.group ?? "—"}</td>
+                    <td><Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => setEdit(p)}>ویرایش</Button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+      {edit && <ProductDialog p={edit === "new" ? null : edit} groups={groups.data?.groups ?? []} defaultGroup={gid} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); refresh(); }} />}
+      {bulk && <BulkPrice groups={groups.data?.groups ?? []} defaultGroup={gid} onClose={() => setBulk(false)} onDone={() => { setBulk(false); refresh(); }} />}
+    </div>
+  );
+}
+
+function ProductDialog({ p, groups, defaultGroup, onClose, onSaved }: { p: any | null; groups: any[]; defaultGroup: string; onClose: () => void; onSaved: () => void }) {
+  const [f, setF] = useState<any>(p ?? { code: "", title: "", description: "", group_id: defaultGroup || "", unit: "عدد", price: 0, cost_price: 0, tax_percent: 0 });
+  const [stock, setStock] = useState<Record<string, string>>({ tehran: String(p?.stock?.tehran?.on_hand ?? 0), isfahan: String(p?.stock?.isfahan?.on_hand ?? 0), digikala_fbd: String(p?.stock?.digikala_fbd?.on_hand ?? 0) });
+  const [err, setErr] = useState<string | null>(null);
+  const set = (k: string, v: any) => setF({ ...f, [k]: v });
+  async function save() {
+    setErr(null);
+    try {
+      const body = { code: f.code, title: f.title, description: f.description || null, group_id: f.group_id || null, unit: f.unit, price: digits(String(f.price)), cost_price: digits(String(f.cost_price ?? 0)), tax_percent: digits(String(f.tax_percent)) };
+      const saved = p ? await api(`/products/${p.id}`, { method: "PATCH", json: body }) : await api("/products", { method: "POST", json: body });
+      for (const [wh, v] of Object.entries(stock)) {
+        const cur = p?.stock?.[wh]?.on_hand ?? 0;
+        if (digits(v) !== cur) await api(`/products/${saved.id}/stock`, { method: "PUT", json: { warehouse: wh, new_on_hand: digits(v) } });
+      }
+      onSaved();
+    } catch (e) { setErr(e instanceof ApiError ? e.message : "خطا"); }
+  }
+  return (
+    <WideModal title={p ? "ویرایش محصول" : "افزودن محصول"} size="lg" onClose={onClose}>
+      <div className="grid grid-cols-2 gap-3 text-sm">
+        <div><Label>کد</Label><Input value={f.code} onChange={(e) => set("code", e.target.value)} aria-label="کد محصول" /></div>
+        <div><Label>عنوان</Label><Input value={f.title} onChange={(e) => set("title", e.target.value)} aria-label="عنوان محصول" /></div>
+        <div className="col-span-2"><Label>توضیح</Label><Input value={f.description ?? ""} onChange={(e) => set("description", e.target.value)} aria-label="توضیح محصول" /></div>
+        <div><Label>گروه</Label><Select className="w-full" value={f.group_id ?? ""} onChange={(e) => set("group_id", e.target.value)} aria-label="گروه محصول"><option value="">—</option>{groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</Select></div>
+        <div><Label>واحد</Label><Input value={f.unit} onChange={(e) => set("unit", e.target.value)} aria-label="واحد" /></div>
+        <div><Label>قیمت فروش (ریال)</Label><Input value={f.price} onChange={(e) => set("price", e.target.value)} aria-label="قیمت فروش" /></div>
+        <div><Label>قیمت تمام‌شده (ریال)</Label><Input value={f.cost_price ?? 0} onChange={(e) => set("cost_price", e.target.value)} aria-label="قیمت تمام‌شده" /></div>
+        <div><Label>مالیات ٪</Label><Input value={f.tax_percent} onChange={(e) => set("tax_percent", e.target.value)} aria-label="مالیات محصول" /></div>
+        <div className="col-span-2 grid grid-cols-3 gap-2">{Object.entries(WH).map(([k, l]) => <div key={k}><Label>موجودی {l}</Label><Input value={stock[k]} onChange={(e) => setStock({ ...stock, [k]: e.target.value })} aria-label={`موجودی ${l}`} /></div>)}</div>
+      </div>
+      {err && <p role="alert" className="mt-2 text-sm text-red-600">{err}</p>}
+      <div className="mt-4 flex justify-between">
+        {p ? <Button variant="danger" onClick={async () => { try { const r = await api(`/products/${p.id}`, { method: "DELETE" }); if (r.result === "deactivated") alert("این محصول در معامله یا سند استفاده شده بود؛ فقط غیرفعال شد."); onSaved(); } catch (e) { setErr(e instanceof ApiError ? e.message : "خطا"); } }}>حذف</Button> : <span />}
+        <div className="flex gap-2"><Button variant="ghost" onClick={onClose}>انصراف</Button><Button onClick={save}>ذخیره</Button></div>
+      </div>
+    </WideModal>
+  );
+}
+
+function BulkPrice({ groups, defaultGroup, onClose, onDone }: { groups: any[]; defaultGroup: string; onClose: () => void; onDone: () => void }) {
+  const [gid, setGid] = useState(defaultGroup);
+  const [pct, setPct] = useState("10");
+  const [prev, setPrev] = useState<any>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const call = (apply: boolean) => api("/products/bulk-price", { method: "POST", json: { group_id: gid || null, percent: Number(toAsciiDigits(pct).replace("٫", ".")) || 0, apply } });
+  return (
+    <WideModal title="تغییر قیمت گروهی" size="lg" onClose={onClose}>
+      <div className="space-y-3 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={gid} onChange={(e) => { setGid(e.target.value); setPrev(null); }} aria-label="گروه"><option value="">همه گروه‌ها</option>{groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</Select>
+          <Label>درصد تغییر (منفی = کاهش)</Label><Input className="w-24" value={pct} onChange={(e) => { setPct(e.target.value); setPrev(null); }} aria-label="درصد تغییر قیمت" />
+          <Button variant="outline" onClick={async () => { setErr(null); try { setPrev(await call(false)); } catch (e) { setErr(e instanceof ApiError ? e.message : "خطا"); } }}>پیش‌نمایش</Button>
+        </div>
+        <p className="text-xs text-stone-500">قیمت اسناد و معاملاتی که قبلاً ساخته شده تغییر نمی‌کند.</p>
+        {prev && (
+          <>
+            <p data-testid="bulk-preview">{faDigits(prev.count)} محصول تغییر می‌کند. نمونه: {prev.changes.slice(0, 3).map((c: any) => `${c.title}: ${money(c.old)} ← ${money(c.new)}`).join(" | ")}</p>
+            <Button onClick={async () => { try { await call(true); onDone(); } catch (e) { setErr(e instanceof ApiError ? e.message : "خطا"); } }}>اعمال تغییر روی {faDigits(prev.count)} محصول</Button>
+          </>
+        )}
+        {err && <p role="alert" className="text-red-600">{err}</p>}
+      </div>
+    </WideModal>
+  );
+}

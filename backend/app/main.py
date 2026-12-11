@@ -9,6 +9,7 @@ from app.models import load_all  # noqa: F401  (registers every model and subscr
 from app.modules.identity.service import AuthError, Conflict
 from app.shared.custom_fields import CustomFieldError
 from app.shared.filter_engine import FilterError
+from app.modules.billing.service import Forbidden as BillingForbidden
 from app.api.v1 import api_router
 
 setup_logging()
@@ -26,6 +27,11 @@ async def _auth(_: Request, e: AuthError):
 @app.exception_handler(Conflict)
 async def _conflict(_: Request, e: Conflict):
     return JSONResponse({"detail": {"code": "conflict", "message": str(e)}}, status_code=409)
+
+
+@app.exception_handler(BillingForbidden)
+async def _billing_forbidden(_: Request, e: BillingForbidden):
+    return JSONResponse({"detail": {"code": "forbidden", "message": str(e), "permission": e.permission}}, status_code=403)
 
 
 @app.exception_handler(FilterError)

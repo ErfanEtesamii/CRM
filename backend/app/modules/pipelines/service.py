@@ -10,6 +10,7 @@ import uuid
 from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import money
 from app.core.audit import write_audit
 from app.core.base import utcnow
 from app.core.context import current_actor, current_tenant_id
@@ -431,12 +432,8 @@ async def soft_delete(session, item: PipelineItem, user=None):
 # ---------------- deal lines and amount (4.7) ----------------
 
 def line_total(qty, unit_price, discount_type="amount", discount_value=0, tax_percent=0) -> int:
-    qty, price = Decimal(str(qty or 0)), Decimal(int(unit_price or 0))
-    gross = qty * price
-    dv = Decimal(str(discount_value or 0))
-    disc = gross * dv / 100 if discount_type == "percent" else dv
-    net = max(gross - disc, Decimal(0))
-    return int((net * (1 + Decimal(str(tax_percent or 0)) / 100)).quantize(Decimal(1)))
+    """Same arithmetic as invoices and the frontend (app.core.money, SPEC 6.3.1)."""
+    return money.line_total(qty, unit_price, discount_type, discount_value, tax_percent)
 
 
 async def get_lines(session, item_id) -> list[DealLine]:
@@ -483,6 +480,7 @@ async def set_lines(session, item: PipelineItem, lines: list[dict], user=None, k
         item.amount, item.amount_manual = lines_sum(new), False
     bump(item)
     await session.flush()
+    emit(session, "deal.lines_changed", "pipeline_items", item.id, {})
     write_audit(session, "update", entity_type="pipeline_items", entity_id=item.id, entity_label_=item.title,
                 changes=[{"field": "lines", "label": "محصولات", "old": old_desc, "new": [
                     f"{ln.title_snapshot} × {ln.qty}" for ln in new],
