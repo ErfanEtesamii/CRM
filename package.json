@@ -1,0 +1,7 @@
+{
+  "name": "faraz-crm",
+  "private": true,
+  "scripts": {
+    "package": "node scripts/package.mjs"
+  }
+}

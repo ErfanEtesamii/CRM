@@ -109,3 +109,16 @@ Choices made where SPEC.md was silent or ambiguous (Part 0 rule 4). Newest at th
 90. **Demo catalog** names, codes and prices are invented. The seller's legal information is left blank for the owner to fill in on «تنظیمات مالی».
 91. **PDF safety:** the template renderer fetches only `data:` URIs and the bundled fonts (no network, no local files), against SSRF.
 92. `deal_lines.product_id` foreign key is created NOT VALID so existing rows are left untouched.
+93. **One sender per line** is a worker tick (every ~5 s) that locks the line row, honours `last_send_at` + `send_interval_sec` and sends at most one message, instead of a long-lived coroutine. Same guarantee, survives restarts.
+94. **Offline-safe:** a local-only Android gateway needs no internet (`needs_internet` false). When the check fails the tick returns "offline" and the attempt counter is not touched.
+95. **Billing hook vs events:** billing's proforma link and OTP go through `billing.SMS_SENDERS` (OTP priority 10, link 5); the `sms.requested` subscriber handles only `payment_reminder`, so nothing is sent twice. With no line configured the hook does nothing.
+96. **Marketing flag and quiet hours:** only messages flagged marketing respect opt-out and quiet hours (default 22:00–08:00 Tehran); OTP and transactional messages are exempt.
+97. **Opt-out words** in an inbound message: «لغو», «11», «لغو۱۱», «stop» set `sms_opt_out` on that number.
+98. **Config secrets** (`driver_config`) are masked on read, excluded from the audit log; encryption at rest is deferred.
+99. **Panel driver** (Modir Payamak and similar) is interface-only: posts to the configured `api_url`; verify against the provider at deployment.
+100. **call_url action** refuses private, loopback and link-local addresses (SSRF guard).
+101. **`club.join_requested`** event is emitted by the club_join action; Part 9 subscribes.
+102. **New permissions** `sms.manage` (lines, templates, rules, settings) and `sms.approve` (batch approval), given to owner and manager by migration 0006. New setting `public_base_url` replaces `{BASE_URL}` in SMS text.
+103. **Webhook** `POST /sms/webhook/{line_id}/{token}`: the random token is generated into the line's config; no login; duplicates are ignored by provider id.
+104. **Batch lifecycle:** draft → (awaiting_approval) → approved → sending → done; pause/stopped_on_error keep unsent messages queued. «ارسال همه» is the only start. Name review also sets the person's display name and uses it as the greeting.
+105. **Seed:** both lines are inactive with empty config until the owner enters the gateway address; Didar-style sample templates are invented and converted with `convert_didar`.

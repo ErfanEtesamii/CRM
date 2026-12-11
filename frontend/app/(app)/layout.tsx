@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Home, Settings, Users, Shield, Eye, UsersRound, History, LogOut, Contact, Copy, FileDown, FileUp, Tags, Handshake, KanbanSquare, ListChecks, CalendarCheck, Shapes, Receipt, Package, Landmark } from "lucide-react";
+import { Home, Settings, Users, Shield, Eye, UsersRound, History, LogOut, Contact, Copy, FileDown, FileUp, Tags, Handshake, KanbanSquare, ListChecks, CalendarCheck, Shapes, Receipt, Package, Landmark, MessageSquare, MessageSquareText } from "lucide-react";
 import { api, hasToken, logout } from "@/lib/api";
 import { cn } from "@/components/ui";
 import NotificationBell from "@/components/notification-bell";
@@ -16,8 +16,10 @@ const NAV = [
   { href: "/cases", label: "کارت‌ها", icon: KanbanSquare },
   { href: "/people", label: "اشخاص و شرکت‌ها", icon: Contact },
   { href: "/finance", label: "صورت‌های مالی", icon: Receipt },
+  { href: "/sms", label: "پیامک", icon: MessageSquare },
   { href: "/settings/products", label: "محصولات", icon: Package },
   { href: "/settings/billing", label: "تنظیمات مالی", icon: Landmark },
+  { href: "/settings/sms", label: "تنظیمات پیامک", icon: MessageSquareText },
   { href: "/settings/users", label: "کاربران", icon: Users },
   { href: "/settings/roles", label: "دسترسی عملیاتی", icon: Settings },
   { href: "/settings/visibility", label: "مجوز مشاهده", icon: Eye },

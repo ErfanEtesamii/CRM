@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [0.6.0] — 2026-12-12 — Part 6: SMS
+
+### Added
+- **Module 7:** driver interface, Android gateway driver (Local then Cloud), interface-only panel driver, per-line queue with spacing, retries, daily limit, quiet hours, stop-on-error and offline safety.
+- Batches with name review, approval threshold, progress and report; inbound rules engine (7 actions) with opt-out; gateway webhook; billing OTP and proforma links now sent through SMS.
+- Screens: «پیامک» (inbox, thread, send dialog), batch review page, «تنظیمات پیامک»; SMS button on the person profile.
+- Migration 0006, permissions `sms.manage` / `sms.approve`, worker crons, seed templates and rules.
+
 ## [0.5.0] — 2026-12-11 — Part 5: products, inventory, documents, payments
 
 ### Added

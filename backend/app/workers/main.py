@@ -133,6 +133,28 @@ async def sync_stock(ctx):
     await _per_tenant(run)
 
 
+async def sms_tick(ctx):
+    """Module 7: every few seconds each active line may send one due message (spacing is enforced per line)."""
+    from app.modules.sms.service import run_all_lines
+
+    async def run(s):
+        await run_all_lines(s)
+    await _per_tenant(run)
+
+
+async def sms_delivery(ctx):
+    """Module 7: poll the gateway for delivery status of recently sent messages."""
+    from app.modules.sms.models import SmsLine
+    from app.modules.sms.service import refresh_delivery
+    from sqlalchemy import select as sel
+
+    async def run(s):
+        for line in (await s.execute(sel(SmsLine).where(SmsLine.active.is_(True)))).scalars().all():
+            await refresh_delivery(s, line)
+        await s.commit()
+    await _per_tenant(run)
+
+
 async def startup(ctx):
     setup_logging()
 
@@ -149,5 +171,7 @@ class WorkerSettings:
         cron(nightly_health, hour={2}, minute={45}),
         cron(send_reminders, second={20}),
         cron(nightly_payments, hour={3}, minute={5}),
+        cron(sms_tick, second={2, 7, 12, 17, 22, 27, 32, 37, 42, 47, 52, 57}),
+        cron(sms_delivery, minute={1, 6, 11, 16, 21, 26, 31, 36, 41, 46, 51, 56}, second={30}),
         cron(sync_stock, minute={0, 15, 30, 45}, second={40}),
     ]

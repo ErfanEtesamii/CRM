@@ -6,6 +6,8 @@ Iranian fixed-date holidays for 1405-1406, a few notifications and audit entries
 """
 import asyncio
 
+from datetime import timedelta
+
 from sqlalchemy import select
 
 from app.core.config import get_settings
@@ -45,6 +47,81 @@ DEMO_PRODUCTS = [
     ("AC-071", "گوشواره دست‌ساز", "اکسسوری", 2_900_000, 45, 12), ("PK-081", "پک هدیه سازمانی ویژه", "پک", 3_400_000, 90, 40),
     ("PK-082", "پک هدیه نوروزی", "پک", 2_600_000, 150, 60), ("TD-091", "تندیس همایش (سفارشی)", "متفرقه", 5_200_000, 40, 0),
 ]
+
+
+SMS_TEMPLATES = [
+    ("birthday", "تبریک تولد", "{{person.first_name}} عزیز، تولدت مبارک! فرازهنر"),
+    ("canned_reply", "پاسخ آماده: تماس می‌گیریم", "سلام {{person.display_name}}، ممنون از پیام شما. همکاران ما به‌زودی تماس می‌گیرند. فرازهنر"),
+    ("canned_reply", "پاسخ آماده: آدرس", "فرازهنر — اصفهان. ساعت کاری شنبه تا چهارشنبه ۹ تا ۱۷. برای هماهنگی تماس بگیرید."),
+    ("stage_message", "سفارش: پیامک ۱ (ثبت سفارش)", "{{person.first_name}} عزیز، سفارش شما به شماره {{deal.number}} ثبت شد. فرازهنر"),
+    ("stage_message", "سفارش: پیامک ۲ (ارسال)", "سفارش {{deal.number}} ارسال شد. کد رهگیری {{shipment.tracking_code}} ({{shipment.carrier}})"),
+    ("stage_message", "سفارش: پیامک ۳ (تحویل)", "{{person.first_name}} عزیز، امیدواریم سفارش {{deal.number}} به دستتان رسیده باشد. نظر شما برای ما ارزشمند است."),
+    ("payment_reminder", "یادآوری قسط", "{{person.first_name}} عزیز، قسط {{installment.amount}} ریال در تاریخ {{installment.due_date}} سررسید می‌شود."),
+    ("club", "خوش‌آمد باشگاه", "به باشگاه مشتریان فرازهنر خوش آمدید! امتیاز شما: {{club.points}} — سطح {{club.tier}}"),
+]
+# Examples in Didar's own placeholder style, converted with sms.service.convert_didar (invented samples; replace
+# with the real exported templates when the Didar data arrives).
+DIDAR_SAMPLE_TEMPLATES = [
+    ("canned_reply", "دیدار: پیش‌فاکتور آماده", "[*contact.FullName*] گرامی، پیش‌فاکتور شما آماده است. [*user.FullName*]"),
+    ("canned_reply", "دیدار: پیگیری", "[*contact.FirstName*] عزیز، برای پیگیری معامله [*deal.Title*] در خدمتیم."),
+]
+
+
+async def seed_sms(session, owner, javad, sara, reza, maryam):
+    """Module 7 demo data (idempotent): lines (switched off until the phone address is entered), templates,
+    inbound rules, settings, a conversation and a batch waiting for name review."""
+    from sqlalchemy import select as sel
+    from app.modules.sms import service as ss
+    from app.modules.sms.models import SmsInboundRule, SmsLine, SmsMessage, SmsTemplate
+    from app.core.base import utcnow
+    from app.modules.people.models import Person
+    st = await ss.get_settings(session)
+    if owner.settings.get("sms_seeded"):
+        return
+    st.report_recipients = [str(owner.id)]
+    line = SmsLine(name="سیم‌کارت فرازهنر", number="", driver="android_gateway", active=False, is_default=True,
+                   receives_inbound=True, send_interval_sec=60,
+                   driver_config={"local_url": "", "cloud_url": "", "username": "", "password": ""})
+    panel = SmsLine(name="پنل مدیر پیامک (۳۰۰۰۵۰۵)", number="3000505", driver="panel_modirpayamak", active=False,
+                    send_interval_sec=1, driver_config={"api_url": "", "username": "", "password": "", "sender": "3000505"})
+    session.add_all([line, panel])
+    tpl = {}
+    for kind, title, body in SMS_TEMPLATES:
+        t = SmsTemplate(title=title, kind=kind, body=body)
+        session.add(t)
+        tpl[title] = t
+    for kind, title, body in DIDAR_SAMPLE_TEMPLATES:
+        session.add(SmsTemplate(title=title, kind=kind, body=ss.convert_didar(body)[0]))
+    await session.flush()
+    session.add_all([
+        SmsInboundRule(title="عضویت در باشگاه", match_kind="equals", match_text="عضویت", order=1,
+                       actions=[{"kind": "club_join"}, {"kind": "auto_reply", "template_id": str(tpl["خوش‌آمد باشگاه"].id)}]),
+        SmsInboundRule(title="پاسخ به «آدرس»", match_kind="contains", match_text="آدرس", order=2,
+                       actions=[{"kind": "auto_reply", "template_id": str(tpl["پاسخ آماده: آدرس"].id)}]),
+        SmsInboundRule(title="ثبت فرستنده ناشناس", match_kind="any", active=False, order=9,
+                       actions=[{"kind": "add_sender_as_person"}]),
+    ])
+    people = [p for p in (await session.execute(sel(Person).order_by(Person.created_at))).scalars()]
+    from app.modules.people.service import PhoneIn as _P  # noqa: F401
+    with_mobile = []
+    for p in people:
+        n = await ss.primary_mobile(session, p.id)
+        if n:
+            with_mobile.append((p, n))
+    if with_mobile:
+        p0, n0 = with_mobile[0]
+        now = utcnow()
+        session.add_all([
+            SmsMessage(direction="in", line_id=line.id, number=n0, person_id=p0.id, body="سلام، قیمت آینه نقره‌کوب چنده؟",
+                       status="received", kind="inbound", parts=1, created_at=now - timedelta(hours=3), action_log=[]),
+            SmsMessage(direction="out", line_id=line.id, number=n0, person_id=p0.id, body=f"سلام {p0.display_name}، ممنون از پیام شما. همکاران ما به‌زودی تماس می‌گیرند. فرازهنر",
+                       status="sent", kind="manual", parts=2, sent_at=now - timedelta(hours=2), created_at=now - timedelta(hours=2),
+                       created_by=owner.id),
+        ])
+        ids = [p.id for p, _ in with_mobile[:5]]
+        await ss.create_batch(session, user=owner, name="تبریک سال نو — نمونه", body="{{person.first_name}} عزیز، سال نو مبارک! فرازهنر",
+                              line_id=line.id, person_ids=ids, marketing=True, review_required=True)
+    owner.settings = {**owner.settings, "sms_seeded": True}
 
 
 async def seed_billing(session, owner, javad, sara, reza, maryam):
@@ -172,6 +249,7 @@ async def seed():
         await seed_pipelines(session, owner, javad, sara, reza, maryam)
         await seed_activities(session, owner, javad, sara, reza, maryam)
         await seed_billing(session, owner, javad, sara, reza, maryam)
+        await seed_sms(session, owner, javad, sara, reza, maryam)
 
         if not owner.settings.get("demo_seeded"):
             await notify(session, owner, "system", "به Faraz CRM خوش آمدید", "بخش ۱ (کاربران، دسترسی‌ها و موتورهای مشترک) آماده است.")

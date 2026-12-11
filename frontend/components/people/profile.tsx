@@ -9,6 +9,7 @@ import { api, ApiError } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
 import { jDate } from "@/lib/jalali";
 import { Badge, Button, Card, Empty, Input, Modal, Select } from "@/components/ui";
+import SendDialog from "@/components/sms/send-dialog";
 import ContactForm from "@/components/people/contact-form";
 import RecordWork, { useRecordTimeline, workEntries } from "@/components/activities/record-work";
 
@@ -28,6 +29,7 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
   const tl = useRecordTimeline(`${entity}_id=${id}`);
   const [edit, setEdit] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [smsTo, setSmsTo] = useState<string | null>(null);
   const [mergeOpen, setMergeOpen] = useState(false);
   const [tab, setTab] = useState("all");
   const [toast, setToast] = useState("");
@@ -59,6 +61,7 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
 
   return (
     <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
+      {entity === "person" && <SendDialog open={!!smsTo} onClose={() => setSmsTo(null)} number={smsTo ?? undefined} />}
       {/* right column: info */}
       <div className="space-y-4">
         <Card className="space-y-3">
@@ -106,7 +109,7 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
               {ph.sms_opt_out && <Badge tone="red">لغو پیامک</Badge>}
               <a href={`tel:${ph.number_norm}`} aria-label="تماس" className="p-1 hover:text-brand"><Phone size={15} /></a>
               <button onClick={() => copy(ph.number_norm)} aria-label="کپی" className="p-1 hover:text-brand"><Copy size={15} /></button>
-              <a href={`sms:${ph.number_norm}`} aria-label="پیامک" className="p-1 hover:text-brand"><MessageSquare size={15} /></a>
+              <button type="button" onClick={() => setSmsTo(ph.number_norm)} aria-label="پیامک" className="p-1 hover:text-brand"><MessageSquare size={15} /></button>
               <a href={`https://wa.me/${intl(ph.number_norm)}`} target="_blank" rel="noreferrer" aria-label="واتس‌اپ" className="p-1 text-xs hover:text-brand">WA</a>
               <a href={`https://t.me/+${intl(ph.number_norm)}`} target="_blank" rel="noreferrer" aria-label="تلگرام" className="p-1 hover:text-brand"><Send size={15} /></a>
             </div>

@@ -14,7 +14,7 @@ One part per session. Do not start a part before the previous one is ticked.
   - For Module 11: the goals box on My day.
 - [x] Part 5 — Module 6: products, inventory, proformas, invoices, payments (2026-12-11) — backend 186 tests passing (34 new), e2e 13 passing (4 new), frontend unit test 10 passing
   - For Module 7: register a sender in `billing.service.SMS_SENDERS` (reminder SMS and the OTP). For Part 8: fill `STOCK_SOURCES`. Module 8: `club_points_multiplier` is on products. Module 10: marketplace payment uses the gateway interface.
-- [ ] Part 6 — Module 7: SMS
+- [x] Part 6 — Module 7: SMS (2026-12-12) — backend 208 tests passing (22 new), e2e 3 new
 - [ ] Part 7 — Module 9: automation, cadences, auto-assignment + 12.5 bots
 - [ ] Part 8 — Module 10: order sync, Didar facade, migration
 - [ ] Part 9 — Module 8: customer club + portal + Woo coupons

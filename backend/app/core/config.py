@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     default_tenant_id: uuid.UUID = uuid.UUID("018f0000-0000-7000-8000-000000000001")
     timezone: str = "Asia/Tehran"
     cors_origins: str = "http://localhost:3000"
+    # Used in SMS text (proforma links); set to the public address in production.
+    public_base_url: str = "http://localhost:3000"
     s3_endpoint: str = "http://localhost:9000"
     s3_access_key: str = ""
     s3_secret_key: str = ""

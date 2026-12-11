@@ -20,6 +20,10 @@ from app.modules.billing import models as billing_models  # noqa: F401
 from app.modules.billing import service as billing_service  # noqa: F401  (stock, health subscribers)
 from app.modules.billing import registry as billing_registry  # noqa: F401
 
+from app.modules.sms import models as sms_models  # noqa: F401
+from app.modules.sms import service as sms_service  # noqa: F401  (registers the SMS sender and subscribers)
+from app.modules.sms import registry as sms_registry  # noqa: F401
+
 
 def load_all():
     return True
