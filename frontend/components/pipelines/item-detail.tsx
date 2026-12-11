@@ -12,6 +12,9 @@ import { jDate, jDateTime, jalaliToIso } from "@/lib/jalali";
 import { Badge, Button, Card as Box, cn, Empty, Input, Modal, Select } from "@/components/ui";
 import { HealthIcons } from "@/components/pipelines/item-card";
 import { KIND, useLookup, usePipelines, useUsers, type Kind } from "@/lib/pipelines";
+import { ActivityLine, Reactions, useActivityUI, type ActivityUI } from "@/components/activities/activity-ui";
+import ActivityForm from "@/components/activities/activity-form";
+import TypeIcon from "@/components/activities/type-icon";
 
 const TABS = [["all", "همه"], ["activities", "فعالیت‌ها"], ["notes", "یادداشت‌ها"], ["attachments", "پیوست‌ها"], ["changes", "سابقه"]];
 const TONE: Record<string, "brand" | "green" | "red" | "stone"> = { open: "brand", won: "green", lost: "red", closed: "stone" };
@@ -22,6 +25,8 @@ export default function ItemDetail({ id }: { id: string }) {
   const qc = useQueryClient();
   const d = useQuery({ queryKey: ["item", id], queryFn: () => api(`/items/${id}`) });
   const hist = useQuery({ queryKey: ["item", id, "history"], queryFn: () => api(`/items/${id}/history`), enabled: !!d.data });
+  const tl = useQuery<any>({ queryKey: ["timeline", id], queryFn: () => api(`/timeline?item_id=${id}`), enabled: !!d.data });
+  const ui = useActivityUI(() => { qc.invalidateQueries({ queryKey: ["item", id] }); });
   const users = useUsers();
   const tags = useLookup("tags");
   const sources = useLookup("sources");
@@ -71,11 +76,17 @@ export default function ItemDetail({ id }: { id: string }) {
   const curIdx = stages.findIndex((s: any) => s.id === it.stage_id);
   const isOpen = it.status === "open";
 
-  let timeline: any[] = tab === "all" || tab === "changes" ? (hist.data ?? []) : [];
+  let timeline: any[] = [
+    ...(tab === "all" || tab === "changes" ? (hist.data ?? []) : []),
+    ...(tab === "all" || tab === "activities" ? (tl.data?.done ?? []).map((a: any) => ({ type: "activity", at: a.done_at, a })) : []),
+    ...(tab === "all" || tab === "notes" ? (tl.data?.notes ?? []).map((n: any) => ({ type: "note", at: n.created_at, n })) : []),
+    ...(tab === "attachments" ? (tl.data?.notes ?? []).flatMap((n: any) => n.attachments.map((f: any) => ({ type: "file", at: n.created_at, f, n }))) : []),
+  ].sort((x, y) => (x.n?.pinned ? 1 : 0) === (y.n?.pinned ? 1 : 0) ? (y.at > x.at ? 1 : -1) : (y.n?.pinned ? 1 : -1));
   if (asc) timeline = [...timeline].reverse();
 
   return (
     <div className="space-y-4">
+      {ui.modals}
       {toast && (
         <div role="status" className="fixed bottom-4 left-4 z-50 flex items-center gap-3 rounded-lg bg-stone-900 px-4 py-2 text-sm text-white shadow-lg">
           {toast.text}
@@ -250,17 +261,12 @@ export default function ItemDetail({ id }: { id: string }) {
         </div>
         {/* left column */}
         <div className="space-y-4">
+          <Composer it={it} ui={ui} onNote={() => qc.invalidateQueries({ queryKey: ["timeline", id] })} />
           <Box>
-            <div role="tablist" className="mb-2 flex gap-1 text-sm">
-              {["افزودن فعالیت جدید", "افزودن یادداشت", kind === "deal" ? "ایجاد فاکتور یا پیش‌فاکتور" : null].filter(Boolean).map((t, i) => (
-                <button key={i} role="tab" aria-selected={i === 0} className={cn("rounded-lg px-3 py-1.5", i === 0 ? "bg-brand-soft text-brand" : "text-stone-500")}>{t}</button>
-              ))}
-            </div>
-            <p className="rounded-lg border border-dashed p-4 text-center text-sm text-stone-500">ثبت فعالیت و یادداشت در بخش ۴ (فعالیت‌ها و تقویم) و فاکتور در بخش ۵ فعال می‌شود.</p>
-          </Box>
-          <Box>
-            <p className="mb-2 font-medium">فعالیت‌های برنامه‌ریزی شده</p>
-            <Empty title="فعالیت برنامه‌ریزی‌شده‌ای نیست" />
+            <p className="mb-2 font-medium" data-testid="planned-title">فعالیت‌های برنامه‌ریزی شده {tl.data ? `(${faDigits(tl.data.planned.length)})` : ""}</p>
+            {(tl.data?.planned ?? []).length === 0
+              ? <Empty title="فعالیت برنامه‌ریزی‌شده‌ای نیست" hint={isOpen ? "هر مورد باز باید یک قدم بعدی داشته باشد." : undefined} />
+              : <div className="space-y-2">{tl.data.planned.map((a: any) => <ActivityLine key={a.id} a={a} ui={ui} />)}</div>}
           </Box>
           <Box>
             <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -271,7 +277,7 @@ export default function ItemDetail({ id }: { id: string }) {
               <Button variant="ghost" className="mr-auto" onClick={() => setAsc((a) => !a)}>{asc ? "قدیمی‌ترین اول" : "جدیدترین اول"}</Button>
               <Button variant="ghost" onClick={() => setBig(true)}><Maximize2 size={14} /> بزرگ‌تر ببین و فیلتر کن</Button>
             </div>
-            <Timeline items={timeline} />
+            <Timeline items={timeline} ui={ui} onChange={() => qc.invalidateQueries({ queryKey: ["timeline", id] })} />
           </Box>
         </div>
       </div>
@@ -462,20 +468,104 @@ function StageTimes({ id }: { id: string }) {
   );
 }
 
-function Timeline({ items }: { items: any[] }) {
+function Timeline({ items, ui, onChange }: { items: any[]; ui?: ActivityUI; onChange?: () => void }) {
   if (!items.length) return <Empty title="هنوز چیزی ثبت نشده" />;
   return (
     <ol className="space-y-3">
-      {items.map((e, i) => (
-        <li key={i} className="flex gap-3 text-sm">
-          <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-stone-100 text-xs font-bold text-stone-600 dark:bg-stone-800" aria-hidden>{(e.actor || "س")[0]}</span>
-          <div>
-            <p>{e.text}</p>
-            <p className="text-xs text-stone-400">{jDateTime(e.at)} · {e.type === "stage" ? "جابه‌جایی مرحله" : "تغییر"}</p>
-          </div>
-        </li>
-      ))}
+      {items.map((e, i) => {
+        if (e.type === "activity") {
+          const a = e.a;
+          return (
+            <li key={`a${a.id}`} className="flex gap-3 text-sm" data-testid="timeline-activity">
+              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-green-50" aria-hidden><TypeIcon icon={a.type?.icon} color={a.type?.color} size={14} /></span>
+              <div className="flex-1">
+                <button className="text-right font-medium hover:text-brand" onClick={() => ui?.openDetail(a.id)}>{a.title}</button>
+                {a.result && <p className="text-stone-600">{a.result}</p>}
+                <p className="text-xs text-stone-400">{jDateTime(a.done_at)} · {a.owner.name} · {a.type?.name}{a.comments ? ` · ${faDigits(a.comments)} نظر` : ""}</p>
+              </div>
+            </li>
+          );
+        }
+        if (e.type === "note") return <NoteItem key={`n${e.n.id}`} n={e.n} onChange={onChange} />;
+        if (e.type === "file") return (
+          <li key={`f${e.f.id}`} className="text-sm"><a className="text-brand" href="#" onClick={async (ev) => { ev.preventDefault(); const { download } = await import("@/lib/api"); download(`/attachments/${e.f.id}`, e.f.name); }}>📎 {e.f.name}</a> <span className="text-xs text-stone-400">{jDateTime(e.at)}</span></li>
+        );
+        return (
+          <li key={i} className="flex gap-3 text-sm">
+            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-stone-100 text-xs font-bold text-stone-600 dark:bg-stone-800" aria-hidden>{(e.actor || "س")[0]}</span>
+            <div>
+              <p>{e.text}</p>
+              <p className="text-xs text-stone-400">{jDateTime(e.at)} · {e.type === "stage" ? "جابه‌جایی مرحله" : "تغییر"}</p>
+            </div>
+          </li>
+        );
+      })}
     </ol>
+  );
+}
+
+function NoteItem({ n, onChange }: { n: any; onChange?: () => void }) {
+  const [c, setC] = useState("");
+  return (
+    <li className={cn("rounded-lg border p-2 text-sm", n.pinned ? "border-amber-300 bg-amber-50" : "border-stone-200")} data-testid="timeline-note">
+      <div className="flex items-center gap-2 text-xs text-stone-500">
+        <span className="font-medium text-stone-700">{n.author}</span><span>{jDateTime(n.created_at)}</span>
+        <button className="mr-auto" aria-label={n.pinned ? "برداشتن سنجاق" : "سنجاق کردن"} onClick={async () => { await api(`/notes/${n.id}`, { method: "PATCH", json: { pinned: !n.pinned } }); onChange?.(); }}><Pin size={12} className={n.pinned ? "text-amber-600" : ""} /></button>
+        {n.can_edit && <button aria-label="حذف یادداشت" onClick={async () => { if (confirm("یادداشت حذف شود؟")) { await api(`/notes/${n.id}`, { method: "DELETE" }); onChange?.(); } }}><X size={12} /></button>}
+      </div>
+      <p className="mt-1 whitespace-pre-wrap">{n.body}</p>
+      {n.attachments.map((f: any) => <p key={f.id} className="text-xs">📎 {f.name}</p>)}
+      <div className="mt-1 flex items-center gap-2"><Reactions target="note" id={n.id} list={n.reactions} onChange={() => onChange?.()} /></div>
+      {n.comments.map((x: any) => <p key={x.id} className="mt-1 rounded bg-stone-50 p-1 text-xs"><b>{x.author}:</b> {x.body}</p>)}
+      <form className="mt-1 flex gap-1" onSubmit={async (ev) => { ev.preventDefault(); if (!c.trim()) return; await api("/comments", { method: "POST", json: { parent_type: "note", parent_id: n.id, body: c } }); setC(""); onChange?.(); }}>
+        <Input value={c} onChange={(ev) => setC(ev.target.value)} placeholder="نظر…" aria-label="نظر روی یادداشت" className="py-1 text-xs" />
+      </form>
+    </li>
+  );
+}
+
+/** Composer: «افزودن فعالیت جدید» / «افزودن یادداشت» (+ invoice placeholder until Module 6). */
+function Composer({ it, ui, onNote }: { it: any; ui: ActivityUI; onNote: () => void }) {
+  const [tab, setTab] = useState<"activity" | "note" | "invoice">("activity");
+  const [body, setBody] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [mentions, setMentions] = useState<string[]>([]);
+  const [key, setKey] = useState(0);
+  const users = useUsers();
+  const links = { item: { id: it.id, title: it.title, kind: it.kind }, person: it.person ? { id: it.person.id, title: it.person.name } : null,
+    company: it.company ? { id: it.company.id, title: it.company.name } : null };
+  return (
+    <Box>
+      <div role="tablist" className="mb-3 flex gap-1 text-sm">
+        <button role="tab" aria-selected={tab === "activity"} onClick={() => setTab("activity")} className={cn("rounded-lg px-3 py-1.5", tab === "activity" ? "bg-brand-soft text-brand" : "text-stone-500")}>افزودن فعالیت جدید</button>
+        <button role="tab" aria-selected={tab === "note"} onClick={() => setTab("note")} className={cn("rounded-lg px-3 py-1.5", tab === "note" ? "bg-brand-soft text-brand" : "text-stone-500")}>افزودن یادداشت</button>
+        {it.kind === "deal" && <button role="tab" aria-selected={tab === "invoice"} onClick={() => setTab("invoice")} className={cn("rounded-lg px-3 py-1.5", tab === "invoice" ? "bg-brand-soft text-brand" : "text-stone-500")}>ایجاد فاکتور یا پیش‌فاکتور</button>}
+      </div>
+      {tab === "activity" && <ActivityForm key={key} links={links} compact onSaved={(r) => { setKey((k) => k + 1); ui.flash("فعالیت ثبت شد"); onNote(); ui.refresh(r); }} />}
+      {tab === "note" && (
+        <form className="space-y-2" onSubmit={async (e) => {
+          e.preventDefault();
+          if (!body.trim()) return;
+          const n = await api("/notes", { method: "POST", json: { body, item_id: it.id, person_id: it.person?.id ?? null, mentions } });
+          if (file) {
+            const fd = new FormData(); fd.append("target_type", "note"); fd.append("target_id", n.id); fd.append("file", file);
+            await api("/attachments", { method: "POST", body: fd });
+          }
+          setBody(""); setFile(null); setMentions([]); onNote();
+        }}>
+          <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} aria-label="متن یادداشت" placeholder="یادداشت بنویسید… (#برچسب و @همکار)" className="w-full rounded-lg border p-2 text-sm" />
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <Select aria-label="نام بردن از همکار" value="" onChange={(e) => { const u = (users.data ?? []).find((x) => x.id === e.target.value); if (u) { setMentions((m) => [...m, u.id]); setBody((b) => `${b} @${u.full_name} `); } }}>
+              <option value="">@ نام بردن از همکار</option>
+              {(users.data ?? []).filter((u) => u.is_active).map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
+            </Select>
+            <input type="file" aria-label="پیوست" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="text-xs" />
+            <Button type="submit" className="mr-auto">ثبت یادداشت</Button>
+          </div>
+        </form>
+      )}
+      {tab === "invoice" && <p className="rounded-lg border border-dashed p-4 text-center text-sm text-stone-500">فاکتور و پیش‌فاکتور در بخش ۵ (کالا و فاکتور) فعال می‌شود.</p>}
+    </Box>
   );
 }
 

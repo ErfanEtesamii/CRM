@@ -83,6 +83,7 @@ async def seed():
 
         await seed_people(session, owner, javad, sara, reza, maryam)
         await seed_pipelines(session, owner, javad, sara, reza, maryam)
+        await seed_activities(session, owner, javad, sara, reza, maryam)
 
         if not owner.settings.get("demo_seeded"):
             await notify(session, owner, "system", "به Faraz CRM خوش آمدید", "بخش ۱ (کاربران، دسترسی‌ها و موتورهای مشترک) آماده است.")
@@ -298,6 +299,117 @@ async def seed_pipelines(session, owner, javad, sara, reza, maryam):
     await case("تسویه فاکتورهای سازمانی", "در انتظار پرداخت", "تسویه فاکتور ۱۰۲ بانک ملت", "زهرا موسوی", javad,
                "بانک ملت - اداره کل اصفهان")
     owner.settings = {**owner.settings, "pipelines_seeded": True}
+
+
+# SPEC 5.1: the 13 Farazhonar activity types (name, default minutes, icon, color, is_contact, outcomes)
+ACTIVITY_TYPES = [
+    ("تماس جدید", 5, "phone", "#0ea5e9", True, ["answered", "no_answer", "busy", "wrong_number"]),
+    ("تماس پیگیری", 5, "phone-forwarded", "#0284c7", True, ["answered", "no_answer", "busy"]),
+    ("جلسه", 120, "users", "#7c3aed", True, []),
+    ("ارسال کاتالوگ", 10, "book-open", "#0d9488", False, []),
+    ("ارسال پیام", 5, "message-circle", "#16a34a", True, []),
+    ("ارسال پیش‌فاکتور", 0, "file-text", "#ca8a04", False, []),
+    ("پیگیری واریزی", 0, "wallet", "#d97706", False, []),
+    ("ارسال محصول", 0, "truck", "#ea580c", False, []),
+    ("پیامک ۱", 0, "message-square", "#64748b", False, []),
+    ("پیامک ۲", 0, "message-square", "#64748b", False, []),
+    ("تماس بی‌پاسخ", 5, "phone-missed", "#dc2626", False, []),
+    ("پیامک ۳", 0, "message-square", "#64748b", False, []),
+    ("تماس رضایت", 0, "smile", "#db2777", True, ["answered", "no_answer"]),
+]
+CANNED_NOTES = [
+    ("مشتری پاسخ نداد", "مشتری پاسخ نداد، دوباره تماس گرفته شود.", "تماس جدید"),
+    ("پیش‌فاکتور ارسال شد", "پیش‌فاکتور در واتساپ برای مشتری ارسال شد.", "ارسال پیش‌فاکتور"),
+    ("کاتالوگ ارسال شد", "کاتالوگ محصولات سازمانی ارسال شد و منتظر انتخاب مشتری هستیم.", "ارسال کاتالوگ"),
+]
+
+
+async def ensure_activity_types(session):
+    from app.modules.activities.models import ActivityType, CannedNote
+    types = {}
+    for i, (name, mins, icon, color, contact, outcomes) in enumerate(ACTIVITY_TYPES):
+        t = (await session.execute(select(ActivityType).where(ActivityType.name == name))).scalar_one_or_none()
+        if t is None:
+            t = ActivityType(name=name, default_duration_min=mins, icon=icon, color=color, is_contact=contact,
+                             outcomes=outcomes, order=i)
+            session.add(t)
+        types[name] = t
+    await session.flush()
+    for title, body, tname in CANNED_NOTES:
+        if (await session.execute(select(CannedNote).where(CannedNote.title == title))).first() is None:
+            session.add(CannedNote(title=title, body=body, activity_type_id=types[tname].id))
+    return types
+
+
+async def seed_activities(session, owner, javad, sara, reza, maryam):
+    """Module 5 demo data (idempotent): types, canned notes and activities that show every
+    health state: overdue, today, tomorrow, done, recurring, chronic postpones and items
+    without a next activity."""
+    from datetime import time, timedelta
+    from app.core.base import utcnow
+    from app.modules.activities import service as av
+    from app.modules.people.models import Person
+    from app.modules.people import service as people_svc
+    from app.modules.pipelines import service as pv
+    from app.modules.pipelines.models import PipelineItem
+    from app.shared.jalali import tehran_today
+    types = await ensure_activity_types(session)
+    if owner.settings.get("activities_seeded"):
+        return
+    today = tehran_today()
+    items = {it.title: it for it in (await session.execute(select(PipelineItem))).scalars().all()}
+
+    async def act(tname, title, who, days, at=None, item=None, done=False, result=None, desc=None, **kw):
+        it = items.get(item) if item else None
+        a = await av.create_activity(
+            session, user=who, type_id=types[tname].id, title=title, due_date=today + timedelta(days=days),
+            due_time=time(*at) if at else None, item_id=it.id if it else None,
+            person_id=it.person_id if it else kw.pop("person_id", None), description=desc, **kw)
+        if done:
+            await av.complete(session, a, who, result=result or "انجام شد", outcome=kw.get("outcome"))
+        return a
+
+    # done history
+    await act("تماس جدید", "تماس اول با بانک ملت", javad, -6, (10, 0), "هدایای نوروزی بانک ملت", done=True,
+              result="نیاز به ۳۰۰ هدیه نوروزی دارند، کاتالوگ خواستند")
+    await act("ارسال کاتالوگ", "ارسال کاتالوگ نوروزی", javad, -5, None, "هدایای نوروزی بانک ملت", done=True)
+    await act("ارسال پیش‌فاکتور", "ارسال پیش‌فاکتور تندیس‌ها", javad, -8, (11, 30), "تندیس‌های همایش فولاد مبارکه",
+              done=True, result="پیش‌فاکتور ۱٫۲ میلیارد ارسال شد")
+    await act("ارسال محصول", "تحویل به پست", reza, -1, (16, 0), "سفارش اسنپ‌شاپ ۷۷۲۱", done=True)
+    # overdue
+    await act("تماس پیگیری", "پیگیری پیش‌فاکتور فولاد", javad, -2, (10, 0), "تندیس‌های همایش فولاد مبارکه")
+    await act("پیگیری واریزی", "پیگیری واریز بیعانه", sara, -1, None, "سفارش حضوری نرگس طاهری")
+    # today (with and without time)
+    await act("جلسه", "جلسه حضوری با بانک ملت", javad, 0, (11, 0), "هدایای نوروزی بانک ملت",
+              reminders=[{"offset_min": 30, "channel": "inapp"}])
+    await act("تماس پیگیری", "هماهنگی بسته‌بندی باسلام", reza, 0, (14, 30), "سفارش باسلام - علی رضایی")
+    await act("ارسال پیام", "ارسال عکس نمونه‌کارها", sara, 0, None, "پکیج هدیه کارکنان گفتینو")
+    await act("تماس جدید", "تماس با سرنخ ورودی", owner, 0, (9, 30), "تماس ورودی - رضا امینی")
+    await act("ارسال محصول", "ارسال سفارش دیجی‌کالا", owner, 0, (13, 0), "سفارش دیجی‌کالا ۹۸۳۴۵۶۱")
+    # later
+    await act("ارسال پیش‌فاکتور", "پیش‌فاکتور هدیه اساتید", maryam, 1, (10, 0), "هدیه اساتید دانشگاه اصفهان")
+    await act("ارسال کاتالوگ", "کاتالوگ گفتینو", sara, 3, None, "کاتالوگ هدایای سازمانی - گفتینو")
+    await act("تماس پیگیری", "پیگیری درخواست کاتالوگ", owner, 2, (10, 0), "درخواست کاتالوگ فولاد مبارکه")
+    # chronic delay
+    chronic = await act("تماس پیگیری", "پیگیری گارانتی تابلو", sara, 0, (12, 0), "گارانتی تابلو فیروزه‌کوبی")
+    for _ in range(3):
+        await av.postpone(session, chronic, "1d", sara)
+    # recurring: weekly team check on Saturdays and Tuesdays
+    await act("جلسه", "جلسه هفتگی تیم فروش", owner, 0, (8, 30), recurrence_rule="FREQ=WEEKLY;BYDAY=SA,TU",
+              requires_result=True)
+    # periodic follow-up of a person (Module 3) becomes a planned activity
+    p = (await session.execute(select(Person).where(Person.display_name == "زهرا موسوی"))).scalar_one_or_none()
+    if p is not None:
+        rule = await people_svc.set_followup(session, "person", p.id, "monthly", owner_id=javad.id,
+                                            activity_type_id=types["تماس پیگیری"].id)
+        await av.sync_followup_activity(session, rule)
+    # notes
+    it = items.get("هدایای نوروزی بانک ملت")
+    if it is not None:
+        await av.add_note(session, javad, "مشتری روی بسته‌بندی سفارشی تاکید دارد #بسته_بندی", item_id=it.id,
+                          person_id=it.person_id, mentions=[owner.id])
+    await pv.recompute_all_health(session)
+    owner.settings = {**owner.settings, "activities_seeded": True}
 
 
 if __name__ == "__main__":

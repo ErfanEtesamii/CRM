@@ -10,6 +10,7 @@ import { faDigits, money } from "@/lib/fa";
 import { jDate } from "@/lib/jalali";
 import { Badge, Button, Card, Empty, Input, Modal, Select } from "@/components/ui";
 import ContactForm from "@/components/people/contact-form";
+import RecordWork, { useRecordTimeline, workEntries } from "@/components/activities/record-work";
 
 type Entity = "person" | "company";
 const PERIODS = [["", "غیرفعال"], ["weekly", "هفتگی"], ["biweekly", "دو هفته یک‌بار"], ["monthly", "ماهانه"],
@@ -24,6 +25,7 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
   const d = useQuery({ queryKey: [entity, id], queryFn: () => api(`${base}/${id}`) });
   const hist = useQuery({ queryKey: [entity, id, "history"], queryFn: () => api(`${base}/${id}/history`), enabled: !!d.data?.id });
   const users = useQuery({ queryKey: ["users"], queryFn: () => api("/users") });
+  const tl = useRecordTimeline(`${entity}_id=${id}`);
   const [edit, setEdit] = useState(false);
   const [menu, setMenu] = useState(false);
   const [mergeOpen, setMergeOpen] = useState(false);
@@ -52,6 +54,8 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
   const copy = (t: string) => { navigator.clipboard?.writeText(t); setToast("کپی شد"); setTimeout(() => setToast(""), 1500); };
   const changes = hist.data?.changes ?? [];
   const timeline = tab === "changes" || tab === "all" ? changes : [];
+  const work = workEntries(tl.data, tab, () => qc.invalidateQueries({ queryKey: ["timeline", `${entity}_id=${id}`] }))
+    .sort((x, y) => (y.at > x.at ? 1 : -1));
 
   return (
     <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
@@ -162,24 +166,16 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
 
       {/* left column: work area */}
       <div className="space-y-4">
-        <Card>
-          <div className="flex gap-2 border-b pb-2 text-sm">
-            <span className="rounded-md bg-brand-soft px-3 py-1 text-brand">فعالیت جدید</span>
-            <span className="rounded-md px-3 py-1 text-stone-500">یادداشت</span>
-          </div>
-          <p className="pt-3 text-sm text-stone-500">ثبت فعالیت و یادداشت همراه با کاریزها و فعالیت‌ها (بخش‌های ۳ و ۴) فعال می‌شود.</p>
-        </Card>
-        <Card>
-          <h2 className="mb-2 font-medium">فعالیت‌های برنامه‌ریزی‌شده</h2>
-          <p className="text-sm text-stone-500">همه چیز در این پرونده مرتب است؛ فعالیتی برای آینده برنامه‌ریزی نشده.</p>
-        </Card>
+        <RecordWork param={`${entity}_id=${id}`} noteTarget={{ [`${entity}_id`]: id }}
+          links={entity === "person" ? { person: { id, title } } : { company: { id, title } }} />
         <Card>
           <div className="mb-3 flex flex-wrap gap-1" role="tablist">
             {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
               className={`rounded-full px-3 py-1 text-sm ${tab === k ? "bg-brand text-white" : "bg-stone-100 dark:bg-stone-800"}`}>{l}</button>)}
           </div>
-          {timeline.length === 0 ? <Empty title="چیزی برای نمایش نیست" hint="هنوز سابقه‌ای در این بخش ثبت نشده است." /> : (
+          {timeline.length === 0 && work.length === 0 ? <Empty title="چیزی برای نمایش نیست" hint="هنوز سابقه‌ای در این بخش ثبت نشده است." /> : (
             <ol className="space-y-2 text-sm">
+              {work.map((w) => w.node)}
               {timeline.map((h: any) => (
                 <li key={h.id} className="border-r-2 border-brand-soft pr-3">
                   <p>{h.sentence}</p>

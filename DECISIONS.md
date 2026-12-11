@@ -70,3 +70,26 @@ Choices made where SPEC.md was silent or ambiguous (Part 0 rule 4). Newest at th
 58. **Won deals count toward customer-360 LTV** until invoices exist (Module 6).
 59. **Placeholders:** bulk SMS (501, until Part 6), the club box and the payment buttons on the deal page (Parts 6/9), and the activity/note composer on the timeline (Part 4). The timeline already shows the audit trail and stage moves.
 60. `Person.source_id` still has no foreign key to `sources`. It will be added in a later migration after checking existing data.
+
+## Part 4 — activities, calendar and health signals
+
+61. **One activity, several items:** SPEC 5.1 has a single `item_id`. I added `extra_item_ids` (array) so one activity can count for a deal and a case at the same time (SPEC 5.7). Health checks both fields.
+62. **Stored times:** `due_date` + `due_time` are Tehran local values. `due_at` (UTC) is derived from them for sorting, reminders and `next_activity_at`. An activity with no time uses 09:00 Tehran.
+63. **Overdue, stagnant, rotten and health score** follow SPEC 5.4–5.6 exactly. Stagnant and rotten mean *more than* N whole days, which replaces the Part 3 stub's "N days or more". Closed, won and lost items have no warnings and no score (`health_score = NULL`).
+64. **Health is recomputed** on every activity create, complete, edit, postpone, reschedule and delete, on every stage move and status change, and nightly at 02:45. These computed columns, plus `due_at`, are not written to the audit log, because they are not user edits.
+65. **Recurrence** uses a small Jalali-aware subset of RRULE: `FREQ=DAILY|WEEKLY|MONTHLY`, `INTERVAL`, `BYDAY` (weekly), `BYMONTHDAY` (Jalali day of month), `UNTIL`, `COUNT`.
+    - A monthly day that does not exist in a short month uses the last day of that month (31 Shahrivar → 30 Mehr).
+    - Only one open occurrence exists at a time: completing it creates the next one, copying the reminders.
+    - An occurrence completed late never creates a new one in the past; the series skips ahead to today.
+    - Skipping holidays is not implemented yet (SPEC calls it optional).
+66. **Editing a series:** «فقط همین» changes only this occurrence; the next one is still built from the series template. «این و بعدی‌ها» makes this occurrence the new template. Deleting with «following» stops the series.
+67. **Postpone** offers 1 hour, 3 hours, 1 day, 2 days and 1 week. Hours on an activity with no time move it to the next day. Postponing re-arms the activity's reminders. Three or more postpones show a badge.
+68. **Reminders** are checked every minute; each one is sent once (`sent_at`). In-app delivery works now. Telegram and Bale are marked `pending` until the bot framework (Part 7), and SMS to the owner until Module 7.
+69. **Periodic follow-up (Module 3):** each active rule has exactly one planned activity with `source=followup`, due on `next_due_at` and created through the `followup.scheduled` event; cancelling the rule removes it. Completing a contact-type activity, or the follow-up activity itself, reschedules the rule.
+70. **Who may edit an activity:** its owner, its creator, or anyone with `activities.manage`. Assigning an activity to someone else also needs `activities.manage`.
+71. **Who may see an activity:** the activity list follows the user's visibility level for **deals**, plus anything the user created. On a person, company, deal or case page, anyone who can see that record sees all its activities and notes. This is my choice, because SPEC lists no activity visibility entity.
+72. **Winning a deal with planned activities:** «لغو شوند» (cancel them) soft-deletes them and «بمانند» (keep them) keeps them.
+73. **My day** puts an activity in only one box: overdue (including today's hours that have passed) or today. The goals box waits for Module 11. The club box shows birthdays of VIP people the user owns.
+74. **Notes** link to at least one person, company or item. Hashtags are taken from the text, and @mentions are sent as a list of user ids from the picker. Comments go on activities and notes; reactions are a fixed set of four emojis. Attachments are stored like other files (`attachments/<tenant>/<id>`), with a 20 MB limit.
+75. **The 13 seeded activity types** are from SPEC. Their icons, colours, the outcome lists (answered / no answer / busy …) and which types count as "contact" are my choice and can be changed on «انواع فعالیت». I seeded 3 sample canned notes.
+76. The home page is now «کارهای امروز من» (My day). The sample filter builder that used to be on the home page was removed.

@@ -7,7 +7,11 @@ One part per session. Do not start a part before the previous one is ticked.
 - [x] Part 3 — Module 4: pipelines, stages, deals and cases (2026-12-11) — backend 125 tests passing (17 new), e2e 7 passing (2 new)
   - For Part 4/5: call `register_open_activities` / `register_close_activities` / `register_health_provider`; listen to `item.stage_changed`, `deal.won`, `deal.lost`, `deal.reopened`, `case.closed`; set `last_activity_done_at`.
   - For Part 6: add an FK on `DealLine.product_id`; turn on bulk SMS and the payment buttons.
-- [ ] Part 4 — Module 5: activities, calendar, reminders, health flags, My day
+- [x] Part 4 — Module 5: activities, calendar, reminders, health flags, My day (2026-12-11) — backend 152 tests passing (27 new), e2e 9 passing (2 new)
+  - For Part 5 (Module 6): source `payment` for installment follow-ups; replace the invoice placeholder in the deal composer.
+  - For Module 7: `auto_sms_template_id` on activity types and the `sms_to_owner` reminder channel; for Part 7: the Telegram/Bale reminder channels (currently `pending`).
+  - For Module 9: `cadence_run_id` and source `cadence`/`automation`; listen to `activity.completed`, `activity.created`, `activity.postponed`.
+  - For Module 11: the goals box on My day.
 - [ ] Part 5 — Module 6: products, inventory, proformas, invoices, payments
 - [ ] Part 6 — Module 7: SMS
 - [ ] Part 7 — Module 9: automation, cadences, auto-assignment + 12.5 bots

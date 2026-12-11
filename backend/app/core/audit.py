@@ -5,7 +5,7 @@ to human-readable Persian display strings (foreign keys -> names, enums -> label
 lists -> comma-joined names, attachments -> file names; never a Python repr) and inserts
 one audit_logs row per object in the same transaction.
 """
-from datetime import date, datetime
+from datetime import date, datetime, time
 import json
 import uuid
 
@@ -75,6 +75,9 @@ def display_value(session: Session, column, value) -> str:
     if isinstance(value, date):
         from app.shared.jalali import format_jalali_date
         return format_jalali_date(value)
+    if isinstance(value, time):
+        from app.shared.jalali import fa_digits
+        return fa_digits(value.strftime("%H:%M"))
     if isinstance(value, (dict, list)):
         return json.dumps(value, ensure_ascii=False, default=str)
     if isinstance(value, uuid.UUID):
@@ -126,7 +129,7 @@ def _diff(session: Session, obj, include_unchanged_new: bool = False) -> list[di
 
 
 def _jsonable(v):
-    if isinstance(v, (uuid.UUID, datetime, date)):
+    if isinstance(v, (uuid.UUID, datetime, date, time)):
         return str(v)
     if isinstance(v, list):
         return [_jsonable(x) for x in v]

@@ -12,6 +12,9 @@ from app.modules.people import io_specs as people_io  # noqa: F401
 from app.modules.pipelines import models as pipeline_models  # noqa: F401
 from app.modules.pipelines import registry as pipeline_registry  # noqa: F401
 from app.modules.pipelines import io_specs as pipeline_io  # noqa: F401
+from app.modules.activities import models as activity_models  # noqa: F401
+from app.modules.activities import service as activity_service  # noqa: F401  (health provider, subscribers)
+from app.modules.activities import registry as activity_registry  # noqa: F401
 
 
 def load_all():

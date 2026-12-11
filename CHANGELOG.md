@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## [0.4.0] — 2026-12-11 — Part 4: activities, calendar and health
+
+### Added
+- **Module 5:** activity types (13 Farazhonar types), activities with Jalali date and optional time, duration, owner, reminders, required result, outcome, links to a person, company, deal and case (one activity can count for several), recurrence (daily / weekly on days / monthly on a Jalali day / until a date / a number of times), postpone with a counter, soft delete.
+- Completing an activity follows SPEC 5.3: result check, next occurrence of a series, follow-up reschedule for contact types, health recompute, and a prompt to plan the next activity for open items left without one.
+- Exact overdue, stagnant, rotten and health-score rules (5.4–5.6), wired into the Module 4 cards, filters and detail page, with a nightly recompute.
+- Reminder worker (every minute, each reminder sent once).
+- Periodic follow-up of people and companies (Module 3) becomes a planned activity.
+- Notes with hashtags, @mentions, pinning and attachments; comments and reactions on activities and notes; canned notes.
+- Screens: activity form with the owner's day calendar beside it; activities page with list (time tabs with counts, type chips, owner / status / scope filters, advanced filter, bulk done / reschedule / reassign) and calendar (day / week / month, Saturday first, drag to reschedule, drag the bottom edge to change duration); «کارهای امروز من» as the home page; composer, planned activities and timeline on deal, case, person and company pages; settings for activity types and canned notes.
+- Migration 0004 (only creates tables); demo activities in the seed.
+
+### Changed
+- Health signals and other computed columns are no longer written to the audit log.
+
 ## [0.3.0] — 2026-12-11 — Part 3: pipelines, deals and cases
 
 ### Added

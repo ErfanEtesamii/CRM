@@ -23,7 +23,7 @@ test("people list, profile and duplicate warning", async ({ page }) => {
   await page.getByRole("link", { name: "زهرا موسوی" }).click();
   await expect(page.getByRole("heading", { name: /زهرا موسوی/ })).toBeVisible();
   await expect(page.getByText("بانک ملت - اداره کل اصفهان")).toBeVisible();
-  await expect(page.getByLabel("پیگیری دوره‌ای")).toHaveValue("monthly");
+  await expect(page.getByLabel("پیگیری دوره‌ای", { exact: true })).toHaveValue("monthly");
   await page.screenshot({ path: "/tmp/pw-out/profile.png", fullPage: true });
 
   await page.goto("/people");

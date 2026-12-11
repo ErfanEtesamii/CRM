@@ -3,14 +3,15 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Home, Settings, Users, Shield, Eye, UsersRound, History, LogOut, Contact, Copy, FileDown, FileUp, Tags, Handshake, KanbanSquare, ListChecks } from "lucide-react";
+import { Home, Settings, Users, Shield, Eye, UsersRound, History, LogOut, Contact, Copy, FileDown, FileUp, Tags, Handshake, KanbanSquare, ListChecks, CalendarCheck, Shapes } from "lucide-react";
 import { api, hasToken, logout } from "@/lib/api";
 import { cn } from "@/components/ui";
 import NotificationBell from "@/components/notification-bell";
 import GlobalSearch from "@/components/global-search";
 
 const NAV = [
-  { href: "/", label: "خانه", icon: Home },
+  { href: "/", label: "کارهای امروز من", icon: Home },
+  { href: "/activities", label: "فعالیت‌ها", icon: CalendarCheck },
   { href: "/deals", label: "معاملات", icon: Handshake },
   { href: "/cases", label: "کارت‌ها", icon: KanbanSquare },
   { href: "/people", label: "اشخاص و شرکت‌ها", icon: Contact },
@@ -22,6 +23,7 @@ const NAV = [
   { href: "/settings/audit", label: "سوابق", icon: History },
   { href: "/settings/groups", label: "گروه‌بندی", icon: Tags },
   { href: "/settings/lookups", label: "برچسب و دلایل", icon: ListChecks },
+  { href: "/settings/activity-types", label: "انواع فعالیت", icon: Shapes },
   { href: "/settings/duplicates", label: "موارد تکراری", icon: Copy },
   { href: "/settings/import", label: "ورود اطلاعات", icon: FileUp },
   { href: "/settings/export", label: "خروجی", icon: FileDown },

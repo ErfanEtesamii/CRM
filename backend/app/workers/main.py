@@ -97,11 +97,21 @@ async def nightly_people(ctx):
 
 
 async def nightly_health(ctx):
-    """Stagnant / rotten flags for open deals and cases (Module 5 extends this in Part 4)."""
+    """SPEC 5.6: next / overdue / stagnant / rotten flags and health score for every open
+    deal and case (time passing alone changes them)."""
     from app.modules.pipelines.service import recompute_all_health
 
     async def run(s):
         await recompute_all_health(s)
+    await _per_tenant(run)
+
+
+async def send_reminders(ctx):
+    """SPEC 5.3: every minute, deliver activity reminders that are due (each once)."""
+    from app.modules.activities.service import send_reminders as run_reminders
+
+    async def run(s):
+        await run_reminders(s)
     await _per_tenant(run)
 
 
@@ -119,4 +129,5 @@ class WorkerSettings:
         cron(cleanup_auth, hour={3}, minute={30}),
         cron(nightly_people, hour={2}, minute={15}),
         cron(nightly_health, hour={2}, minute={45}),
+        cron(send_reminders, second={20}),
     ]
