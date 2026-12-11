@@ -4,7 +4,7 @@
 
 ## نحوه استفاده: بخش به بخش
 
-1. این تب را یک‌بار به Markdown اکسپورت کنید (منوی سند) تا یک فایل `.md` داشته باشید.
+1. این تب و تب اول (فهرست امکانات دیدار) را هر کدام جدا به Markdown اکسپورت کنید؛ تب اول در پروژه به نام docs\\DIDAR\_FEATURES.md ذخیره می‌شود (منوی سند) تا یک فایل `.md` داشته باشید.
 2. در یک جلسه جدید Claude Code، پرامپت **بخش ۱** را بفرستید و فایل اکسپورت‌شده را ضمیمه کنید. ایجنت پوشه `C:\Users\OMEN\Desktop\Git\CRM` را می‌سازد و مشخصات را در `docs\SPEC.md` ذخیره می‌کند.
 3. برای هر بخش بعدی فقط پرامپت همان بخش را بفرستید (بهتر است در جلسه جدید). ایجنت خودش بخش مربوط را از `docs\SPEC.md` می‌خواند.
 4. هر بخش با گزارش تست، لیست کارهای انجام‌شده/نشده و دستورات git تمام می‌شود. تا تست‌های یک بخش سبز نشده، بخش بعد را شروع نکنید.
@@ -120,6 +120,8 @@ The CRM must (a) reach full parity with every Didar capability described in this
 7. Secrets never appear in logs, errors, screenshots or commits. Redact tokens and API keys in every logger.
 
 **Project folder (mandatory).** The project root is `C:\Users\OMEN\Desktop\Git\CRM`. Create it if it does not exist. Every file of this project — code, migrations, tests, Docker files, docs, seed data — lives inside this folder; never write project files anywhere else. This specification is stored there as `docs/SPEC.md`, and progress is tracked in `docs/PROGRESS.md` (one checkbox per part, Parts 1–12). Each part is done in its own session; at the start of every session read `docs/SPEC.md` Part 0, the module(s) of the current part, `docs/PROGRESS.md` and `DECISIONS.md`, and do not build modules of later parts.
+
+**Didar reference.** `docs/DIDAR_FEATURES.md` (Persian) is the audited inventory of every Didar CRM screen, filter field, setting and business rule. Use it as the parity checklist: when a module in this spec is less detailed than that file about a Didar behaviour, implement the Didar behaviour too.
 
 ### 0.3 Technology stack
 
@@ -1261,7 +1263,7 @@ Form submission end-to-end with dedupe; survey low score opens a case; SLA warni
 
 ### 13.3 Acceptance checklist (go-live gate)
 
-- [ ] Parity checklist: every Didar feature listed in the first tab of this document is linked to the test that proves it.
+- [ ] Parity checklist: every Didar feature listed in docs/DIDAR\_FEATURES.md is linked to the test that proves it.
 - [ ] Migration verification report shows equal counts and sums per pipeline, stage and month.
 - [ ] Order sync ran 7 days in parallel with the old service: zero missed, zero duplicated orders; alerts fired correctly during a simulated outage.
 - [ ] A non-technical staff member, without help, can: register a phone order as a deal in under 30 seconds, move it through stages, schedule and complete activities, send an SMS, issue a proforma, and register an in-person purchase that earns club points.
