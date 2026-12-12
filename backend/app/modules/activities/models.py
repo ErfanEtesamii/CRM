@@ -34,6 +34,7 @@ class ActivityType(IdMixin, TenantMixin, TimestampMixin, Base):
 
 class Activity(IdMixin, TenantMixin, TimestampMixin, Base):
     __tablename__ = "activities"
+    legacy_didar_id: Mapped[str | None] = mapped_column(String(60), index=True)
     __audited__ = True
     __label__ = "فعالیت"
     __display__ = "title"

@@ -112,6 +112,18 @@ async def seed_cadences(session):
         st.cadence_template_id = c.id
 
 
+async def seed_sync_sources(session):
+    """Part 8 (idempotent): the eight order sources, inactive, pointed at «سفارشات» / «مشتری جدید»."""
+    from sqlalchemy import select as sel
+    from app.modules.pipelines.models import Pipeline, Stage
+    from app.modules.sync import service as sync
+    pipe = (await session.execute(sel(Pipeline).where(Pipeline.name == "سفارشات", Pipeline.kind == "deal"))).scalars().first()
+    st = (await session.execute(sel(Stage).where(Stage.pipeline_id == pipe.id, Stage.name == "مشتری جدید"))).scalars().first() if pipe else None
+    for s in await sync.ensure_sources(session):
+        if s.pipeline_id is None and pipe is not None and st is not None:
+            s.pipeline_id, s.stage_id = pipe.id, st.id
+
+
 async def seed_sms(session, owner, javad, sara, reza, maryam):
     """Module 7 demo data (idempotent): lines (switched off until the phone address is entered), templates,
     inbound rules, settings, a conversation and a batch waiting for name review."""
@@ -296,6 +308,7 @@ async def seed():
         await seed_billing(session, owner, javad, sara, reza, maryam)
         await seed_sms(session, owner, javad, sara, reza, maryam)
         await seed_cadences(session)
+        await seed_sync_sources(session)
 
         if not owner.settings.get("demo_seeded"):
             await notify(session, owner, "system", "به Faraz CRM خوش آمدید", "بخش ۱ (کاربران، دسترسی‌ها و موتورهای مشترک) آماده است.")

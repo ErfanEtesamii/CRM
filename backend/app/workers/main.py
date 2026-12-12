@@ -164,6 +164,15 @@ async def automation_tick(ctx):
     await _per_tenant(run)
 
 
+async def sync_tick(ctx):
+    """Part 8: every minute — poll due order sources and send outage alerts."""
+    from app.modules.sync.service import run_due
+
+    async def run(s):
+        await run_due(s)
+    await _per_tenant(run)
+
+
 async def bot_morning_digest(ctx):
     from app.modules.bots.service import send_morning_digests
 
@@ -199,6 +208,7 @@ class WorkerSettings:
         cron(sms_tick, second={2, 7, 12, 17, 22, 27, 32, 37, 42, 47, 52, 57}),
         cron(sms_delivery, minute={1, 6, 11, 16, 21, 26, 31, 36, 41, 46, 51, 56}, second={30}),
         cron(automation_tick, second={10}),
+        cron(sync_tick, second={40}),
         cron(bot_morning_digest, hour={5}, minute={0}),          # 08:30 Tehran (UTC+3:30)
         cron(bot_manager_summary, hour={17}, minute={30}),       # 21:00 Tehran
         cron(sync_stock, minute={0, 15, 30, 45}, second={40}),

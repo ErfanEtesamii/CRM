@@ -33,6 +33,7 @@ class ProductGroup(IdMixin, TenantMixin, TimestampMixin, Base):
 
 class Product(IdMixin, TenantMixin, TimestampMixin, Base):
     __tablename__ = "products"
+    legacy_didar_id: Mapped[str | None] = mapped_column(String(60), index=True)
     __audited__ = True
     __label__ = "محصول"
     __display__ = "title"

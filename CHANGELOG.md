@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [0.8.0] — 2026-12-12 — Part 8: order sync, Didar facade, migration
+
+### Added
+- **Module 10 sync:** eight sources (woo, digikala 1/2, FBD, basalam, snappshop x2, tapsishop) with encrypted config, adapters with a pure `to_canonical`, exactly-once poll loop (`external_ref` unique), person upsert / FBD placeholder, paid marketplace payment, express shipment with a daily counter shared by all platforms, `order.synced` event, Telegram/Bale order and 4-line express messages.
+- **Alerting:** 30 minutes of continuous failure, repeat every 2 hours, recovery message; plain-language causes without secrets.
+- **Mapping queue:** unmatched products fail the order into a queue; mapping retries the source's failed orders. `manual` / `ignored` orders are never retried.
+- **Didar-compatible facade** `/api/v1/didar-compat/api/{contact,deal,activity,product}/...` with hashed API tokens and a call log.
+- **Migration from Didar:** idempotent importers (companies, people, products, deals, cases, activities) through `legacy_didar_id`, Didar numbers kept and sequences raised, sync-key recovery from descriptions, verification report with diffs and a 30-record spot check.
+- Screens: «همگام‌سازی سفارش‌ها», «مهاجرت از دیدار». Migration 0008, worker cron `sync_tick`, seeded inactive sources.
+- Tests: +12 backend (243 total).
+
+### Changed
+- Bot announcements skip marketplace orders (the sync module announces them).
+
 ## [0.7.0] — 2026-12-12 — Part 7: automation, cadences, assignment, bots
 
 ### Added

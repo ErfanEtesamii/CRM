@@ -96,6 +96,7 @@ class PipelineItem(IdMixin, TenantMixin, TimestampMixin, SoftDeleteMixin, Base):
     custom: Mapped[dict] = mapped_column(JSONB, default=dict, info={"label": "فیلدهای اضافه"})
     priority: Mapped[str] = mapped_column(String(10), default="normal", info={"label": "اولویت", "labels": PRIORITIES})
     external_ref: Mapped[str | None] = mapped_column(String(150), info={"label": "شناسه خارجی"})
+    legacy_didar_id: Mapped[str | None] = mapped_column(String(60), index=True)
     stage_entered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow,
                                                        info={"label": "تاریخ ورود به مرحله"})
     won_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), info={"label": "تاریخ موفق"})

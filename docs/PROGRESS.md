@@ -16,7 +16,7 @@ One part per session. Do not start a part before the previous one is ticked.
   - For Module 7: register a sender in `billing.service.SMS_SENDERS` (reminder SMS and the OTP). For Part 8: fill `STOCK_SOURCES`. Module 8: `club_points_multiplier` is on products. Module 10: marketplace payment uses the gateway interface.
 - [x] Part 6 — Module 7: SMS (2026-12-12) — backend 208 tests passing (22 new), e2e 3 new
 - [x] Part 7 — Module 9: automation, cadences, auto-assignment + 12.5 bots
-- [ ] Part 8 — Module 10: order sync, Didar facade, migration
+- [x] Part 8 — Module 10: order sync, Didar facade, migration (2026-12-12)
 - [ ] Part 9 — Module 8: customer club + portal + Woo coupons
 - [ ] Part 10 — Module 11: analytics, reports, goals, RFM
 - [ ] Part 11 — Module 12: forms, surveys, ticketing, warranty, AI, API/webhooks

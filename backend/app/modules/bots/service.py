@@ -459,6 +459,8 @@ async def _announce(session, item, express_only=False):
     pl = await session.get(Pipeline, item.pipeline_id)
     if item.kind != "deal" or pl is None or pl.name != "سفارشات":
         return
+    if item.external_ref and ":" in item.external_ref:
+        return                                    # marketplace orders are announced by the sync module (order.synced)
     p = await session.get(Person, item.person_id) if item.person_id else None
     name = p.display_name if p else None
     express = await _is_express(session, item)

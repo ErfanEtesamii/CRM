@@ -130,3 +130,10 @@ Choices made where SPEC.md was silent or ambiguous (Part 0 rule 4). Newest at th
 111. **Bot webhook** is single-tenant (first tenant), secret in `bot_webhook_secret`. Link codes are hashed, single-use, 15 min.
 112. **Run status «cancelled»** added to the spec's list. Reminder channel hooks return None for «not linked» (stays `:pending`).
 113. **UI builder** edits trigger/conditions/actions as validated JSON with the dry-run test; a drag-and-drop visual builder is left for polish.
+114. **Adapters are written from public API knowledge, not recorded traffic.** Field names are tolerated through alternatives; each adapter must be verified against recorded real responses of the existing Order Sync service before go-live (fixtures to replace the synthetic ones in tests/test_sync.py).
+115. **Facade envelope** `{Response, ErrorCode, Message, IsSuccess}` and endpoint names follow Didar's public API as remembered; confirm with real request samples (contract tests).
+116. **Source config** is Fernet-encrypted (key derived from `jwt_secret`); secrets are masked on read and a masked value sent back keeps the stored one.
+117. **Express counter** is shared with the bot announcements (`BotCounter`, Tehran day); sync deals are announced only by `order.synced`.
+118. **Unmapped products never fall back to a placeholder:** the order fails into the mapping queue; mapping retries failed orders of that source. SnappShop `sku "0"` without a title is looked up on the vendor products endpoint, else becomes `SNAPP:<id>` (unmapped).
+119. **Migration** sets won/lost status directly (no stock or club side effects), keeps Didar numbers and raises sequences; person phone collisions are reported, not merged. Spot-check rows are compared on title and amount only.
+120. **Commission %** is stored per source for the analytics part; not applied to amounts here.

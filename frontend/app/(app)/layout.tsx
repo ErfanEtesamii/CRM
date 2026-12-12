@@ -23,6 +23,8 @@ const NAV = [
   { href: "/settings/automation", label: "اتوماسیون", icon: Settings },
   { href: "/settings/assignment", label: "تخصیص خودکار", icon: UsersRound },
   { href: "/settings/bots", label: "ربات‌ها", icon: MessageSquare },
+  { href: "/settings/sync", label: "همگام‌سازی سفارش‌ها", icon: Package },
+  { href: "/settings/migration", label: "مهاجرت از دیدار", icon: FileUp },
   { href: "/settings/users", label: "کاربران", icon: Users },
   { href: "/settings/roles", label: "دسترسی عملیاتی", icon: Settings },
   { href: "/settings/visibility", label: "مجوز مشاهده", icon: Eye },

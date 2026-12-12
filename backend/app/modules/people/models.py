@@ -18,6 +18,7 @@ OWNER_TYPES = ("person", "company")
 
 class Person(IdMixin, TenantMixin, TimestampMixin, SoftDeleteMixin, Base):
     __tablename__ = "people"
+    legacy_didar_id: Mapped[str | None] = mapped_column(String(60), index=True)
     __audited__ = True
     __display__ = "display_name"
     auto_code: Mapped[int] = mapped_column(BigInteger, index=True, info={"label": "کد اتوماتیک"})
@@ -60,6 +61,7 @@ class Person(IdMixin, TenantMixin, TimestampMixin, SoftDeleteMixin, Base):
 
 class Company(IdMixin, TenantMixin, TimestampMixin, SoftDeleteMixin, Base):
     __tablename__ = "companies"
+    legacy_didar_id: Mapped[str | None] = mapped_column(String(60), index=True)
     __audited__ = True
     __display__ = "name"
     auto_code: Mapped[int] = mapped_column(BigInteger, index=True, info={"label": "کد اتوماتیک"})
