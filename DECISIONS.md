@@ -122,3 +122,11 @@ Choices made where SPEC.md was silent or ambiguous (Part 0 rule 4). Newest at th
 103. **Webhook** `POST /sms/webhook/{line_id}/{token}`: the random token is generated into the line's config; no login; duplicates are ignored by provider id.
 104. **Batch lifecycle:** draft → (awaiting_approval) → approved → sending → done; pause/stopped_on_error keep unsent messages queued. «ارسال همه» is the only start. Name review also sets the person's display name and uses it as the greeting.
 105. **Seed:** both lines are inactive with empty config until the owner enters the gateway address; Didar-style sample templates are invented and converted with `convert_didar`.
+106. **Idempotency keys:** `evt:<event_id>:<entity_id>` for events; `time:<source>:<id>:<key>` and `overdue:<activity_id>:<due_at>` for scheduler fires; unique `(rule_id, dedupe_key)`.
+107. **Assignment:** creation counts as both «created» and «pipeline_entered». Attendance sits behind `AttendanceProvider` (default: everyone present) until the attendance system is wired.
+108. **manual_batch SMS** joins the daily review batch «پیامک‌های خودکار <date>» immediately; use auto mode with a delay for later sends. Marketing SMS later than 24h is skipped.
+109. **Cadence express condition** uses the deal custom field `shipping_type`; SMS 2 uses `tracking_code` (seeded custom fields).
+110. **Later-module actions** (club points/coupon/enroll, proforma, survey) only emit `*.automation_requested` events; Parts 9-11 subscribe.
+111. **Bot webhook** is single-tenant (first tenant), secret in `bot_webhook_secret`. Link codes are hashed, single-use, 15 min.
+112. **Run status «cancelled»** added to the spec's list. Reminder channel hooks return None for «not linked» (stays `:pending`).
+113. **UI builder** edits trigger/conditions/actions as validated JSON with the dry-run test; a drag-and-drop visual builder is left for polish.

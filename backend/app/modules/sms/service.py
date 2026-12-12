@@ -417,6 +417,10 @@ async def batch_counts(session, batch_id) -> dict:
             "cancelled": c.get("cancelled", 0), "total": sum(c.values()) - c.get("cancelled", 0)}
 
 
+# Part 7: async (session, batch) called when a batch finishes.
+BATCH_DONE_HOOKS: list = []
+
+
 async def _finish_batch_if_done(session, batch: SmsBatch | None):
     if batch is None or batch.status != "sending":
         return
@@ -430,6 +434,8 @@ async def _finish_batch_if_done(session, batch: SmsBatch | None):
         errors[e or "unknown"] = n
     batch.status, batch.finished_at = "done", utcnow()
     batch.report = {**(batch.report or {}), "sent": c["sent"], "failed": c["failed"], "remaining": 0, "errors": errors}
+    for hook in BATCH_DONE_HOOKS:       # Part 7: the bots post the final report
+        await hook(session, batch)
     await _notify_recipients(session, batch, f"گزارش ارسال «{batch.name}»",
                              f"ارسال‌شده: {jalali.fa_digits(c['sent'])} — ناموفق: {jalali.fa_digits(c['failed'])}")
 

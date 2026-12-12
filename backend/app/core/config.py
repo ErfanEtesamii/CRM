@@ -31,6 +31,10 @@ class Settings(BaseSettings):
     storage_dir: str = "/tmp/faraz-crm-files"
     telegram_bot_token: str = ""
     bale_bot_token: str = ""
+    telegram_api_base: str = "https://api.telegram.org"
+    bale_api_base: str = "https://tapi.bale.ai"
+    # Webhook path secret for /bots/{transport}/webhook/{secret}; empty = webhook disabled.
+    bot_webhook_secret: str = ""
     seed_owner_email: str = "owner@farazhonar.com"
     seed_owner_password: str = "ChangeMe!2026"
 

@@ -67,6 +67,51 @@ DIDAR_SAMPLE_TEMPLATES = [
 ]
 
 
+async def seed_cadences(session):
+    """Part 7 demo data (idempotent): Farazhonar's order cadences wired to the سفارشات stages, plus the custom
+    fields the cadences read (shipping type, tracking code, carrier)."""
+    from sqlalchemy import select as sel
+    from app.modules.automation.models import CadenceTemplate
+    from app.modules.activities.models import ActivityType
+    from app.modules.pipelines.models import Pipeline, Stage
+    from app.modules.sms.models import SmsTemplate
+    from app.shared.models import CustomFieldDef
+    pipe = (await session.execute(sel(Pipeline).where(Pipeline.name == "سفارشات", Pipeline.kind == "deal"))).scalars().first()
+    if pipe is None or (await session.execute(sel(CadenceTemplate.id).limit(1))).first() is not None:
+        return
+    for i, (key, label, typ, opts) in enumerate([("shipping_type", "نوع ارسال", "select", ["عادی", "express"]),
+                                                  ("tracking_code", "کد رهگیری", "text", []), ("carrier", "حامل", "text", [])]):
+        if (await session.execute(sel(CustomFieldDef.id).where(CustomFieldDef.entity == "deal", CustomFieldDef.key == key))).first() is None:
+            session.add(CustomFieldDef(entity="deal", key=key, label=label, type=typ, options=opts, order=100 + i))
+    types = {t.name: t.id for t in (await session.execute(sel(ActivityType))).scalars()}
+    tpl = {t.title: t.id for t in (await session.execute(sel(SmsTemplate))).scalars()}
+    stages = {s.name: s for s in (await session.execute(sel(Stage).where(Stage.pipeline_id == pipe.id))).scalars()}
+    plans = {
+        "مشتری جدید": [
+            {"activity_type_id": str(types["پیامک ۱"]), "sms_template_id": str(tpl["سفارش: پیامک ۱ (ثبت سفارش)"]),
+             "sms_mode": "manual_batch", "offset": {"value": 0, "unit": "minutes"}},
+            {"activity_type_id": str(types["تماس جدید"]), "offset": {"value": 2, "unit": "hours"},
+             "condition": {"field": "deal.custom.shipping_type", "cmp": "eq", "value": "express"}}],
+        "ارسال": [
+            {"activity_type_id": str(types["ارسال محصول"]), "offset": {"value": 0, "unit": "minutes"}},
+            {"activity_type_id": str(types["پیامک ۲"]), "sms_template_id": str(tpl["سفارش: پیامک ۲ (ارسال)"]),
+             "sms_mode": "manual_batch", "offset": {"value": 0, "unit": "minutes"},
+             "condition": {"field": "deal.custom.tracking_code", "cmp": "not_empty"}, "defer_until_condition": True}],
+        "تحویل": [
+            {"activity_type_id": str(types["پیامک ۳"]), "sms_template_id": str(tpl["سفارش: پیامک ۳ (تحویل)"]),
+             "sms_mode": "manual_batch", "offset": {"value": 1, "unit": "days"}},
+            {"activity_type_id": str(types["تماس رضایت"]), "offset": {"value": 7, "unit": "days"}, "requires_result": True}],
+    }
+    for stage_name, steps in plans.items():
+        st = stages.get(stage_name)
+        if st is None:
+            continue
+        c = CadenceTemplate(name=f"سفارشات — {stage_name}", steps=steps)
+        session.add(c)
+        await session.flush()
+        st.cadence_template_id = c.id
+
+
 async def seed_sms(session, owner, javad, sara, reza, maryam):
     """Module 7 demo data (idempotent): lines (switched off until the phone address is entered), templates,
     inbound rules, settings, a conversation and a batch waiting for name review."""
@@ -250,6 +295,7 @@ async def seed():
         await seed_activities(session, owner, javad, sara, reza, maryam)
         await seed_billing(session, owner, javad, sara, reza, maryam)
         await seed_sms(session, owner, javad, sara, reza, maryam)
+        await seed_cadences(session)
 
         if not owner.settings.get("demo_seeded"):
             await notify(session, owner, "system", "به Faraz CRM خوش آمدید", "بخش ۱ (کاربران، دسترسی‌ها و موتورهای مشترک) آماده است.")

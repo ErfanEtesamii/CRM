@@ -240,11 +240,18 @@ async def update_item(session, item: PipelineItem, data: dict, user=None, versio
         data["amount"] = int(data["amount"] or 0)
     if "title" in data and not (data["title"] or "").strip():
         raise Conflict("عنوان را وارد کنید")
+    changed = {}
     for k, v in data.items():
+        before = getattr(item, k)
+        if before != v:
+            changed[k] = {"from": before, "to": v}
         setattr(item, k, v)
     refresh_search(item)
     bump(item)
     await session.flush()
+    if changed:     # Module 9 «field changed» trigger and pending cadence steps listen to this
+        emit(session, f"{item.kind}.updated", "pipeline_items", item.id,
+             {"kind": item.kind, "changes": changed, "owner_id": item.owner_id})
     return item
 
 

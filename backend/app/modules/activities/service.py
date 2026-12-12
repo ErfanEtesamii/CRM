@@ -218,7 +218,13 @@ async def _health(session, item: PipelineItem, now: datetime):
     item.has_overdue = any(is_overdue(a, now) for a in planned)
     stage = await session.get(Stage, item.stage_id)
     pipe = await session.get(Pipeline, item.pipeline_id)
+    was_stagnant, was_rotten = item.is_stagnant, item.is_rotten
     item.is_stagnant, item.is_rotten = flags(item, stage, pipe, now)
+    if item.id is not None:           # Module 9 triggers: «became stagnant / rotten»
+        if item.is_stagnant and not was_stagnant:
+            emit(session, "item.became_stagnant", "pipeline_items", item.id, {"kind": item.kind})
+        if item.is_rotten and not was_rotten:
+            emit(session, "item.became_rotten", "pipeline_items", item.id, {"kind": item.kind})
     item.health_score = health_score(item.has_next_activity, item.has_overdue, item.is_stagnant, item.is_rotten)
 
 
@@ -527,6 +533,10 @@ async def due_reminders(session, now: datetime | None = None):
     return rows
 
 
+# Part 7: channel -> async (session, user, activity, text) -> bool; the bot framework registers telegram/bale.
+REMINDER_CHANNELS: dict = {}
+
+
 async def send_reminders(session, now: datetime | None = None) -> int:
     """Runs every minute. Each reminder is delivered once; sent_at guards repeats."""
     from app.modules.identity.models import User
@@ -540,8 +550,13 @@ async def send_reminders(session, now: datetime | None = None) -> int:
                                 body=f"{jalali.format_jalali_date(a.due_date)} — {when}",
                                 link=f"/activities?open={a.id}")
             if r.channel != "inapp":
-                # Telegram/Bale come with the bot framework (Part 7), SMS to owner with Module 7
-                note.delivered = [*note.delivered, f"{r.channel}:pending"]
+                fn = REMINDER_CHANNELS.get(r.channel)
+                if fn is None:          # SMS to owner is not wired; Telegram/Bale register themselves (bots)
+                    note.delivered = [*note.delivered, f"{r.channel}:pending"]
+                else:
+                    ok = await fn(session, owner, a, f"⏰ یادآور: {a.title}\n{jalali.format_jalali_date(a.due_date)} — {when}")
+                    tag = r.channel if ok else (f"{r.channel}:pending" if ok is None else f"{r.channel}:failed")
+                    note.delivered = [*note.delivered, tag]
         r.sent_at = now
         n += 1
     await session.flush()

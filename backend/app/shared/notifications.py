@@ -25,6 +25,8 @@ IMPORTANT_BY_DEFAULT = {"assigned_to_me", "mention"}
 
 Transport = Callable[[object, Notification], Awaitable[bool]]
 TRANSPORTS: dict[str, Transport] = {}
+# Part 7: important notifications (assigned to me, mentions) also go to the user's linked bots, in real time.
+IMPORTANT_HOOKS: list[Callable[[object, Notification], Awaitable[list[str]]]] = []
 
 
 def register_transport(channel: str, fn: Transport):
@@ -47,6 +49,10 @@ async def notify(session: AsyncSession, user, category: str, title: str, body: s
             continue
         ok = await fn(user, n)
         n.delivered = [*n.delivered, ch if ok else f"{ch}:failed"]
+    if n.important:
+        for hook in IMPORTANT_HOOKS:
+            sent = await hook(user, n)
+            n.delivered = [*n.delivered, *[c for c in sent if c not in n.delivered]]
     return n
 
 

@@ -24,6 +24,13 @@ from app.modules.sms import models as sms_models  # noqa: F401
 from app.modules.sms import service as sms_service  # noqa: F401  (registers the SMS sender and subscribers)
 from app.modules.sms import registry as sms_registry  # noqa: F401
 
+from app.modules.automation import models as automation_models  # noqa: F401
+from app.modules.automation import assignment as automation_assignment  # noqa: F401  (subscribers)
+from app.modules.automation import cadence as automation_cadence  # noqa: F401  (subscribers)
+from app.modules.automation import engine as automation_engine  # noqa: F401  (subscriber on every event)
+from app.modules.bots import models as bot_models  # noqa: F401
+from app.modules.bots import service as bot_service  # noqa: F401  (hooks and subscribers)
+
 
 def load_all():
     return True

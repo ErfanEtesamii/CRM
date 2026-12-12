@@ -155,6 +155,31 @@ async def sms_delivery(ctx):
     await _per_tenant(run)
 
 
+async def automation_tick(ctx):
+    """Part 7: every minute — resume waiting automation runs, time-based triggers, deferred cadence steps."""
+    from app.modules.automation.engine import tick
+
+    async def run(s):
+        await tick(s)
+    await _per_tenant(run)
+
+
+async def bot_morning_digest(ctx):
+    from app.modules.bots.service import send_morning_digests
+
+    async def run(s):
+        await send_morning_digests(s)
+    await _per_tenant(run)
+
+
+async def bot_manager_summary(ctx):
+    from app.modules.bots.service import send_manager_summary
+
+    async def run(s):
+        await send_manager_summary(s)
+    await _per_tenant(run)
+
+
 async def startup(ctx):
     setup_logging()
 
@@ -173,5 +198,8 @@ class WorkerSettings:
         cron(nightly_payments, hour={3}, minute={5}),
         cron(sms_tick, second={2, 7, 12, 17, 22, 27, 32, 37, 42, 47, 52, 57}),
         cron(sms_delivery, minute={1, 6, 11, 16, 21, 26, 31, 36, 41, 46, 51, 56}, second={30}),
+        cron(automation_tick, second={10}),
+        cron(bot_morning_digest, hour={5}, minute={0}),          # 08:30 Tehran (UTC+3:30)
+        cron(bot_manager_summary, hour={17}, minute={30}),       # 21:00 Tehran
         cron(sync_stock, minute={0, 15, 30, 45}, second={40}),
     ]

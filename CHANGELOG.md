@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## [0.7.0] — 2026-12-12 — Part 7: automation, cadences, assignment, bots
+
+### Added
+- **Module 9 engine:** rules with 14 triggers (events and time-based with watermark catch-up, Jalali dates, business days), conditions, 17 actions, wait / wait-until with timeout, retry with backoff, loop guard, per-run action snapshot, dry-run test, run log with retry/cancel.
+- **Stage cadences:** per-stage templates that create activities with offsets, conditional and deferred steps (e.g. SMS 2 waits for a tracking code), cancel on stage exit, SMS-sent completes the linked activity.
+- **Auto-assignment:** ordered rules, round-robin / weighted / least-open, attendance interface, per-user cap, fallback, preview, log; planned cadence activities follow an owner change.
+- **Telegram/Bale bots:** one-time link codes, commands (/today /overdue /noactivity /sms ...), inline done/postpone, morning digest and manager summary, SMS batch control, group announcements (new / express orders), sync outage alert.
+- Screens: «اتوماسیون» (rules, runs, cadences), «تخصیص خودکار», «ربات‌ها». Migration 0007, worker crons, seed cadences + custom fields.
+- Tests: +23 backend (231 total).
+
+### Changed
+- `{kind}.updated` events carry `changes`; `item.became_stagnant/rotten` events; reminders and important notifications can go through bots.
+
 ## [0.6.0] — 2026-12-12 — Part 6: SMS
 
 ### Added
