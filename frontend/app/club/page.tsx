@@ -1,7 +1,7 @@
 "use client";
 // Public member portal (OTP login): card + QR, tier progress, points, wallet, coupons, purchases, referral, profile, rules.
 // Uses its own token (never the staff session).
-import { ListSkeleton } from "@/components/ui";
+import { ListSkeleton, Num } from "@/components/ui";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { faDigits, money } from "@/lib/fa";
@@ -54,15 +54,15 @@ function Home({ out }: { out: () => void }) {
     <section className={`${box} flex items-center gap-4`} style={{ borderColor: m.tier.color ?? undefined }}>
       <div className="flex-1"><div className="text-xs text-hint">{m.first_name} {m.last_name}</div><div className="text-xl font-bold">{m.tier.name}</div><div dir="ltr" className="text-right text-sm">{m.member_no}</div></div>
       {qr && <img src={qr} alt="QR شماره عضویت" width={96} height={96} />}</section>
-    {nt && <section className={box}><p className="text-sm">تا سطح «{nt.name}» {money(nt.remaining_rials, true)} مانده است.</p></section>}
+    {nt && <section className={box}><p className="text-sm">تا سطح «{nt.name}» {money(nt.remaining_rials)} مانده است.</p></section>}
     <section className={`${box} grid grid-cols-2 gap-2 text-sm`}>
       <div>امتیاز قابل استفاده<br /><b className="text-lg">{faDigits(m.points_available)}</b></div><div>در انتظار تأیید<br /><b className="text-lg">{faDigits(m.points_pending)}</b></div>
-      <div>انقضا تا ۳۰ روز<br /><b>{faDigits(m.points_expiring_30d)}</b></div><div>کیف پول<br /><b>{money(m.wallet_balance, true)}</b></div></section>
+      <div>انقضا تا ۳۰ روز<br /><b>{faDigits(m.points_expiring_30d)}</b></div><div>کیف پول<br /><b>{money(m.wallet_balance)}</b></div></section>
     <section className={box}><h2 className="mb-1 font-medium">کدهای تخفیف من</h2>{m.coupons.length === 0 ? <p className="text-sm text-hint">کد فعالی ندارید.</p> :
-      m.coupons.map((c: any) => <div key={c.code} className="flex justify-between border-t py-1 text-sm"><b dir="ltr">{c.code}</b><span>{c.kind === "percent" ? `${faDigits(c.value)}٪` : money(c.value, true)} · تا {jDate(c.expires_at)}</span></div>)}</section>
+      m.coupons.map((c: any) => <div key={c.code} className="flex justify-between border-t py-1 text-sm"><b dir="ltr">{c.code}</b><span>{c.kind === "percent" ? `${faDigits(c.value)}٪` : money(c.value)} · تا {jDate(c.expires_at)}</span></div>)}</section>
     <section className={box}><h2 className="mb-1 font-medium">ریز امتیازها</h2>{m.ledger.slice(0, 15).map((r: any, i: number) => <div key={i} className="flex justify-between border-t py-1 text-xs"><span>{r.label} · {jDate(r.at)}</span><span dir="ltr">{r.points > 0 ? "+" : ""}{r.points}</span></div>)}</section>
     <section className={box}><h2 className="mb-1 font-medium">خریدهای من</h2>{buys.length === 0 ? <p className="text-sm text-hint">خریدی ثبت نشده است.</p> :
-      buys.map((b, i) => <div key={i} className="flex justify-between border-t py-1 text-xs"><span>{b.title} · {b.channel}</span><span>{money(b.amount, true)} · {jDate(b.at)}</span></div>)}</section>
+      buys.map((b, i) => <div key={i} className="flex justify-between border-t py-1 text-xs"><span>{b.title} · {b.channel}</span><span><Num>{money(b.amount)}</Num> · {jDate(b.at)}</span></div>)}</section>
     <section className={box}><h2 className="mb-1 font-medium">دعوت دوستان</h2><p className="text-xs text-hint">با لینک زیر هر دوستی که اولین خریدش را انجام دهد، هر دو امتیاز می‌گیرید.</p><p dir="ltr" className="break-all text-xs">{m.referral_link}</p>
       <button className="mt-1 text-sm text-brand" onClick={() => { try { navigator.clipboard.writeText(m.referral_link); setMsg("کپی شد"); } catch {} }}>کپی لینک</button></section>
     <section className={`${box} space-y-2`}><h2 className="font-medium">پروفایل</h2>
@@ -71,7 +71,7 @@ function Home({ out }: { out: () => void }) {
       <input aria-label="تاریخ تولد" type="date" className="w-full rounded border p-2 text-sm" value={prof.birthday} onChange={(e) => setProf({ ...prof, birthday: e.target.value })} />
       <button className="rounded bg-accent px-3 py-1 text-sm text-on-accent" onClick={save}>ذخیره</button>{msg && <p role="status" className="text-xs text-success">{msg}</p>}</section>
     <section className={`${box} text-xs text-hint`}><h2 className="mb-1 text-sm font-medium">قوانین باشگاه</h2>
-      <p>هر {money(m.rules.earn_rate, true)} خرید = ۱ امتیاز · ارزش هر امتیاز {money(m.rules.point_value_rials, true)} · حداقل مصرف {faDigits(m.rules.min_redeem_points)} امتیاز · سقف {faDigits(m.rules.max_redeem_percent)}٪ سفارش · فعال‌شدن پس از {faDigits(m.rules.pending_days)} روز · انقضا {faDigits(m.rules.expiry_months)} ماه.</p>
+      <p>هر <Num>{money(m.rules.earn_rate)}</Num> خرید = ۱ امتیاز · ارزش هر امتیاز <Num>{money(m.rules.point_value_rials)}</Num> · حداقل مصرف <Num>{faDigits(m.rules.min_redeem_points)}</Num> امتیاز · سقف <Num>{faDigits(m.rules.max_redeem_percent)}٪</Num> سفارش · فعال‌شدن پس از <Num>{faDigits(m.rules.pending_days)}</Num> روز · انقضا <Num>{faDigits(m.rules.expiry_months)}</Num> ماه.</p>
       {m.rules.terms && <p className="mt-1 whitespace-pre-line">{m.rules.terms}</p>}</section>
     <button className="text-sm text-hint" onClick={out}>خروج</button></>);
 }

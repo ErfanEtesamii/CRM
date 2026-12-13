@@ -21,7 +21,7 @@ from app.modules.pipelines import service as pipe
 from app.modules.pipelines.models import DealLine, PipelineItem, Source
 from app.shared import jalali
 from app.shared.notifications import notify
-from app.shared.search import build_search_text, normalize_phone
+from app.shared.search import build_search_text, normalize_fa_display, normalize_phone
 from app.shared.sequences import next_code
 
 
@@ -63,7 +63,7 @@ async def update_billing(session, data: dict, user=None) -> BillingSettings:
     require(user, "settings.manage")
     s = await get_billing(session)
     allowed = {"seller_name", "economic_code", "national_id", "postal_code", "province", "city", "county", "address",
-               "phone", "fax", "default_tax_percent", "template_html", "paper", "multi_currency", "rates",
+               "phone", "fax", "default_tax_percent", "template_html", "paper", "multi_currency", "rates", "display_currency",
                "discount_threshold", "accept_is_won", "quote_valid_days", "default_terms", "reminder_before",
                "reminder_unit", "reminder_user_id", "reminder_sms_enabled", "reminder_sms_template_id",
                "gateway_driver", "gateway_config"}
@@ -99,7 +99,7 @@ async def _group_ids_below(session, gid) -> list[uuid.UUID]:
 async def create_product(session, data: dict, user=None) -> Product:
     require(user, "products.manage")
     code = (data.get("code") or "").strip()
-    title = (data.get("title") or "").strip()
+    title = normalize_fa_display(data.get("title"))
     if not code or not title:
         raise Conflict("کد و عنوان محصول را وارد کنید")
     if (await session.execute(select(Product.id).where(Product.code == code))).first():
@@ -125,6 +125,8 @@ def _apply_product(p: Product, data: dict):
             v = data[k]
             if k in ("price", "cost_price"):
                 v = int(v or 0)
+            if k == "title":
+                v = normalize_fa_display(v)
             setattr(p, k, v)
     if data.get("discount_type") not in (None, "percent", "amount"):
         raise Conflict("نوع تخفیف نامعتبر است")

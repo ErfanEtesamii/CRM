@@ -1,5 +1,27 @@
 # CHANGELOG
 
+## [0.13.1] — 2026-12-13 — Review 1 part A: wire cross-part features, bidi/number fixes, search input, name normalization, single currency
+
+### Added
+- Club box on the deal page now shows the person's real tier, available/pending points and a live points-earn preview (`GET /club/preview-earn`), with a working «عضویت در باشگاه» button instead of the "بخش ۹" placeholder.
+- Goals box on «کارهای امروز من» shows the user's own active goals with a progress bar and an expected-pace marker (`GET /analytics/goals?mine=true`).
+- People list: bulk «ارسال پیامک» (opens the SMS dialog with the selection) and bulk «عضویت در باشگاه» (`enroll_club` bulk action, reports joined/already-member/no-mobile).
+- Person/company profile: working «پین» (reuses the existing pins table) and «ارسال نظرسنجی» (survey picker → `POST /surveys/{id}/send`).
+- Deal list: bulk «ارسال پیامک» to the selected deals' linked people.
+- Pipeline editor: a per-stage cadence-template select (`PUT /stages/{id}/cadence`) with a link to the cadence editor, replacing the "در بخش اتوماسیون" note.
+- Billing settings: a template picker for the payment-reminder SMS, and a new «واحد نمایش مبالغ» (toman/rial, default toman) setting used everywhere except printed documents.
+- WooCommerce stock sync (`sync_stock` cron, every 15 min): registers into `billing.service.STOCK_SOURCES`, matches products by SKU or `marketplace_codes.woo`, writes `stock_levels`. Tested with a recorded-shape fixture.
+- `<Num>` component (`components/ui`): renders every number inside `<bdi dir="ltr">`, so Persian digits never get bidi-reordered against neighbouring punctuation (the "·" + number bug). `<SearchInput>` component: icon and clear button never overlap the placeholder (used by global search and the settings search).
+- `scripts/no-middot.mjs`, wired into `npm run lint`: fails when a number-producing expression sits directly next to "·".
+- Persian name/title normalization (ي→ی, ك→ک, ZWNJ cleanup) applied on write for people, companies and products; Alembic migration `0013` normalizes existing rows and re-runs duplicate detection.
+
+### Changed
+- Every user-facing "(بخش N)" / "در بخش … فعال می‌شود" placeholder string is gone; grepped the whole frontend for the pattern.
+- `money()` defaults to the tenant's display-currency setting instead of a hard-coded rial/toman mix; the ~30 call sites that forced `true` (toman) now follow the setting.
+
+### Fixed
+- Global/settings search inputs: the search icon no longer sits on top of the placeholder's first letter.
+
 ## [0.13.0] — 2026-12-13 — UI polish: AttendanceHub design language
 
 ### Added

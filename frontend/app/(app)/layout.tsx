@@ -5,6 +5,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Ellipsis, Keyboard, LogOut, Menu as MenuIcon, Monitor, Moon, PanelRightClose, PanelRightOpen, Plus, Sun, UserRound, WifiOff } from "lucide-react";
 import { api, hasToken, logout } from "@/lib/api";
+import { useBillingSettings } from "@/lib/billing";
+import { setDisplayCurrency } from "@/lib/fa";
 import { Avatar, Drawer, Kbd, Menu, MenuItem, cn } from "@/components/ui";
 import NotificationBell from "@/components/notification-bell";
 import GlobalSearch from "@/components/global-search";
@@ -95,6 +97,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); window.removeEventListener("keydown", k); };
   }, []);
   const me = useQuery({ queryKey: ["me"], queryFn: () => api("/auth/me"), enabled: ready });
+  const billing = useBillingSettings();
+  useEffect(() => { if (billing.data?.display_currency) setDisplayCurrency(billing.data.display_currency); }, [billing.data?.display_currency]);
   if (!ready) return null;
   const toggleRail = () => setCollapsed((c) => { try { localStorage.setItem("faraz-rail", c ? "0" : "1"); } catch { /* ignore */ } return !c; });
 

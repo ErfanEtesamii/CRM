@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Badge, Button, Card, Empty, Input, Modal, Select } from "@/components/ui";
 import FilterBuilder from "@/components/filter-builder";
 import ContactForm from "@/components/people/contact-form";
+import SendDialog from "@/components/sms/send-dialog";
 
 type Entity = "person" | "company";
 const COLS: Record<Entity, [string, string][]> = {
@@ -48,6 +49,7 @@ function PeopleList() {
   const [create, setCreate] = useState(false);
   const [bulk, setBulk] = useState<string>("");
   const [msg, setMsg] = useState("");
+  const [smsOpen, setSmsOpen] = useState(false);
   useEffect(() => { setCols(loadCols(entity)); setSel([]); setPage(1); setFilter(emptyFilter); setGroup(""); }, [entity]);
 
   const activeFilter = filter.items.length ? filter : null;
@@ -70,6 +72,14 @@ function PeopleList() {
       qc.invalidateQueries({ queryKey: ["contacts"] });
     } catch (e) { setMsg((e as ApiError).message); }
   }
+  async function runBulkRaw(action: string, extra: any = {}) {
+    try {
+      const r = await api(`${base}/bulk`, { method: "POST", json: { ids: sel, action, ...extra } });
+      setSel([]); setBulk("");
+      qc.invalidateQueries({ queryKey: ["contacts"] });
+      return r;
+    } catch (e) { setMsg((e as ApiError).message); return null; }
+  }
   async function exportNow() {
     try {
       await api("/exports", { method: "POST", json: { entity, filter: activeFilter, columns: [] } });
@@ -91,7 +101,7 @@ function PeopleList() {
       case "groups": return <div className="flex flex-wrap gap-1">{(it.groups ?? []).map((g: any) => <Badge key={g.id}>{g.name}</Badge>)}</div>;
       case "created_at": return jDate(it.created_at);
       case "last_purchase_at": return it.last_purchase_at ? jDate(it.last_purchase_at) : "—";
-      case "ltv": return it.ltv ? money(it.ltv, true) : "—";
+      case "ltv": return it.ltv ? money(it.ltv) : "—";
       case "auto_code": return faDigits(it.auto_code);
       case "club_tier": return it.club_tier ?? "—";
       default: return it[c] ?? "—";
@@ -137,8 +147,13 @@ function PeopleList() {
           <Button variant="outline" onClick={() => setBulk("add_group")}>افزودن به گروه</Button>
           <Button variant="outline" onClick={() => setBulk("change_owner")}>تغییر مسئول</Button>
           <Button variant="outline" onClick={() => runBulk("set_vip")}>VIP</Button>
-          <Button variant="outline" disabled title="در بخش پیامک فعال می‌شود">ارسال پیامک</Button>
-          {entity === "person" && <Button variant="outline" disabled title="در بخش باشگاه مشتریان فعال می‌شود">عضویت در باشگاه</Button>}
+          {entity === "person" && <Button variant="outline" onClick={() => setSmsOpen(true)}>ارسال پیامک</Button>}
+          {entity === "person" && (
+            <Button variant="outline" onClick={async () => {
+              const r = await runBulkRaw("enroll_club");
+              if (r) setMsg(`${faDigits(r.affected)} عضو شدند؛ ${faDigits(r.already_member)} قبلاً عضو بودند؛ ${faDigits(r.skipped_no_mobile)} بدون موبایل`);
+            }}>عضویت در باشگاه</Button>
+          )}
           {entity === "person" && sel.length === 2 && <Button variant="outline" onClick={() => router.push(`/merge?entity=person&a=${sel[0]}&b=${sel[1]}`)}>ادغام این دو</Button>}
           <Button variant="danger" onClick={() => confirm("موارد انتخاب‌شده حذف شوند؟") && runBulk("delete")}>حذف</Button>
         </Card>
@@ -196,6 +211,8 @@ function PeopleList() {
       <Modal open={bulk === "change_owner"} onClose={() => setBulk("")} title="تغییر مسئول">
         <div className="space-y-1">{(users.data ?? []).filter((u: any) => u.is_active).map((u: any) => <Button key={u.id} variant="ghost" className="w-full justify-start" onClick={() => runBulk("change_owner", { owner_id: u.id })}>{u.full_name}</Button>)}</div>
       </Modal>
+      <SendDialog open={smsOpen} onClose={() => setSmsOpen(false)}
+        initialPeople={items.filter((i: any) => sel.includes(i.id)).map((i: any) => ({ id: i.id, title: i.title }))} />
     </div>
   );
 }

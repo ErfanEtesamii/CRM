@@ -32,8 +32,16 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
   const [menu, setMenu] = useState(false);
   const [smsTo, setSmsTo] = useState<string | null>(null);
   const [mergeOpen, setMergeOpen] = useState(false);
+  const [surveyOpen, setSurveyOpen] = useState(false);
   const [tab, setTab] = useState("all");
   const setToast = useFlash();
+  async function togglePin() {
+    try {
+      const r = await api(`${base}/${id}/pin`, { method: "POST" });
+      refresh();
+      setToast(r.pinned ? "پین شد" : "از پین‌شده‌ها حذف شد");
+    } catch (e) { setToast((e as ApiError).message); }
+  }
   useEffect(() => { if (d.data?.merged_into_id) router.replace(`${base}/${d.data.merged_into_id}`); }, [d.data, router, base]);
   const refresh = () => { qc.invalidateQueries({ queryKey: [entity, id] }); };
 
@@ -77,9 +85,9 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
               <Button variant="ghost" aria-label="منو" onClick={() => setMenu((m) => !m)}><MoreVertical size={18} /></Button>
               {menu && (
                 <div className="absolute left-0 z-20 w-40 rounded-lg border bg-card p-1 text-sm shadow " onMouseLeave={() => setMenu(false)}>
-                  <button className="w-full rounded p-2 text-right text-hint" disabled title="در بخش ۳ فعال می‌شود">پین</button>
+                  <button className="w-full rounded p-2 text-right hover:bg-ov" onClick={() => { togglePin(); setMenu(false); }}>{p.pinned ? "حذف پین" : "پین"}</button>
                   <button className="w-full rounded p-2 text-right hover:bg-ov" onClick={() => { setEdit(true); setMenu(false); }}>ویرایش</button>
-                  {entity === "person" && <button className="w-full rounded p-2 text-right text-hint" disabled title="در بخش نظرسنجی فعال می‌شود">ارسال نظرسنجی</button>}
+                  {entity === "person" && <button className="w-full rounded p-2 text-right hover:bg-ov" onClick={() => { setSurveyOpen(true); setMenu(false); }}>ارسال نظرسنجی</button>}
                   <button className="w-full rounded p-2 text-right hover:bg-ov" onClick={() => { setMergeOpen(true); setMenu(false); }}>ادغام با…</button>
                   <button className="w-full rounded p-2 text-right text-danger hover:bg-danger-soft" onClick={remove}>حذف</button>
                 </div>
@@ -147,9 +155,9 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
             <Card className="text-sm">
               <h2 className="mb-2 font-medium">نمایه مشتری</h2>
               <dl className="grid grid-cols-2 gap-1">
-                <dt className="text-hint">ارزش طول عمر</dt><dd>{money(p.stats.ltv, true)}</dd>
+                <dt className="text-hint">ارزش طول عمر</dt><dd>{money(p.stats.ltv)}</dd>
                 <dt className="text-hint">تعداد خرید</dt><dd>{faDigits(p.stats.orders_count)}</dd>
-                <dt className="text-hint">میانگین سفارش</dt><dd>{money(p.stats.avg_order, true)}</dd>
+                <dt className="text-hint">میانگین سفارش</dt><dd>{money(p.stats.avg_order)}</dd>
                 <dt className="text-hint">آخرین خرید</dt><dd>{p.stats.last_purchase_at ? jDate(p.stats.last_purchase_at) : "—"}</dd>
                 <dt className="text-hint">کانال‌ها</dt><dd>{p.stats.channels.join("، ") || "—"}</dd>
                 <dt className="text-hint">سگمنت</dt><dd>{p.stats.rfm_segment ?? "—"}</dd>
@@ -192,7 +200,34 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
       </div>
       <ContactForm entity={entity} open={edit} onClose={() => setEdit(false)} initial={p} onSaved={refresh} />
       <MergePicker entity={entity} open={mergeOpen} onClose={() => setMergeOpen(false)} self={id} />
+      {entity === "person" && <SurveyPicker open={surveyOpen} onClose={() => setSurveyOpen(false)} personId={id} />}
     </div>
+  );
+}
+
+function SurveyPicker({ open, onClose, personId }: { open: boolean; onClose: () => void; personId: string }) {
+  const surveys = useQuery<any[]>({ queryKey: ["surveys"], queryFn: () => api("/surveys"), enabled: open });
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const setToast = useFlash();
+  async function pick(sid: string) {
+    setBusy(true);
+    try {
+      const r = await api(`/surveys/${sid}/send`, { method: "POST", json: { person_id: personId } });
+      setDone(r.sms_sent ? "لینک نظرسنجی پیامک شد" : `لینک ساخته شد: ${r.link}`);
+    } catch (e) { setToast((e as ApiError).message); onClose(); } finally { setBusy(false); }
+  }
+  return (
+    <Modal open={open} onClose={() => { setDone(null); onClose(); }} title="ارسال نظرسنجی">
+      {done ? <p className="text-sm text-success">{done}</p> : (
+        <div className="space-y-1">
+          {(surveys.data ?? []).filter((s: any) => s.active).map((s: any) => (
+            <Button key={s.id} variant="ghost" className="w-full justify-start" disabled={busy} onClick={() => pick(s.id)}>{s.name}</Button>
+          ))}
+          {surveys.data && surveys.data.filter((s: any) => s.active).length === 0 && <p className="text-sm text-hint">نظرسنجی فعالی تعریف نشده است.</p>}
+        </div>
+      )}
+    </Modal>
   );
 }
 

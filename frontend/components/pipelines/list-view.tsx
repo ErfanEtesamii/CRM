@@ -7,8 +7,9 @@ import { Columns3 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
 import { jDate, jDateTime } from "@/lib/jalali";
-import { Badge, Button, Card as Box, Empty, Modal, Select, ListSkeleton } from "@/components/ui";
+import { Badge, Button, Card as Box, Empty, Modal, Num, Select, ListSkeleton } from "@/components/ui";
 import { HealthIcons } from "@/components/pipelines/item-card";
+import SendDialog from "@/components/sms/send-dialog";
 import { cleanQuick, KIND, useLookup, usePipelines, useUsers, type Card, type Kind, type Quick } from "@/lib/pipelines";
 
 const COLS: [string, string][] = [["status", "وضعیت"], ["title", "عنوان"], ["tags", "برچسب"], ["created_at", "تاریخ ثبت"],
@@ -28,6 +29,7 @@ export default function ListView({ kind, pipelineId, quick, q, filter, refreshKe
   const [cols, setCols] = useState<string[]>(DEFAULT);
   const [colsOpen, setColsOpen] = useState(false);
   const [bulk, setBulk] = useState("");
+  const [smsOpen, setSmsOpen] = useState(false);
   const [bulkVal, setBulkVal] = useState("");
   const pipes = usePipelines(kind);
   const users = useUsers();
@@ -98,8 +100,9 @@ export default function ListView({ kind, pipelineId, quick, q, filter, refreshKe
               <option value="">عملیات…</option>
               <option value="stage">تغییر مرحله</option><option value="owner">تغییر مسئول</option>
               <option value="tag_add">افزودن برچسب</option><option value="tag_remove">حذف برچسب</option>
-              <option value="send_sms" disabled>ارسال پیامک (بخش پیامک)</option><option value="delete">حذف</option>
+              <option value="delete">حذف</option>
             </Select>
+            <Button variant="outline" onClick={() => setSmsOpen(true)}>ارسال پیامک</Button>
             {bulk && bulk !== "delete" && (
               <Select value={bulkVal} onChange={(e) => setBulkVal(e.target.value)} aria-label="مقدار">
                 <option value="">انتخاب…</option>
@@ -138,7 +141,7 @@ export default function ListView({ kind, pipelineId, quick, q, filter, refreshKe
       </Box>
       <div className="flex items-center justify-center gap-2 text-sm">
         <Button variant="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>قبلی</Button>
-        <span>صفحه {faDigits(page)} از {faDigits(pages)} · {faDigits(list.data?.total ?? 0)} مورد</span>
+        <span>صفحه <Num>{page}</Num> از <Num>{pages}</Num><span className="mx-1 text-hint">|</span><Num>{list.data?.total ?? 0}</Num> مورد</span>
         <Button variant="ghost" disabled={page >= pages} onClick={() => setPage(page + 1)}>بعدی</Button>
       </div>
       <Modal open={colsOpen} onClose={() => setColsOpen(false)} title="ستون‌ها">
@@ -150,6 +153,9 @@ export default function ListView({ kind, pipelineId, quick, q, filter, refreshKe
         </div>
         <div className="mt-4 flex justify-end"><Button onClick={() => setColsOpen(false)}>تأیید</Button></div>
       </Modal>
+      <SendDialog open={smsOpen} onClose={() => setSmsOpen(false)}
+        initialPeople={Array.from(new Map(items.filter((i) => sel.includes(i.id) && i.person_id)
+          .map((i) => [i.person_id as string, { id: i.person_id as string, title: i.person as string }])).values())} />
     </div>
   );
 }

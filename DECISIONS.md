@@ -180,3 +180,10 @@ Choices made where SPEC.md was silent or ambiguous (Part 0 rule 4). Newest at th
 162. **Navigation** is grouped (کار روزانه، فروش، ارتباط، مشتریان، تحلیل، مدیریت); all settings pages moved under the `/settings` hub (URLs unchanged). Mobile gets a drawer and a bottom tab bar.
 163. **Global toast:** `useToast()`; `useFlash()` keeps the old `setToast(text)` call sites working (text ending in a success verb shows as success, anything else as an error).
 164. **Chart colours** come from tokens (amber, teal, brand, purple, blue, green, orange, red) so they follow the theme.
+
+## Review 1, part A (2026-12-13)
+
+165. **Pins reuse the pipelines-module `pins` table** (`entity_type`/`entity_id`, already used for pinned deals/cases) instead of a new table — person/company pin just adds `entity_type="person"|"company"`.
+166. **Display currency is a single app-wide setting** (`billing_settings.display_currency`, default toman), applied by `money()`'s default argument and synced once per session from `<AppLayout>` via `setDisplayCurrency()` — not threaded through every component as a hook, since it is a per-tenant preference that changes rarely, not per-render state. Printed invoices/quotes keep formatting their own amounts server-side and are unaffected.
+167. **`<Num>` wraps every rendered number in `<bdi dir="ltr">`** so Persian digits never reorder against neighbouring neutral punctuation (the "·" bug); `normalize_fa_display()` (char unification only, no digit/case folding) is used for stored names/titles, separate from the existing `normalize_fa()` used for search text.
+168. **WooCommerce stock sync** matches products by SKU first, then `marketplace_codes.woo`, and only touches products with `manage_stock` set; it is skipped (not an error) when the woo source is inactive or has no `base_url` configured.

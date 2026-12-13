@@ -8,7 +8,7 @@ import { api } from "@/lib/api";
 import { faDigits, money, toAsciiDigits } from "@/lib/fa";
 import { docTotals, lineAmounts } from "@/lib/money";
 import { emptyLine, type Line } from "@/lib/billing";
-import { Button, cn, Input, Select } from "@/components/ui";
+import { Button, cn, Input, Num, Select } from "@/components/ui";
 
 export const num = (v: any) => Number(toAsciiDigits(String(v ?? "")).replace(/[^\d.]/g, "")) || 0;
 const BADGE: Record<string, { cls: string; label: string }> = {
@@ -46,7 +46,7 @@ function ProductSearch({ onPick }: { onPick: (p: any) => void }) {
                 <button type="button" className="flex w-full items-center justify-between gap-2 px-3 py-2 text-right hover:bg-ov "
                   onClick={() => { onPick(p); setQ(""); setHits([]); setOpen(false); }}>
                   <span>{p.title} <span className="text-xs text-hint" dir="ltr">{p.code}</span></span>
-                  <span className="text-xs text-hint">{money(p.price)} · موجودی {faDigits(st)}</span>
+                  <span className="text-xs text-hint"><Num>{money(p.price)}</Num> · موجودی <Num>{faDigits(st)}</Num></span>
                 </button>
               </li>
             );

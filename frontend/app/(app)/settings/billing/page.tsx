@@ -8,6 +8,7 @@ import { api, ApiError, apiBlob, upload } from "@/lib/api";
 import { toAsciiDigits } from "@/lib/fa";
 import { useBillingSettings } from "@/lib/billing";
 import { useUsers } from "@/lib/pipelines";
+import { useSmsTemplates } from "@/lib/sms";
 import { Button, Input, Label, Select, ListSkeleton } from "@/components/ui";
 
 const num = (v: any) => Number(toAsciiDigits(String(v ?? "")).replace(/[^\d.]/g, "")) || 0;
@@ -16,6 +17,7 @@ export default function BillingSettingsPage() {
   const qc = useQueryClient();
   const q = useBillingSettings();
   const users = useUsers();
+  const tpls = useSmsTemplates();
   const [f, setF] = useState<any>(null);
   const [msg, setMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
   const [preview, setPreview] = useState("");
@@ -56,6 +58,14 @@ export default function BillingSettingsPage() {
           <label>مهر و امضا <input type="file" accept="image/png,image/jpeg" aria-label="مهر و امضا" onChange={(e) => img("stamp", e.target.files?.[0])} /></label>
         </div>
       </section>
+      <section className="space-y-3 rounded-xl border p-4"><h2 className="font-bold">واحد نمایش مبالغ</h2>
+        <label className="block text-sm">واحد نمایش روی همه صفحه‌ها (کاریز، لیست‌ها، داشبورد، باشگاه…)
+          <Select className="w-44" value={f.display_currency ?? "toman"} onChange={(e) => set("display_currency", e.target.value)} aria-label="واحد نمایش">
+            <option value="toman">تومان</option>
+            <option value="rial">ریال</option>
+          </Select></label>
+        <p className="text-xs text-hint">فاکتور و پیش‌فاکتور چاپی مستقل از این تنظیم، با واحد ارز خودشان نمایش داده می‌شوند.</p>
+      </section>
       <section className="space-y-3 rounded-xl border p-4"><h2 className="font-bold">قواعد پیش‌فاکتور و تخفیف</h2>
         <div className="grid gap-3 md:grid-cols-4">
           {text("default_tax_percent", "مالیات پیش‌فرض ٪")}{text("discount_threshold", "حد تخفیف نیازمند تأیید ٪")}{text("quote_valid_days", "اعتبار پیش‌فاکتور (روز)")}
@@ -74,7 +84,14 @@ export default function BillingSettingsPage() {
           قبل از سررسید برای
           <Select value={f.reminder_user_id ?? ""} onChange={(e) => set("reminder_user_id", e.target.value)} aria-label="مسئول پیگیری"><option value="">مسئول معامله</option>{(users.data ?? []).map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}</Select> بساز.
         </div>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.reminder_sms_enabled} onChange={(e) => set("reminder_sms_enabled", e.target.checked)} aria-label="ارسال پیامک یادآوری به مشتری" /> پیامک یادآوری هم برای مشتری ارسال شود (پس از راه‌اندازی بخش پیامک)</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.reminder_sms_enabled} onChange={(e) => set("reminder_sms_enabled", e.target.checked)} aria-label="ارسال پیامک یادآوری به مشتری" /> پیامک یادآوری هم برای مشتری ارسال شود</label>
+        {f.reminder_sms_enabled && (
+          <div><Label>پیامک آماده برای یادآوری</Label>
+            <Select className="w-full md:w-80" value={f.reminder_sms_template_id ?? ""} onChange={(e) => set("reminder_sms_template_id", e.target.value || null)} aria-label="پیامک یادآوری">
+              <option value="">متن پیش‌فرض</option>
+              {(tpls.data?.items ?? []).filter((t: any) => t.active).map((t: any) => <option key={t.id} value={t.id}>{t.title}</option>)}
+            </Select></div>
+        )}
       </section>
       <section className="space-y-3 rounded-xl border p-4"><h2 className="font-bold">درگاه پرداخت آنلاین</h2>
         <div className="flex flex-wrap items-center gap-2 text-sm">

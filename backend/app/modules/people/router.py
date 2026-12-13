@@ -16,6 +16,7 @@ from app.modules.people import service as svc
 from app.modules.people.models import (Address, Company, ContactEmail, ContactGroup, ContactGroupMember,
                                        ContactPhone, CustomerStats, FollowupRule, MergeCandidate, PERIODS,
                                        Person, PersonCompany, PHONE_KINDS)
+from app.modules.pipelines.models import Pin
 from app.modules.people.schemas import *  # noqa: F403
 from app.shared import filter_engine as fe
 from app.shared import io as sio
@@ -216,7 +217,10 @@ async def get_person(pid: uuid.UUID, user=Depends(current_user), session: AsyncS
     st = await session.get(CustomerStats, pid)
     referrer = await session.get(Person, p.referrer_person_id) if p.referrer_person_id else None
     defs = await defs_for(session, "person")
+    pinned = (await session.execute(select(Pin.id).where(Pin.user_id == user.id, Pin.entity_type == "person",
+                                                          Pin.entity_id == pid))).first() is not None
     return {
+        "pinned": pinned,
         "id": str(p.id), "auto_code": p.auto_code, "manual_code": p.manual_code, "first_name": p.first_name,
         "last_name": p.last_name, "display_name": p.display_name, "name_raw": p.name_raw,
         "display_name_locked": p.display_name_locked, "job_title": p.job_title,
@@ -352,7 +356,10 @@ async def get_company(cid: uuid.UUID, user=Depends(current_user), session: Async
         people.append({"id": str(p.id) if vis else None, "name": p.display_name, "role": role if vis else None,
                        "masked": not vis})
     defs = await defs_for(session, "company")
+    pinned = (await session.execute(select(Pin.id).where(Pin.user_id == user.id, Pin.entity_type == "company",
+                                                          Pin.entity_id == cid))).first() is not None
     return {
+        "pinned": pinned,
         "id": str(c.id), "auto_code": c.auto_code, "manual_code": c.manual_code, "name": c.name,
         "economic_code": c.economic_code, "national_id": c.national_id, "registration_no": c.registration_no,
         "industry": c.industry, "owner_id": str(c.owner_id) if c.owner_id else None,
@@ -427,8 +434,26 @@ async def check_duplicates(body: DupCheckIn, user=Depends(current_user), session
 
 async def _bulk(session, user, entity, body: BulkIn):
     M = svc.MODELS[entity]
-    if body.action in ("send_sms", "enroll_club"):
-        raise HTTPException(501, detail={"code": "later", "message": "این عمل در بخش‌های بعدی (پیامک / باشگاه) فعال می‌شود"})
+    if body.action == "enroll_club":
+        if entity != "person":
+            raise Conflict("عضویت در باشگاه فقط برای اشخاص ممکن است")
+        from app.modules.club import service as club_svc
+        from app.modules.club.models import ClubMember
+        objs = (await session.execute(visible(select(M).where(M.id.in_(body.ids), M.deleted_at.is_(None)),
+                                              user, entity, M))).scalars().all()
+        already = {pid for pid in (await session.execute(select(ClubMember.person_id).where(
+            ClubMember.person_id.in_([o.id for o in objs])))).scalars().all()}
+        joined = skipped = 0
+        for o in objs:
+            if o.id in already:
+                continue
+            m = await club_svc.ensure_member(session, o, via="staff")
+            if m is None:
+                skipped += 1
+            else:
+                joined += 1
+        await session.commit()
+        return {"affected": joined, "already_member": len(already), "skipped_no_mobile": skipped}
     if body.action != "add_group" and body.action != "remove_group" and not can(user, "bulk.edit") \
             and len(body.ids) > 1:
         raise HTTPException(403, detail={"code": "forbidden", "message": "ویرایش گروهی مجاز نیست",
@@ -771,3 +796,29 @@ async def download_export(eid: uuid.UUID, user=Depends(current_user), session: A
     return Response(storage().get(j.file_key),
                     media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": f'attachment; filename="{j.entity}-export-{str(j.id)[:8]}.xlsx"'})
+
+
+# ---------------------------------------------------------------- pins (SPEC 13.1 shortcuts)
+# Reuses the same `pins` table as /items/{id}/pin (pipelines module), with entity_type "person" / "company".
+
+async def _toggle_pin(session, user, entity_type: str, record_id) -> dict:
+    ex = (await session.execute(select(Pin).where(Pin.user_id == user.id, Pin.entity_type == entity_type,
+                                                  Pin.entity_id == record_id))).scalar_one_or_none()
+    if ex:
+        await session.delete(ex)
+    else:
+        session.add(Pin(user_id=user.id, entity_type=entity_type, entity_id=record_id))
+    await session.commit()
+    return {"pinned": ex is None}
+
+
+@router.post("/people/{pid}/pin", tags=["people"])
+async def pin_person(pid: uuid.UUID, user=Depends(current_user), session: AsyncSession = Depends(db)):
+    await _get_visible(session, user, "person", pid)
+    return await _toggle_pin(session, user, "person", pid)
+
+
+@router.post("/companies/{cid}/pin", tags=["companies"])
+async def pin_company(cid: uuid.UUID, user=Depends(current_user), session: AsyncSession = Depends(db)):
+    await _get_visible(session, user, "company", cid)
+    return await _toggle_pin(session, user, "company", cid)

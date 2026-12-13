@@ -267,3 +267,48 @@ async def test_migration_is_idempotent_and_report_matches(sm, make_user):
         so_ref = d1.external_ref
         assert so_ref == "farazhonar:50577"
         await s.commit()
+
+
+# ---------------------------------------------------------------- stock sync (review 1, item 2)
+
+async def test_woo_stock_sync_matches_by_sku_and_marketplace_code(sm, monkeypatch):
+    async with sm() as s:
+        prod_sku = await bsv.create_product(s, {"code": "SKU1", "sku": "SKU1", "title": "محصول یک", "price": 1000}, user=None)
+        prod_code = await bsv.create_product(s, {"code": "C2", "title": "محصول دو", "price": 2000,
+                                                 "marketplace_codes": {"woo": "777"}}, user=None)
+        src = next(x for x in await sv.ensure_sources(s) if x.key == "woo")
+        src.active, src.warehouse = True, "tehran"
+        sv.set_config(src, {"base_url": "https://shop.test", "token": "t"})
+        await s.commit()
+
+    pages = [
+        [
+            {"id": 101, "sku": "SKU1", "manage_stock": True, "stock_quantity": 5},
+            {"id": 777, "sku": "", "manage_stock": True, "stock_quantity": 9},
+            {"id": 900, "sku": "UNMAPPED", "manage_stock": True, "stock_quantity": 3},
+            {"id": 905, "sku": "SKIP", "manage_stock": False, "stock_quantity": 50},
+        ],
+        [],
+    ]
+
+    async def fake_get(url, headers, params):
+        assert url == "https://shop.test/wp-json/wc/v3/products"
+        return 200, pages[params["page"] - 1]
+    monkeypatch.setattr(adapters, "HTTP_GET", fake_get)
+
+    async with sm() as s:
+        out = await sv.woo_stock_sync(s, None)
+        assert out == {"woo": {"updated": 2, "unmapped": 1}}
+        lv1 = (await s.execute(select(bsv.StockLevel).where(bsv.StockLevel.product_id == prod_sku.id))).scalar_one()
+        lv2 = (await s.execute(select(bsv.StockLevel).where(bsv.StockLevel.product_id == prod_code.id))).scalar_one()
+        assert lv1.on_hand == 5 and lv1.source == "woo"
+        assert lv2.on_hand == 9 and lv2.source == "woo"
+
+
+async def test_woo_stock_sync_skips_when_inactive(sm):
+    async with sm() as s:
+        await sv.ensure_sources(s)
+        await s.commit()
+    async with sm() as s:
+        out = await sv.woo_stock_sync(s, None)
+        assert out == {"woo": {"skipped": "inactive"}}

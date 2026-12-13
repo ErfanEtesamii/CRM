@@ -7,7 +7,7 @@ import { api, ApiError } from "@/lib/api";
 import { toAsciiDigits } from "@/lib/fa";
 import { useSmsLines, useSmsMeta, useSmsTemplates } from "@/lib/sms";
 import { useUsers } from "@/lib/pipelines";
-import { Badge, Button, Input, Label, Select, ListSkeleton } from "@/components/ui";
+import { Badge, Button, Input, Label, Num, Select, ListSkeleton } from "@/components/ui";
 
 const TABS = [["lines", "خط‌ها"], ["templates", "پیامک‌های آماده"], ["rules", "قوانین پیامک ورودی"], ["bulk", "قوانین ارسال انبوه"]] as const;
 
@@ -105,7 +105,7 @@ function Templates({ ok, bad }: P) {
         <div><Label>متن (متغیرهای دیدار مثل [*contact.FirstName*] خودکار تبدیل می‌شوند)</Label>
           <textarea aria-label="متن پیامک آماده" rows={3} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} className="w-full rounded-lg border border-line bg-card p-2 text-sm " /></div>
         <div className="flex flex-wrap gap-1">{Object.entries(meta.data?.placeholders ?? {}).map(([k, v]) => <button key={k} className="rounded bg-ov px-1.5 py-0.5 text-xs" onClick={() => setF({ ...f, body: `${f.body}{{${k}}}` })}>{v as string}</button>)}</div>
-        {prev && <p className="text-xs text-hint">{prev.chars.toLocaleString("fa-IR")} نویسه · {prev.parts.toLocaleString("fa-IR")} بخش</p>}
+        {prev && <p className="text-xs text-hint"><Num>{prev.chars}</Num> نویسه<span className="mx-1">|</span><Num>{prev.parts}</Num> بخش</p>}
         <Button onClick={add} disabled={!f.title.trim() || !f.body.trim()}>افزودن</Button>
       </div>
       {(tpls.data?.items ?? []).map((t) => <div key={t.id} className="flex items-start justify-between gap-2 rounded-lg border p-2 text-sm">

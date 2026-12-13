@@ -12,8 +12,15 @@ export function toAsciiDigits(v: string): string {
     .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 }
 
-export function money(rials: number | null | undefined, toman = false): string {
+// The app-wide display currency (settings → مالی → واحد نمایش, default تومان): one unit for every screen's
+// chrome (kanban, lists, dashboards, club...). Printed invoices/quotes format their own amounts server-side and
+// are unaffected. Set once per session by <CurrencySync> from the billing settings; never read mid-render elsewhere.
+let _displayToman = true;
+export function setDisplayCurrency(unit: "toman" | "rial") { _displayToman = unit !== "rial"; }
+
+export function money(rials: number | null | undefined, toman?: boolean): string {
   if (rials === null || rials === undefined) return "—";
-  const v = toman ? Math.round(rials / 10) : rials;
-  return faDigits(v.toLocaleString("en-US").replace(/,/g, "٬")) + (toman ? " تومان" : " ریال");
+  const t = toman ?? _displayToman;
+  const v = t ? Math.round(rials / 10) : rials;
+  return faDigits(v.toLocaleString("en-US").replace(/,/g, "٬")) + (t ? " تومان" : " ریال");
 }

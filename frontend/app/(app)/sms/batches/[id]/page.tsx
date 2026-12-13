@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { BATCH_TONE, MSG_TONE } from "@/lib/sms";
-import { Badge, Button, Input, ListSkeleton } from "@/components/ui";
+import { Badge, Button, Input, ListSkeleton, Num } from "@/components/ui";
 
 const fa = (n: number) => n.toLocaleString("fa-IR");
 
@@ -49,7 +49,7 @@ export default function BatchPage({ params }: { params: Promise<{ id: string }> 
       {b.pause_reason && <p role="alert" className="rounded-lg bg-danger-soft p-3 text-sm text-danger">ارسال متوقف شد: {b.pause_reason}. بقیه‌ی پیام‌ها در صف مانده‌اند.</p>}
       {b.status === "awaiting_approval" && <p className="rounded-lg bg-warning-soft p-3 text-sm text-warning">تعداد گیرندگان از سقف {fa(b.threshold)} بیشتر است؛ پیش از ارسال باید یک تأییدکننده آن را تأیید کند.</p>}
       <div className="h-2 overflow-hidden rounded bg-card2" aria-label="پیشرفت"><div className="h-full bg-accent transition-all" style={{ width: `${b.total ? (done / b.total) * 100 : 0}%` }} /></div>
-      <p className="text-sm text-hint" data-testid="batch-progress">{fa(c.sent ?? 0)} ارسال‌شده · {fa(c.remaining ?? 0)} در صف · {fa(c.review ?? 0)} در بازبینی · {fa(c.failed ?? 0)} ناموفق از {fa(b.total)}</p>
+      <p className="text-sm text-hint" data-testid="batch-progress"><Num>{c.sent ?? 0}</Num> ارسال‌شده<span className="mx-1">|</span><Num>{c.remaining ?? 0}</Num> در صف<span className="mx-1">|</span><Num>{c.review ?? 0}</Num> در بازبینی<span className="mx-1">|</span><Num>{c.failed ?? 0}</Num> ناموفق از <Num>{b.total}</Num></p>
       {b.report?.skipped && Object.keys(b.report.skipped).length > 0 && <p className="text-sm text-hint">ردشده: {Object.entries(b.report.skipped).map(([k, v]) => `${k} (${fa(v as number)})`).join("، ")}</p>}
       {err && <p role="alert" className="text-sm text-danger">{err}</p>}
       <table className="w-full text-sm">

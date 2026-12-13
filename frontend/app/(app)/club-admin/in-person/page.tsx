@@ -16,7 +16,7 @@ export default function InPerson() {
   async function check() {
     if (!f.coupon_code) return;
     try { const r = await api("/club/coupons/validate", { method: "POST", json: { code: f.coupon_code, order_total: Number(f.amount) || 0, channel: "in_person" } });
-      setMsg({ tone: r.valid ? "ok" : "err", text: r.valid ? `کد معتبر است؛ تخفیف ${money(r.discount, true)}` : r.reason }); } catch (e) { err(e); }
+      setMsg({ tone: r.valid ? "ok" : "err", text: r.valid ? `کد معتبر است؛ تخفیف ${money(r.discount)}` : r.reason }); } catch (e) { err(e); }
   }
   async function submit() {
     setMsg(null);
@@ -28,7 +28,7 @@ export default function InPerson() {
   }
   if (done) return (
     <Card className="max-w-md space-y-2"><h1 className="text-lg font-bold">فروش ثبت شد</h1>
-      <p>مبلغ قابل پرداخت: <b>{money(done.payable, true)}</b></p>
+      <p>مبلغ قابل پرداخت: <b>{money(done.payable)}</b></p>
       {done.thank_you_coupon && <p>کد تخفیف تشکر به مشتری پیامک شد: <b dir="ltr">{done.thank_you_coupon}</b></p>}
       <Button onClick={() => { setDone(null); setInfo(null); setF({ mobile: "", first_name: "", last_name: "", amount: "", coupon_code: "", redeem_points: "", otp: "", referral_code: "" }); }}>فروش جدید</Button></Card>);
   return (

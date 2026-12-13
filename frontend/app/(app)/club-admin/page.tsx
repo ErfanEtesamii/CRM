@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, download } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
 import { jDate } from "@/lib/jalali";
-import { Button, Card, Input } from "@/components/ui";
+import { Button, Card, Input, Num } from "@/components/ui";
 
 const pct = (v: number) => `${faDigits(Math.round(v * 100))}٪`;
 export default function ClubDashboard() {
@@ -31,17 +31,17 @@ export default function ClubDashboard() {
           {stat("امتیاز منقضی", faDigits(x.points_expired))}{stat("نرخ استفاده از کد", pct(x.coupon_redemption_rate))}
         </div>
         <Card className="text-sm"><h2 className="mb-1 font-medium">تعهد باشگاه</h2>
-          <p>امتیاز: {faDigits(x.liability.points)} · کیف پول: {money(x.liability.wallet_rials, true)} · جمع تعهد: {money(x.liability.total_rials, true)}</p></Card>
+          <p>امتیاز: <Num>{x.liability.points}</Num><span className="mx-1 text-hint">|</span>کیف پول: <Num>{money(x.liability.wallet_rials)}</Num><span className="mx-1 text-hint">|</span>جمع تعهد: <Num>{money(x.liability.total_rials)}</Num></p></Card>
         <div className="flex flex-wrap gap-2 text-sm">{x.members_by_tier.map((t: any) => <span key={t.tier} className="rounded-full border px-3 py-1">{t.tier}: {faDigits(t.count)}</span>)}</div>
-        {x.campaigns.length > 0 && <Card className="text-sm"><h2 className="mb-1 font-medium">کمپین‌ها</h2>{x.campaigns.map((c: any) => <div key={c.id} className="flex justify-between border-b py-1"><span>{c.name}</span><span className="text-hint">استفاده {faDigits(c.redeemed ?? 0)} · درآمد {money(c.revenue ?? 0, true)}</span></div>)}</Card>}
+        {x.campaigns.length > 0 && <Card className="text-sm"><h2 className="mb-1 font-medium">کمپین‌ها</h2>{x.campaigns.map((c: any) => <div key={c.id} className="flex justify-between border-b py-1"><span>{c.name}</span><span className="text-hint">استفاده <Num>{c.redeemed ?? 0}</Num><span className="mx-1">|</span>درآمد <Num>{money(c.revenue ?? 0)}</Num></span></div>)}</Card>}
       </>}
       <div className="space-y-2"><Input placeholder="جستجوی نام یا شماره عضویت" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" />
         <div className="overflow-x-auto rounded-xl border"><table className="w-full text-sm"><thead className="bg-card text-right text-xs text-hint"><tr>
           {["نام", "شماره عضویت", "سطح", "امتیاز", "کیف پول", "خرید ۱۲ ماه", "آخرین خرید"].map((h) => <th key={h} className="p-2">{h}</th>)}</tr></thead>
           <tbody>{(ms.data?.items ?? []).map((m: any) => <tr key={m.id} className="border-t">
             <td className="p-2"><Link className="text-brand" href={`/club-admin/members/${m.id}`}>{m.name}</Link></td><td className="p-2">{m.member_no}</td><td className="p-2">{m.tier}</td>
-            <td className="p-2">{faDigits(m.points_available)}{m.points_pending ? ` (+${faDigits(m.points_pending)})` : ""}</td><td className="p-2">{money(m.wallet_balance, true)}</td>
-            <td className="p-2">{money(m.spend_12m, true)}</td><td className="p-2">{m.last_purchase_at ? jDate(m.last_purchase_at) : "—"}</td></tr>)}</tbody></table></div></div>
+            <td className="p-2">{faDigits(m.points_available)}{m.points_pending ? ` (+${faDigits(m.points_pending)})` : ""}</td><td className="p-2">{money(m.wallet_balance)}</td>
+            <td className="p-2">{money(m.spend_12m)}</td><td className="p-2">{m.last_purchase_at ? jDate(m.last_purchase_at) : "—"}</td></tr>)}</tbody></table></div></div>
     </div>
   );
 }

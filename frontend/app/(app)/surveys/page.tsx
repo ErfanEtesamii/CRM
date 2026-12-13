@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
-import { Button, Card, Input, Select } from "@/components/ui";
+import { Button, Card, Input, Num, Select } from "@/components/ui";
 
 const QT: Record<string, string> = { nps: "NPS (۰ تا ۱۰)", csat: "رضایت (۱ تا ۵)", staff: "امتیاز به همکار", single: "تک‌گزینه‌ای", text: "متن آزاد" };
 export default function Surveys() {
@@ -31,7 +31,7 @@ export default function Surveys() {
       {(list.data ?? []).map((s) => <Card key={s.id} className="flex items-center gap-3 text-sm"><b>{s.name}</b>{s.is_default_csat && <span className="text-xs text-hint">پیش‌فرض رضایت از پشتیبانی</span>}
         <button className="text-brand" onClick={() => setEdit(s)}>ویرایش</button><button className="text-brand" onClick={async () => setRes({ s, r: await api(`/surveys/results?survey_id=${s.id}`) })}>نتایج</button></Card>)}
       {res && <Card className="space-y-2 text-sm"><div className="flex justify-between"><b>{res.s.name}</b><button onClick={() => setRes(null)}>بستن</button></div>
-        <p>پاسخ‌ها: {faDigits(res.r.responses)} · NPS: {res.r.nps == null ? "—" : faDigits(res.r.nps)} · میانگین رضایت: {res.r.csat_avg == null ? "—" : faDigits(res.r.csat_avg)}</p>
+        <p>پاسخ‌ها: <Num>{res.r.responses}</Num><span className="mx-1">|</span>NPS: <Num>{res.r.nps == null ? "—" : faDigits(res.r.nps)}</Num><span className="mx-1">|</span>میانگین رضایت: <Num>{res.r.csat_avg == null ? "—" : faDigits(res.r.csat_avg)}</Num></p>
         <table className="w-full"><thead className="text-right text-xs text-hint"><tr><th>همکار</th><th>میانگین</th><th>پاسخ</th><th>کم‌امتیاز</th></tr></thead><tbody>{res.r.staff.map((x: any) => <tr key={x.user_id} className="border-t"><td>{x.name}</td><td>{faDigits(x.avg)}</td><td>{faDigits(x.count)}</td><td>{faDigits(x.low)}</td></tr>)}</tbody></table></Card>}
     </div>);
 }

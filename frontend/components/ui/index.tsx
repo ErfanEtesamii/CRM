@@ -1,10 +1,18 @@
 // Design-system primitives built on the AttendanceHub tokens (app/tokens.css). Same exports as before, plus new ones.
 "use client";
-import { AlertTriangle, Check, ChevronDown, Info as InfoIcon, Loader2, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { AlertTriangle, Check, ChevronDown, Info as InfoIcon, Loader2, Search as SearchIcon, X } from "lucide-react";
+import { forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { cn } from "./cn";
 export { cn };
 export { ToastProvider, useFlash, useToast } from "./toast";
+
+/* ---------- Num ----------
+   Every number, amount, percent, phone and date renders inside this: LTR-isolated with <bdi>, so the bidi
+   algorithm never reorders Persian digits next to RTL punctuation (the "·" + number bug). */
+export function Num({ children, className }: { children: ReactNode; className?: string }) {
+  const content = typeof children === "number" ? String(children).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]) : (children ?? "");
+  return <bdi dir="ltr" className={cn("num", className)}>{content}</bdi>;
+}
 
 /* ---------- Button ---------- */
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -36,6 +44,23 @@ export function Button({ variant = "primary", size = "md", loading, className, c
 /* ---------- Form controls ---------- */
 const field = "w-full min-h-10 md:min-h-9 rounded-md border border-transparent bg-field px-3 text-sm text-text transition placeholder:text-hint focus-visible:border-accent aria-[invalid=true]:border-danger-solid disabled:opacity-60";
 export function Input({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) { return <input className={cn(field, "py-2", className)} {...p} />; }
+
+/** A search box with a leading icon that never covers the placeholder, and a clear button once there's text
+    (the icon sits at the logical start — right in RTL — so it still matches a mirrored LTR layout). */
+export const SearchInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { onClear?: () => void }>(
+  ({ className, value, onChange, onClear, ...p }, ref) => (
+    <div className={cn("relative", className)}>
+      <SearchIcon size={16} aria-hidden className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-hint" />
+      <input ref={ref} {...p} value={value} onChange={onChange} className={cn(field, "py-2 ps-9", value ? "pe-9" : "pe-3")} />
+      {!!value && (
+        <button type="button" aria-label="پاک کردن" onClick={onClear}
+          className="absolute end-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-hint hover:bg-ov">
+          <X size={14} />
+        </button>
+      )}
+    </div>
+  ));
+SearchInput.displayName = "SearchInput";
 export function Select({ className, ...p }: SelectHTMLAttributes<HTMLSelectElement>) { return <select className={cn(field, "w-auto py-2", className)} {...p} />; }
 export function Textarea({ className, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) { return <textarea className={cn(field, "py-2 leading-7", className)} {...p} />; }
 export function Label({ children, htmlFor }: { children: ReactNode; htmlFor?: string }) {

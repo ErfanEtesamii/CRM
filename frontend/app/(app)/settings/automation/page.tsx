@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
-import { Badge, Button, Input, Label, Select } from "@/components/ui";
+import { Badge, Button, Input, Label, Num, Select } from "@/components/ui";
 
 const TABS = [["rules", "قوانین"], ["runs", "گزارش اجرا"], ["cadences", "کادنس‌ها"]] as const;
 const TONE: Record<string, "stone" | "green" | "red" | "amber" | "brand"> = {
@@ -118,7 +118,7 @@ function Runs({ ok, bad }: P) {
         <details key={r.id} className="rounded-xl border p-3">
           <summary className="flex cursor-pointer flex-wrap items-center gap-3">
             <span className="font-bold">{r.rule_name}</span><Badge tone={TONE[r.status] ?? "stone"}>{r.status}</Badge>
-            <span className="text-xs text-hint">گام {r.current_step}/{r.steps} · {new Date(r.started_at).toLocaleString("fa-IR")}</span>
+            <span className="text-xs text-hint">گام <Num>{r.current_step}/{r.steps}</Num><span className="mx-1">|</span>{new Date(r.started_at).toLocaleString("fa-IR")}</span>
             {r.status === "failed" && <Button variant="ghost" onClick={(e) => { e.preventDefault(); act(r.id, "retry"); }}>تلاش دوباره</Button>}
             {r.status === "waiting" && <Button variant="ghost" onClick={(e) => { e.preventDefault(); act(r.id, "cancel"); }}>لغو</Button>}
           </summary>

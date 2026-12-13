@@ -188,8 +188,12 @@ def _check_goal(b: GoalIn):
 
 
 @router.get("/goals")
-async def list_goals(active: bool = True, user=Depends(VIEW), session: AsyncSession = Depends(db)):
+async def list_goals(active: bool = True, mine: bool = False, user=Depends(VIEW), session: AsyncSession = Depends(db)):
     gs = (await session.execute(select(Goal).where(Goal.active.is_(active)).order_by(Goal.created_at.desc()))).scalars().all()
+    if mine:
+        from app.modules.identity.models import TeamMember
+        my_teams = {str(t) for t in (await session.execute(select(TeamMember.team_id).where(TeamMember.user_id == user.id))).scalars().all()}
+        gs = [g for g in gs if g.scope == "all" or (g.scope == "user" and g.scope_id == user.id) or (g.scope == "team" and str(g.scope_id) in my_teams)]
     return [await goals_mod.progress(session, g) for g in gs]
 
 

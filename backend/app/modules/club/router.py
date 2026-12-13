@@ -77,6 +77,15 @@ async def person_card(pid: uuid.UUID, user=Depends(USE), session: AsyncSession =
     return {**await card(session, m), "ledger": await ledger_view(session, m)}
 
 
+@router.get("/preview-earn")
+async def preview_earn(item_id: uuid.UUID, user=Depends(USE), session: AsyncSession = Depends(db)):
+    from app.modules.pipelines.models import PipelineItem
+    item = await session.get(PipelineItem, item_id)
+    if item is None:
+        raise nf("معامله پیدا نشد")
+    return await svc.preview_earn(session, item) or {"is_member": False, "points": 0, "channel_eligible": False}
+
+
 @router.post("/person/{pid}/enroll", status_code=201)
 async def enroll(pid: uuid.UUID, user=Depends(USE), session: AsyncSession = Depends(db)):
     from app.modules.people.models import Person

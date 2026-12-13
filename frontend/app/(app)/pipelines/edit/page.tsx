@@ -11,7 +11,7 @@ import { Button, Card, Info, Input, Modal, Select } from "@/components/ui";
 import { KIND, usePipelines, type Kind } from "@/lib/pipelines";
 
 type S = { id?: string; key: string; name: string; emoji: string; description: string; default_probability: number;
-  stagnant_days: number | null; rotten_days: number | null; is_final: boolean };
+  stagnant_days: number | null; rotten_days: number | null; is_final: boolean; cadence_template_id?: string | null };
 const blank = (): S => ({ key: Math.random().toString(36).slice(2), name: "", emoji: "", description: "", default_probability: 0, stagnant_days: null, rotten_days: null, is_final: false });
 const num = (v: string) => { const n = parseInt(toAsciiDigits(v), 10); return Number.isFinite(n) ? n : 0; };
 
@@ -23,6 +23,12 @@ function Editor() {
   const id = sp.get("id");
   const pipes = usePipelines(kind);
   const counts = useQuery<Record<string, number>>({ queryKey: ["stage-counts", id], queryFn: () => api(`/pipelines/${id}/stage-counts`), enabled: !!id });
+  const cadences = useQuery<any[]>({ queryKey: ["cadences"], queryFn: () => api("/cadences") });
+  async function setCadence(i: number, sid: string, tplId: string) {
+    set(i, { cadence_template_id: tplId || null });
+    try { await api(`/stages/${sid}/cadence`, { method: "PUT", json: { template_id: tplId || null } }); }
+    catch (e) { setErr((e as ApiError).message); }
+  }
   const [name, setName] = useState("");
   const [useProb, setUseProb] = useState(kind === "deal");
   const [rotten, setRotten] = useState<number | null>(null);
@@ -106,7 +112,15 @@ function Editor() {
               {s.rotten_days !== null && <Input value={faDigits(s.rotten_days)} onChange={(e) => set(i, { rotten_days: Math.max(1, num(e.target.value)) })} aria-label="روزهای فاسد" />}
               <label className="flex items-center gap-2"><input type="checkbox" checked={s.is_final} onChange={(e) => set(i, { is_final: e.target.checked })} /> مرحله پایانی
                 <Info text="با ورود معامله به این مرحله، «موفق شد» پیشنهاد می‌شود." /></label>
-              <p className="text-xs text-hint">برنامه پیگیری مرحله: در بخش اتوماسیون</p>
+              {s.id ? (
+                <label className="flex items-center justify-between gap-2 text-sm">برنامه پیگیری مرحله
+                  <Select className="w-36" value={s.cadence_template_id ?? ""} onChange={(e) => setCadence(i, s.id!, e.target.value)} aria-label="برنامه پیگیری مرحله">
+                    <option value="">بدون برنامه</option>
+                    {(cadences.data ?? []).filter((c: any) => c.active).map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </Select>
+                </label>
+              ) : <p className="text-xs text-hint">برنامه پیگیری پس از ذخیره این مرحله قابل انتخاب است.</p>}
+              <a href="/settings/automation?tab=cadences" className="text-xs text-brand">ویرایش برنامه‌ها</a>
               {s.id && counts.data?.[s.id] ? <p className="text-xs text-hint">{faDigits(counts.data[s.id])} مورد در این مرحله</p> : null}
               <Button variant="ghost" className="w-full text-danger" disabled={stages.length === 1} onClick={() => removeStage(i)}><Trash2 size={14} /> حذف مرحله</Button>
             </Card>

@@ -13,6 +13,7 @@ from app.core.context import Actor, current_tenant_id, set_actor
 from app.core.events import emit
 from app.core.secrets import decrypt_json, encrypt_json
 from app.modules.billing.models import Product
+from app.modules.billing.service import STOCK_SOURCES, adjust_stock
 from app.modules.sms.service import merge_config, mask_config
 from app.modules.sync import adapters
 from app.modules.sync.canonical import CanonicalOrder, Line
@@ -405,3 +406,44 @@ async def _announce_order(session, evt):
     sh = (await session.execute(select(Shipment).where(Shipment.item_id == item.id))).scalar_one_or_none()
     topic, text = order_message(src, so.canonical or {}, item, sh)
     await bots.broadcast(session, topic, text)
+
+
+# ---------------------------------------------------------------- stock sync (SPEC 6.3.5, every 15 minutes)
+
+async def woo_stock_sync(session, _=None) -> dict:
+    """Pulls managed-stock quantities from the WooCommerce source (when active and configured) and writes
+    them into stock_levels, matched by product code (sku) or marketplace_codes.woo (WooCommerce product id)."""
+    src = (await session.execute(select(SyncSource).where(SyncSource.key == "woo"))).scalar_one_or_none()
+    if src is None or not src.active or not get_config(src).get("base_url"):
+        return {"woo": {"skipped": "inactive"}}
+    adapter = adapter_for(src)
+    warehouse = src.warehouse or "tehran"
+    updated, unmapped, page = 0, 0, 1
+    while True:
+        data = await adapter._get("/wp-json/wc/v3/products", {"per_page": 100, "page": page})
+        if not data:
+            break
+        for row in data:
+            if not row.get("manage_stock"):
+                continue
+            qty = int(row.get("stock_quantity") or 0)
+            sku, wid = row.get("sku"), str(row.get("id"))
+            p = None
+            if sku:
+                p = (await session.execute(select(Product).where(Product.code == sku))).scalar_one_or_none()
+            if p is None:
+                p = (await session.execute(select(Product).where(Product.marketplace_codes["woo"].astext == wid))).scalar_one_or_none()
+            if p is None:
+                unmapped += 1
+                continue
+            await adjust_stock(session, p.id, warehouse, new_on_hand=qty, reason="sync", ref=f"woo:{wid}", source="woo")
+            updated += 1
+        if len(data) < 100:
+            break
+        page += 1
+    src.last_poll_at = utcnow()
+    await session.commit()
+    return {"woo": {"updated": updated, "unmapped": unmapped}}
+
+
+STOCK_SOURCES.append(woo_stock_sync)

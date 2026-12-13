@@ -18,7 +18,7 @@ from app.modules.people.models import (Address, Company, ContactEmail, ContactGr
                                        Person, PersonCompany)
 from app.shared import jalali
 from app.shared.custom_fields import defs_for, validate_custom
-from app.shared.search import build_search_text, normalize_fa, normalize_phone
+from app.shared.search import build_search_text, normalize_fa, normalize_fa_display, normalize_phone
 from app.shared.sequences import next_number
 
 NAME_SIMILARITY = 0.6
@@ -134,9 +134,10 @@ def apply_names(p: Person, first: str | None, last: str | None):
     if finglish.is_finglish(raw):
         p.name_raw = raw
         first, last = finglish.to_persian(first), finglish.to_persian(last)
-    p.first_name, p.last_name = (first or None), (last or None)
+    first, last = normalize_fa_display(first) or None, normalize_fa_display(last) or None
+    p.first_name, p.last_name = first, last
     if not p.display_name_locked:
-        p.display_name = " ".join(x for x in (p.first_name, p.last_name) if x).strip() or "بدون نام"
+        p.display_name = normalize_fa_display(" ".join(x for x in (p.first_name, p.last_name) if x)) or "بدون نام"
 
 
 async def _children(session, owner_type, owner_id):
@@ -470,7 +471,7 @@ async def create_company(session: AsyncSession, *, name: str, phones: list[Phone
                          addresses: list[AddressIn] = (), group_ids: list = (), owner_id=None, created_by=None,
                          source: str = "ui", force: bool = False, import_job_id=None,
                          **fields) -> tuple[Company, bool, list[Dup]]:
-    name = (name or "").strip()
+    name = normalize_fa_display(name)
     if not name:
         raise Conflict("نام شرکت الزامی است")
     phones = _norm_phones(list(phones))
@@ -515,6 +516,8 @@ async def update_company(session: AsyncSession, c: Company, data: dict) -> Compa
         if old != new:
             changes.append(_child_change("گروه‌ها", "groups", [str(x) for x in old], [str(x) for x in new],
                                          await _group_names(session, old), await _group_names(session, new)))
+    if "name" in data:
+        data["name"] = normalize_fa_display(data["name"])
     for k, v in data.items():
         setattr(c, k, v)
     await session.flush()

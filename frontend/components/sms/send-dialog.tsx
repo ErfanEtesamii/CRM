@@ -7,17 +7,17 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { toAsciiDigits } from "@/lib/fa";
 import { useSmsLines, useSmsTemplates } from "@/lib/sms";
-import { Button, Input, Label, Modal, Select } from "@/components/ui";
+import { Button, Input, Label, Modal, Num, Select } from "@/components/ui";
 
 type Pick = { id: string; title: string };
 
-export default function SendDialog({ open, onClose, person, itemId, number }: { open: boolean; onClose: () => void; person?: Pick; itemId?: string; number?: string }) {
+export default function SendDialog({ open, onClose, person, initialPeople, itemId, number }: { open: boolean; onClose: () => void; person?: Pick; initialPeople?: Pick[]; itemId?: string; number?: string }) {
   const router = useRouter();
   const qc = useQueryClient();
   const lines = useSmsLines();
   const tpls = useSmsTemplates();
   const groups = useQuery<any[]>({ queryKey: ["contact-groups"], queryFn: () => api("/contact-groups"), enabled: open });
-  const [people, setPeople] = useState<Pick[]>(person ? [person] : []);
+  const [people, setPeople] = useState<Pick[]>(initialPeople ?? (person ? [person] : []));
   const [gids, setGids] = useState<string[]>([]);
   const [numbers, setNumbers] = useState(number ?? "");
   const [q, setQ] = useState("");
@@ -31,7 +31,7 @@ export default function SendDialog({ open, onClose, person, itemId, number }: { 
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { if (open && person) setPeople([person]); }, [open, person]);
+  useEffect(() => { if (open && initialPeople) setPeople(initialPeople); else if (open && person) setPeople([person]); }, [open, person, initialPeople]);
   useEffect(() => { if (open && number) setNumbers(number); }, [open, number]);
   useEffect(() => {
     if (q.trim().length < 2) { setHits([]); return; }
@@ -100,7 +100,7 @@ export default function SendDialog({ open, onClose, person, itemId, number }: { 
           <label className="flex items-center gap-2 pt-6 text-sm"><input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} /> پیامک تبلیغاتی (رعایت لغو عضویت و ساعت سکوت)</label>
         </div>
         {prev && !prev.error && <div className="rounded-lg bg-card p-3 text-sm " data-testid="sms-preview">
-          <p className="mb-2 font-medium">{prev.recipients.toLocaleString("fa-IR")} گیرنده · هر پیامک {prev.parts_each.toLocaleString("fa-IR")} بخش · جمع {prev.total_parts.toLocaleString("fa-IR")} بخش</p>
+          <p className="mb-2 font-medium"><Num>{prev.recipients}</Num> گیرنده<span className="mx-1 text-hint">|</span>هر پیامک <Num>{prev.parts_each}</Num> بخش<span className="mx-1 text-hint">|</span>جمع <Num>{prev.total_parts}</Num> بخش</p>
           {prev.samples.map((s: any, i: number) => <p key={i} className="mb-1 rounded bg-card p-2 ">{s.text} {s.missing.length > 0 && <span className="text-xs text-warning">(مقدار خالی: {s.missing.join("، ")})</span>}</p>)}
           {prev.needs_approval && <p className="mt-2 text-warning">تعداد از سقف {prev.threshold.toLocaleString("fa-IR")} بیشتر است؛ ابتدا دسته ساخته می‌شود و نیاز به تأیید دارد.</p>}
         </div>}

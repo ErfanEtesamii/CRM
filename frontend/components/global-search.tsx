@@ -1,8 +1,8 @@
 "use client";
 // Global search («دیداریاب»): debounce 200 ms, shortcut "/". Providers are added by later modules.
 import { useEffect, useRef, useState } from "react";
-import { Search } from "lucide-react";
 import { api } from "@/lib/api";
+import { SearchInput } from "@/components/ui";
 
 export default function GlobalSearch() {
   const [q, setQ] = useState("");
@@ -31,10 +31,8 @@ export default function GlobalSearch() {
   const groups = Object.entries(res);
   return (
     <div className="relative w-full max-w-md">
-      <Search size={16} className="absolute right-3 top-2.5 text-hint" aria-hidden />
-      <input ref={ref} value={q} onChange={(e) => setQ(e.target.value)} aria-label="جستجو"
-        placeholder="جستجو در همه‌جا (کلید /)"
-        className="w-full rounded-lg border border-line bg-card py-2 pr-9 pl-3 text-sm " />
+      <SearchInput ref={ref} value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ("")} aria-label="جستجو"
+        placeholder="جستجو در همه‌جا (کلید /)" />
       {q.trim().length >= 2 && (
         <div className="absolute top-11 z-40 w-full rounded-xl border bg-card p-2 shadow-xl ">
           {groups.length === 0 ? (

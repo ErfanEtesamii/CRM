@@ -8,7 +8,7 @@ import { api, ApiError } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
 import { jalaliToIso } from "@/lib/jalali";
 import { toAsciiDigits } from "@/lib/fa";
-import { Button, Input, Modal, ListSkeleton } from "@/components/ui";
+import { Button, Input, Modal, Num, ListSkeleton } from "@/components/ui";
 import ItemCard from "@/components/pipelines/item-card";
 import { cleanQuick, type Card, type Quick } from "@/lib/pipelines";
 
@@ -66,7 +66,7 @@ export default function ForecastView({ pipelineId, quick, filter, refreshKey, on
               onDragOver={(e) => e.preventDefault()} onDrop={(e) => dropOn(m, e)}>
               <header className="rounded-t-xl bg-card p-2 text-sm ">
                 <p className="font-medium">{m.label}</p>
-                <p className="text-xs text-hint">{faDigits(m.count)} معامله · {money(m.raw)}</p>
+                <p className="text-xs text-hint"><Num>{faDigits(m.count)}</Num> معامله · <Num>{money(m.raw)}</Num></p>
                 {f.data.use_probability && <p className="flex items-center gap-1 text-xs text-brand" title="جمع وزنی: مبلغ × احتمال موفقیت"><Scale size={12} aria-hidden /> {money(m.weighted)}</p>}
               </header>
               <div className="flex flex-col gap-2 p-2">
@@ -78,7 +78,7 @@ export default function ForecastView({ pipelineId, quick, filter, refreshKey, on
       </div>
       <aside className="w-64 shrink-0 space-y-2 rounded-xl border bg-card p-2 " aria-label="بدون تاریخ احتمالی بستن">
         <p className="text-sm font-medium">معاملات باز بدون تاریخ احتمالی بستن</p>
-        <p className="text-xs text-hint">{faDigits(f.data.no_date.count)} معامله · {money(f.data.no_date.raw)}</p>
+        <p className="text-xs text-hint"><Num>{faDigits(f.data.no_date.count)}</Num> معامله · <Num>{money(f.data.no_date.raw)}</Num></p>
         {f.data.no_date.count > 0 && <Button variant="outline" className="w-full" onClick={() => setBulkOpen(true)}>تعیین تاریخ برای تمام معاملات باز</Button>}
         <div className="flex max-h-[60vh] flex-col gap-2 overflow-y-auto">
           {f.data.no_date.items.map((c: Card) => <ItemCard key={c.id} c={c} draggable onDragStart={drag(c)} progress />)}

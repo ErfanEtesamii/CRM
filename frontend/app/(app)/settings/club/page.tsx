@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
-import { Badge, Button, Input, Label } from "@/components/ui";
+import { Badge, Button, Input, Label, Num } from "@/components/ui";
 
 const TABS = [["program", "برنامه"], ["tiers", "سطح‌ها"], ["rules", "قوانین امتیاز"], ["campaigns", "کمپین‌ها"], ["terms", "قوانین باشگاه"]] as const;
 const TRIGGERS: Record<string, string> = { purchase: "خرید", join: "عضویت", profile_complete: "تکمیل پروفایل", birthday: "تولد", first_purchase: "اولین خرید", review: "ثبت نظر", referral: "معرفی دوست" };
@@ -54,7 +54,7 @@ function Tiers({ p, ok, bad }: P & { p: any }) {
   const [n, setN] = useState({ name: "", min_spend_rials: "", multiplier: "1.25" });
   async function add() { try { await api("/club/tiers", { method: "POST", json: { name: n.name, min_spend_rials: Number(n.min_spend_rials), multiplier: Number(n.multiplier) } }); setN({ name: "", min_spend_rials: "", multiplier: "1.25" }); ok("سطح افزوده شد"); } catch (e) { bad(e); } }
   return (<div className="space-y-3"><table className="w-full text-sm"><thead className="text-right text-xs text-hint"><tr><th>سطح</th><th>حداقل خرید ۱۲ ماه</th><th>ضریب امتیاز</th></tr></thead>
-    <tbody>{p.tiers.map((t: any) => <tr key={t.id} className="border-t"><td className="py-1"><Badge tone="brand">{t.name}</Badge></td><td>{money(t.min_spend_rials, true)}</td><td>×{faDigits(t.multiplier)}</td></tr>)}</tbody></table>
+    <tbody>{p.tiers.map((t: any) => <tr key={t.id} className="border-t"><td className="py-1"><Badge tone="brand">{t.name}</Badge></td><td>{money(t.min_spend_rials)}</td><td>×{faDigits(t.multiplier)}</td></tr>)}</tbody></table>
     <div className="flex gap-2"><Input placeholder="نام سطح" value={n.name} onChange={(e) => setN({ ...n, name: e.target.value })} /><Input placeholder="حداقل خرید (ریال)" value={n.min_spend_rials} onChange={(e) => setN({ ...n, min_spend_rials: e.target.value })} />
       <Input placeholder="ضریب" className="w-20" value={n.multiplier} onChange={(e) => setN({ ...n, multiplier: e.target.value })} /><Button disabled={!n.name} onClick={add}>افزودن</Button></div>
     <p className="text-xs text-hint">ارتقا فوری است؛ کاهش سطح فقط پس از پایان قفل ۱۲ ماهه و هر بار یک پله.</p></div>);
@@ -82,7 +82,7 @@ function Campaigns({ ok, bad }: P) {
   async function setStatus(c: any, status: string) { try { await api(`/club/campaigns/${c.id}`, { method: "PUT", json: { name: c.name, audience: c.audience, reward: c.reward, message: c.message, schedule: c.schedule, status } }); re(); } catch (e) { bad(e); } }
   return (<div className="space-y-2">{(q.data ?? []).map((c) => <div key={c.id} className="space-y-1 rounded-xl border p-3 text-sm">
     <div className="flex items-center gap-2"><b>{c.name}</b><Badge tone={c.status === "active" ? "green" : "stone"}>{c.status === "draft" ? "پیش‌نویس" : c.status === "active" ? "فعال" : c.status === "paused" ? "متوقف" : "انجام‌شده"}</Badge></div>
-    <p className="text-xs text-hint">{c.message}</p><p className="text-xs text-hint">استفاده: {faDigits(c.stats?.redeemed ?? 0)} · درآمد: {money(c.stats?.revenue ?? 0, true)}</p>
+    <p className="text-xs text-hint">{c.message}</p><p className="text-xs text-hint">استفاده: <Num>{c.stats?.redeemed ?? 0}</Num><span className="mx-1">|</span>درآمد: <Num>{money(c.stats?.revenue ?? 0)}</Num></p>
     <div className="flex gap-2"><Button variant="ghost" onClick={() => run(c.id)}>اجرا همین حالا</Button>
       <Button variant="ghost" onClick={() => setStatus(c, c.status === "active" ? "paused" : "active")}>{c.status === "active" ? "توقف" : "فعال‌سازی"}</Button></div></div>)}</div>);
 }

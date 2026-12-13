@@ -34,10 +34,10 @@ export default function MemberCard({ personId }: { personId: string }) {
         <dt className="text-hint">امتیاز قابل استفاده</dt><dd className="font-bold">{faDigits(m.points_available)}</dd>
         <dt className="text-hint">در انتظار</dt><dd>{faDigits(m.points_pending)}</dd>
         <dt className="text-hint">انقضا تا ۳۰ روز</dt><dd>{faDigits(m.points_expiring_30d)}</dd>
-        <dt className="text-hint">کیف پول</dt><dd>{money(m.wallet_balance, true)}</dd>
-        <dt className="text-hint">خرید ۱۲ ماه</dt><dd>{money(m.spend_12m, true)}</dd>
+        <dt className="text-hint">کیف پول</dt><dd>{money(m.wallet_balance)}</dd>
+        <dt className="text-hint">خرید ۱۲ ماه</dt><dd>{money(m.spend_12m)}</dd>
       </dl>
-      {m.next_tier && <p className="text-xs text-hint">تا سطح «{m.next_tier.name}»: {money(m.next_tier.remaining_rials, true)}</p>}
+      {m.next_tier && <p className="text-xs text-hint">تا سطح «{m.next_tier.name}»: {money(m.next_tier.remaining_rials)}</p>}
       {m.coupons.length > 0 && <p className="text-xs">کدهای فعال: {m.coupons.map((c: any) => c.code).join("، ")}</p>}
       <div className="flex gap-2"><Button variant="ghost" onClick={() => setOpen(!open)}>{open ? "بستن ریز امتیازها" : "ریز امتیازها"}</Button><Link className="self-center text-xs text-brand" href={`/club-admin/members/${m.id}`}>صفحه عضو</Link></div>
       {open && <ul className="max-h-48 divide-y overflow-auto text-xs">{m.ledger.map((r: any, i: number) => <li key={i} className="flex justify-between py-1"><span>{r.label}{r.note ? ` — ${r.note}` : ""}</span><span dir="ltr">{r.points > 0 ? "+" : ""}{r.points}</span></li>)}</ul>}

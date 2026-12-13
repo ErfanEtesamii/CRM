@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
-import { Badge, Button, Input, Label, Select } from "@/components/ui";
+import { Badge, Button, Input, Label, Num, Select } from "@/components/ui";
 
 const TABS = [["dash", "منابع"], ["failed", "سفارش‌های ناموفق"], ["map", "نگاشت محصول"], ["settings", "تنظیم منابع"], ["compat", "سازگاری با دیدار"]] as const;
 const LIGHT: Record<string, "green" | "red" | "stone"> = { green: "green", red: "red", gray: "stone" };
@@ -42,7 +42,7 @@ function Dash({ ok, bad }: P) {
       {(q.data ?? []).map((s) => (
         <div key={s.id} className="space-y-2 rounded-xl border p-3">
           <div className="flex items-center gap-2"><span className="font-bold">{s.name}</span><Badge tone={LIGHT[s.light]}>{s.light === "green" ? "فعال" : s.light === "red" ? "دچار خطا" : "غیرفعال"}</Badge></div>
-          <div className="text-xs text-hint">آخرین موفقیت: {fmt(s.last_success_at)} · امروز: {s.orders_today} · ناموفق: {s.failed}</div>
+          <div className="text-xs text-hint">آخرین موفقیت: {fmt(s.last_success_at)}<span className="mx-1">|</span>امروز: <Num>{s.orders_today}</Num><span className="mx-1">|</span>ناموفق: <Num>{s.failed}</Num></div>
           {s.last_error && <p className="text-xs text-danger">{s.last_error} ({s.consecutive_failures} بار پیاپی)</p>}
           <div className="flex gap-2"><Button variant="ghost" onClick={() => run(s.id)}>اجرای همین حالا</Button><Button variant="ghost" onClick={() => toggle(s.id)}>{s.active ? "توقف" : "فعال‌سازی"}</Button></div>
         </div>))}
@@ -85,7 +85,7 @@ function MapQueue({ ok, bad }: P) {
     <div className="space-y-3">
       {(q.data ?? []).map((m) => (
         <div key={k(m)} className="space-y-2 rounded-xl border p-3">
-          <div><b>{m.title}</b> <span className="text-xs text-hint">({m.source} · <span dir="ltr">{m.external_key}</span> · {m.orders} سفارش)</span></div>
+          <div><b>{m.title}</b> <span className="text-xs text-hint">({m.source}<span className="mx-1">|</span><span dir="ltr">{m.external_key}</span><span className="mx-1">|</span><Num>{m.orders}</Num> سفارش)</span></div>
           <div className="flex gap-2"><Input aria-label="جستجوی محصول" placeholder="جستجوی محصول CRM" value={term[k(m)] ?? ""} onChange={(e) => setTerm({ ...term, [k(m)]: e.target.value })} /><Button onClick={() => search(m)}>جستجو</Button></div>
           <div className="flex flex-wrap gap-2">{(found[k(m)] ?? []).slice(0, 8).map((p: any) => <Button key={p.id} variant="ghost" onClick={() => map(m, p.id)}>{p.title}</Button>)}</div>
         </div>))}

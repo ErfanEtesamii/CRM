@@ -8,7 +8,7 @@ import { AtSign, CalendarPlus, Gift, Plus, Target } from "lucide-react";
 import { api } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { ago } from "@/lib/jalali";
-import { Button, Card, CardSkeleton, Empty, ListSkeleton } from "@/components/ui";
+import { Button, Card, CardSkeleton, cn, Empty, ListSkeleton } from "@/components/ui";
 import { PageHeader } from "@/components/ui/page-header";
 import { HealthIcons } from "@/components/pipelines/item-card";
 import { ActivityLine, useActivityUI } from "@/components/activities/activity-ui";
@@ -26,8 +26,10 @@ function Kpi({ href, label, value, tone }: { href: string; label: string; value:
 export default function MyDay() {
   const me = useQuery<any>({ queryKey: ["me"], queryFn: () => api("/auth/me") });
   const d = useQuery<any>({ queryKey: ["my-day"], queryFn: () => api("/my-day"), refetchInterval: 60_000 });
+  const goals = useQuery<any[]>({ queryKey: ["goals", "mine"], queryFn: () => api("/analytics/goals?active=true&mine=true") });
   const ui = useActivityUI();
   const day = d.data;
+  const myGoals = goals.data ?? [];
   return (
     <div className="space-y-4">
       {ui.modals}
@@ -108,8 +110,29 @@ export default function MyDay() {
               )}
             </Card>
             <Card>
-              <h2 className="mb-1 flex items-center gap-1 font-bold"><Target size={16} /> پیشرفت اهداف</h2>
-              <p className="text-sm text-hint">اهداف فروش با بخش گزارش‌ها و اهداف (بخش ۱۱) اینجا نمایش داده می‌شوند.</p>
+              <h2 className="mb-2 flex items-center gap-1 font-bold"><Target size={16} /> پیشرفت اهداف</h2>
+              {myGoals.length === 0 ? (
+                <Empty title="هدفی برای شما تعریف نشده" action={<Link href="/analytics/goals" className="text-sm text-brand">تعریف هدف</Link>} />
+              ) : (
+                <ul className="space-y-3">
+                  {myGoals.map((g: any) => (
+                    <li key={g.id} className="text-sm">
+                      <div className="mb-1 flex items-center justify-between">
+                        <span className="font-medium">{g.name}</span>
+                        <span className={cn("text-xs", g.behind ? "text-danger" : "text-success")}>{g.behind ? "عقب از برنامه" : "طبق برنامه یا جلوتر"}</span>
+                      </div>
+                      <div className="relative h-2 rounded-full bg-ov">
+                        <div className="absolute inset-y-0 right-0 rounded-full bg-brand" style={{ width: `${Math.min((g.ratio ?? 0) * 100, 100)}%` }} />
+                        <div className="absolute inset-y-0 w-px bg-hint" style={{ right: `${Math.min(g.elapsed_share * 100, 100)}%` }} title="نقطه پیش‌بینی‌شده" />
+                      </div>
+                      <div className="mt-1 flex justify-between text-xs text-hint">
+                        <span>{faDigits(g.achieved)} از {faDigits(g.target)}</span>
+                        <span>انتظار: {faDigits(Math.round(g.expected))}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </Card>
           </div>
         </div>

@@ -218,6 +218,7 @@ class BillingSettings(IdMixin, TenantMixin, TimestampMixin, Base):
     template_html: Mapped[str | None] = mapped_column(Text)
     paper: Mapped[str] = mapped_column(String(4), default="A4")
     multi_currency: Mapped[bool] = mapped_column(Boolean, default=False, info={"label": "چند ارزی"})
+    display_currency: Mapped[str] = mapped_column(String(6), default="toman", info={"label": "واحد نمایش روی صفحه"})   # toman | rial — printed invoices keep their own currency/rates above
     rates: Mapped[dict] = mapped_column(JSONB, default=dict)                      # {"USD": 1000000, ...} Rial per unit
     discount_threshold: Mapped[float] = mapped_column(Numeric(5, 2), default=10,
                                                       info={"label": "حد تخفیف نیازمند تأیید (درصد)"})

@@ -24,6 +24,19 @@ def normalize_fa(text: str | None) -> str:
     return _SPACES.sub(" ", t).strip().lower()
 
 
+_DISPLAY_CHAR_MAP = str.maketrans({"ي": "ی", "ى": "ی", "ك": "ک", "ة": "ه", "ۀ": "ه",
+                                   "ـ": None, "‌": None, "‍": None, "‎": None, "‏": None})
+
+
+def normalize_fa_display(text: str | None) -> str:
+    """Unify Arabic/Persian look-alike letters and strip ZWNJ/tatweel for stored names and titles —
+    case and digits are left as typed (unlike normalize_fa, which is for search text only)."""
+    if not text:
+        return ""
+    t = unicodedata.normalize("NFC", str(text)).translate(_DISPLAY_CHAR_MAP)
+    return _SPACES.sub(" ", t).strip()
+
+
 def normalize_phone(text: str | None) -> str:
     """'+98 912 345 6789' / '۰۹۱۲۳۴۵۶۷۸۹' / '00989123456789' -> '09123456789'."""
     digits = re.sub(r"\D", "", normalize_fa(text))

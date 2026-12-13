@@ -259,11 +259,14 @@ def _settings_out(s) -> dict:
             "address": s.address, "phone": s.phone, "fax": s.fax, "has_logo": bool(s.logo_key),
             "has_stamp": bool(s.stamp_key), "default_tax_percent": float(s.default_tax_percent),
             "template_html": s.template_html, "paper": s.paper, "multi_currency": s.multi_currency, "rates": s.rates,
+            "display_currency": s.display_currency,
             "discount_threshold": float(s.discount_threshold), "accept_is_won": s.accept_is_won,
             "quote_valid_days": s.quote_valid_days, "default_terms": s.default_terms,
             "reminder_before": s.reminder_before, "reminder_unit": s.reminder_unit,
             "reminder_user_id": str(s.reminder_user_id) if s.reminder_user_id else None,
-            "reminder_sms_enabled": s.reminder_sms_enabled, "gateway_driver": s.gateway_driver,
+            "reminder_sms_enabled": s.reminder_sms_enabled,
+            "reminder_sms_template_id": str(s.reminder_sms_template_id) if s.reminder_sms_template_id else None,
+            "gateway_driver": s.gateway_driver,
             "gateway_config": cfg, "placeholders": pdf.PLACEHOLDERS, "default_template": pdf.DEFAULT_TEMPLATE}
 
 
@@ -295,6 +298,7 @@ class BillingIn(BaseModel):
     paper: str | None = None
     multi_currency: bool | None = None
     rates: dict | None = None
+    display_currency: str | None = Field(default=None, pattern="^(toman|rial)$")
     discount_threshold: float | None = None
     accept_is_won: bool | None = None
     quote_valid_days: int | None = None
@@ -303,6 +307,7 @@ class BillingIn(BaseModel):
     reminder_unit: str | None = None
     reminder_user_id: uuid.UUID | None = None
     reminder_sms_enabled: bool | None = None
+    reminder_sms_template_id: uuid.UUID | None = None
     gateway_driver: str | None = None
     gateway_config: dict | None = None
 

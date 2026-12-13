@@ -22,7 +22,7 @@ export default function MemberPage({ params }: { params: Promise<{ id: string }>
         <Link className="text-sm text-brand" href={`/people/${m.person_id}`}>پروفایل شخص</Link></div>
       <Card className="grid grid-cols-2 gap-2 text-sm md:grid-cols-4">
         <div>قابل استفاده<br /><b>{faDigits(m.points_available)}</b></div><div>در انتظار<br /><b>{faDigits(m.points_pending)}</b></div>
-        <div>کیف پول<br /><b>{money(m.wallet_balance, true)}</b></div><div>کد معرفی<br /><b dir="ltr">{m.referral_code}</b></div></Card>
+        <div>کیف پول<br /><b>{money(m.wallet_balance)}</b></div><div>کد معرفی<br /><b dir="ltr">{m.referral_code}</b></div></Card>
       <Card className="space-y-2 text-sm"><h2 className="font-medium">تعدیل دستی امتیاز</h2>
         <div className="flex gap-2"><Input placeholder="±امتیاز" className="w-24" value={f.points} onChange={(e) => setF({ ...f, points: e.target.value })} />
           <Input placeholder="دلیل (الزامی)" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /><Button disabled={!f.points || !f.reason} onClick={adjust}>ثبت</Button></div>

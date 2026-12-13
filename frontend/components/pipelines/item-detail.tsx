@@ -10,7 +10,7 @@ import { api, ApiError } from "@/lib/api";
 import { faDigits, money, toAsciiDigits } from "@/lib/fa";
 import { jDate, jDateTime, jalaliToIso } from "@/lib/jalali";
 import { AiPanel } from "@/components/ai/ai-panel";
-import { Badge, Button, Card as Box, cn, Empty, Input, Modal, Select, ListSkeleton, useFlash, useToast } from "@/components/ui";
+import { Badge, Button, Card as Box, cn, Empty, Input, Modal, Num, Select, ListSkeleton, useFlash, useToast } from "@/components/ui";
 import { HealthIcons } from "@/components/pipelines/item-card";
 import PaymentsPanel from "@/components/billing/payments-panel";
 import DealDocuments from "@/components/billing/deal-documents";
@@ -241,9 +241,7 @@ export default function ItemDetail({ id }: { id: string }) {
             ))}
             <LinkAdd onAdd={(oid) => call("/links", { linked_item_id: oid })} />
           </Box>
-          {kind === "deal" && it.person && (
-            <Box className="text-sm"><p className="font-medium">باشگاه مشتریان</p><p className="text-xs text-hint">سطح و امتیاز این معامله پس از راه‌اندازی باشگاه (بخش ۹) نمایش داده می‌شود.</p></Box>
-          )}
+          {kind === "deal" && it.person && <ClubBox itemId={id} personId={it.person.id} />}
           <Box className="space-y-1 text-sm">
             <p className="font-medium">نمایه فرصت</p>
             <p>تاریخ ایجاد: {jDate(it.profile.created_at)}</p>
@@ -620,5 +618,56 @@ function MovePipeline({ kind, convert, current, onClose, onPick }: { kind: Kind;
         <div className="flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>انصراف</Button><Button disabled={!pid} onClick={() => onPick(pid, sid || undefined)}>{convert ? "تبدیل" : "انتقال"}</Button></div>
       </div>
     </Modal>
+  );
+}
+
+function ClubBox({ itemId, personId }: { itemId: string; personId: string }) {
+  const card = useQuery<any>({ queryKey: ["club", "person", personId], queryFn: () => api(`/club/person/${personId}`) });
+  const preview = useQuery<any>({ queryKey: ["club", "preview-earn", itemId], queryFn: () => api(`/club/preview-earn?item_id=${itemId}`) });
+  const [enrolling, setEnrolling] = useState(false);
+  const qc = useQueryClient();
+  const toast = useToast();
+  if (card.isLoading || preview.isLoading) return null;
+  const member = card.data;
+  const pv = preview.data;
+  if (!pv?.channel_eligible) return null;
+  return (
+    <Box className="space-y-2 text-sm">
+      <p className="font-medium">باشگاه مشتریان</p>
+      {member ? (
+        <div className="flex items-center justify-between">
+          <Badge tone="brand">{member.tier.name}</Badge>
+          <span className="text-xs text-hint">امتیاز موجود: <Num>{member.points_available}</Num></span>
+        </div>
+      ) : (
+        <p className="text-xs text-hint">این شخص هنوز عضو باشگاه نیست.</p>
+      )}
+      {pv.points > 0 && (
+        <p className="text-xs text-hint">
+          این معامله <Num>{pv.points}</Num> امتیاز به {pv.tier_name} اضافه می‌کند{pv.first_purchase_bonus ? " (شامل جایزه اولین خرید)" : ""}.
+        </p>
+      )}
+      {!member && (
+        <Button
+          variant="outline"
+          disabled={enrolling}
+          onClick={async () => {
+            setEnrolling(true);
+            try {
+              await api(`/club/person/${personId}/enroll`, { method: "POST" });
+              qc.invalidateQueries({ queryKey: ["club", "person", personId] });
+              toast.success("به باشگاه مشتریان اضافه شد");
+            } catch (e) {
+              toast.error(e instanceof ApiError ? e.message : "خطا در عضویت");
+            } finally {
+              setEnrolling(false);
+            }
+          }}
+        >
+          عضویت در باشگاه
+        </Button>
+      )}
+      {member && <Link href={`/club-admin/members/${member.id}`} className="text-xs text-brand">مشاهده در باشگاه</Link>}
+    </Box>
   );
 }

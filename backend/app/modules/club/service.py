@@ -332,6 +332,52 @@ async def on_deal_won(session, item) -> PointsLedger | None:
     return row
 
 
+async def preview_earn(session, item) -> dict | None:
+    """Read-only estimate of the club points an open or won deal will earn, for the deal detail page."""
+    from app.modules.pipelines.models import Pipeline
+    if item.kind != "deal" or not item.person_id:
+        return None
+    from app.modules.people.models import Person
+    person = await session.get(Person, item.person_id)
+    if person is None or getattr(person, "system_key", None):
+        return None
+    program = await get_program(session)
+    if not program.active:
+        return None
+    pl = await session.get(Pipeline, item.pipeline_id)
+    channel = channel_of(item, pl.name if pl else None)
+    if channel not in (program.channels_enabled or []):
+        return None
+    net, groups = await net_amount(session, item)
+    if net <= 0:
+        return None
+    m = (await session.execute(select(ClubMember).where(ClubMember.person_id == person.id))).scalar_one_or_none()
+    tier = await session.get(ClubTier, m.tier_id) if m else next((t for t in await tiers(session, program) if t.order == 0), None)
+    if tier is None:
+        return None
+    cap = (program.settings or {}).get("b2b_cap_rials") if channel == "b2b" else None
+    base = min(net, cap) if cap else net
+    mult = float(tier.multiplier)
+    ctx = {"channel": channel, "amount": base, "tier": str(tier.id), "groups": groups, "now": utcnow()}
+    extra = 0
+    for r in await rules_for(session, "purchase"):
+        if _rule_ok(r, ctx):
+            if r.multiplier:
+                mult = max(mult, float(r.multiplier))
+            if r.points_fixed:
+                extra += r.points_fixed
+    prior = (await session.execute(select(func.count()).select_from(PointsLedger).where(
+        PointsLedger.member_id == m.id, PointsLedger.type == "earn", PointsLedger.status != "cancelled"))).scalar_one() if m else 0
+    first_purchase = prior == 0
+    if first_purchase:
+        fp = next(iter(await rules_for(session, "first_purchase")), None)
+        mult *= float(fp.multiplier) if fp and fp.multiplier else 2
+    pts = base // program.earn_rate
+    total = int(pts * mult) + extra
+    return {"is_member": m is not None, "tier_name": tier.name, "tier_color": tier.color, "points": max(total, 0),
+            "first_purchase_bonus": first_purchase, "channel_eligible": True}
+
+
 async def on_deal_reversed(session, item):
     """Won deal reopened (or returned): pending points are cancelled; available ones are deducted FIFO-style, any part
     already spent becomes a debt repaid by future earnings."""

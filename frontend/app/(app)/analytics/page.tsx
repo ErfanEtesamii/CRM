@@ -5,13 +5,13 @@ import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
-import { Button, Card, CardSkeleton, Tabs } from "@/components/ui";
+import { Button, Card, CardSkeleton, Num, Tabs } from "@/components/ui";
 import { PageHeader } from "@/components/ui/page-header";
 import Filters, { qs, type Params } from "@/components/analytics/filters";
 
 const pct = (v?: number | null) => (v == null ? "—" : `${faDigits(Math.round(v * 100))}٪`);
 const days = (v?: number | null) => (v == null ? "—" : `${faDigits(Math.round(v * 10) / 10)} روز`);
-const Rows = ({ rows }: { rows: [string, string][] }) => <ul className="divide-y divide-line text-sm">{rows.length ? rows.map(([a, b], i) => <li key={i} className="flex items-center justify-between gap-3 py-2"><span className="text-hint">{a}</span><b className="num">{b}</b></li>) : <li className="py-2 text-hint">در این بازه موردی ثبت نشده.</li>}</ul>
+const Rows = ({ rows }: { rows: [string, string][] }) => <ul className="divide-y divide-line text-sm">{rows.length ? rows.map(([a, b], i) => <li key={i} className="flex items-center justify-between gap-3 py-2"><span className="text-hint">{a}</span><b><Num>{b}</Num></b></li>) : <li className="py-2 text-hint">در این بازه موردی ثبت نشده.</li>}</ul>
 // ranked list with a proportional bar (amber), top 8
 const Bars = ({ rows }: { rows: [string, number][] }) => {
   const top = rows.slice(0, 8), max = Math.max(1, ...top.map((r) => r[1]));
@@ -49,22 +49,22 @@ export default function Dashboard() {
   function body(k: string) {
     if (!d) return null;
     switch (k) {
-      case "incoming": return <Rows rows={[["تعداد", faDigits(d.incoming.count)], ["مبلغ", money(d.incoming.amount, true)], ["موفق‌شده تا امروز", faDigits(d.incoming.won)]]} />;
+      case "incoming": return <Rows rows={[["تعداد", faDigits(d.incoming.count)], ["مبلغ", money(d.incoming.amount)], ["موفق‌شده تا امروز", faDigits(d.incoming.won)]]} />;
       case "incoming_by_owner": return <Bars rows={d.incoming_by_owner.map((x: any) => [x.user, x.count])} />;
       case "incoming_by_stage": return <Bars rows={d.incoming_by_stage.map((x: any) => [x.stage, x.count])} />;
       case "activities_by_type": return <Bars rows={d.activities_by_type.map((x: any) => [x.type, x.done])} />;
       case "active_users": return <Bars rows={d.active_users.map((x: any) => [x.user, x.done])} />;
-      case "won": return <Rows rows={[["تعداد", faDigits(d.won.count)], ["مبلغ", money(d.won.amount, true)]]} />;
-      case "best_sellers": return <Rows rows={d.best_sellers.map((x: any) => [x.user, `${faDigits(x.count)} · ${money(x.amount, true)}`])} />;
+      case "won": return <Rows rows={[["تعداد", faDigits(d.won.count)], ["مبلغ", money(d.won.amount)]]} />;
+      case "best_sellers": return <Rows rows={d.best_sellers.map((x: any) => [x.user, `${faDigits(x.count)} | ${money(x.amount)}`])} />;
       case "conversion": return <Rows rows={[["نرخ تبدیل", pct(d.conversion.rate)], ["میانه‌ی سرعت", days(d.conversion.speed_median)], ["میانگین سرعت", days(d.conversion.speed_mean)]]} />;
-      case "best_sources": return <Rows rows={d.best_sources.map((x: any) => [x.source, `${pct(x.share)} · تبدیل ${pct(x.conversion)}`])} />;
-      case "lost": return <Rows rows={[["تعداد", faDigits(d.lost.count)], ["مبلغ", money(d.lost.amount, true)]]} />;
+      case "best_sources": return <Rows rows={d.best_sources.map((x: any) => [x.source, `${pct(x.share)} | تبدیل ${pct(x.conversion)}`])} />;
+      case "lost": return <Rows rows={[["تعداد", faDigits(d.lost.count)], ["مبلغ", money(d.lost.amount)]]} />;
       case "loss_reasons": return <Bars rows={d.loss_reasons.map((x: any) => [x.reason, x.count])} />;
       case "unhappy": return <p className="text-sm text-hint">{d.unhappy.available ? "" : "با فعال‌شدن نظرسنجی‌ها (ماژول ۱۲) نمایش داده می‌شود."}</p>;
       case "health": return <Rows rows={[["سالم", faDigits(d.health.green ?? 0)], ["نیازمند توجه", faDigits(d.health.amber ?? 0)], ["در خطر", faDigits(d.health.red ?? 0)]]} />;
       case "overdue": return <Bars rows={d.overdue.map((x: any) => [x.user, x.count])} />;
       case "club": return <Rows rows={[["امتیاز صادرشده", faDigits(d.club.issued)], ["مصرف‌شده", faDigits(d.club.redeemed)], ["منقضی", faDigits(d.club.expired)], ["اعضای جدید", faDigits(d.club.new_members)]]} />;
-      case "channels": return <Rows rows={d.channels.map((x: any) => [x.channel, money(x.net, true)])} />;
+      case "channels": return <Rows rows={d.channels.map((x: any) => [x.channel, money(x.net)])} />;
       case "goals": return <ul className="space-y-2 text-sm">{d.goals.length ? d.goals.map((g: any) => <li key={g.id}><div className="flex justify-between"><span>{g.name}</span><b>{pct(g.ratio)}</b></div><div className="relative h-2 rounded bg-card2"><div className={`h-2 rounded ${g.behind ? "bg-warning" : "bg-success-solid"}`} style={{ width: `${Math.min(100, (g.ratio ?? 0) * 100)}%` }} /><i className="absolute top-[-2px] h-3 w-0.5 bg-card2" style={{ insetInlineStart: `${Math.min(100, g.elapsed_share * 100)}%` }} /></div></li>) : <li className="text-hint">هدفی تعریف نشده.</li>}</ul>;
     }
   }
@@ -79,7 +79,7 @@ export default function Dashboard() {
       {d?.amount_hidden && <p className="text-xs text-warning">مبلغ معاملات سایر همکاران برای شما نمایش داده نمی‌شود.</p>}
       {d ? (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {([["معاملات ورودی", faDigits(d.incoming.count), `مبلغ ${money(d.incoming.amount, true)}`, "brand"], ["فروش موفق", faDigits(d.won.count), money(d.won.amount, true), "success"], ["نرخ تبدیل", pct(d.conversion.rate), `میانه‌ی سرعت ${days(d.conversion.speed_median)}`, "info"], ["فعالیت‌های عقب‌افتاده", faDigits((d.overdue ?? []).reduce((a: number, x: any) => a + x.count, 0)), "نیازمند پیگیری", "danger"]] as const).map(([l, v, sub, tone]) => (
+          {([["معاملات ورودی", faDigits(d.incoming.count), `مبلغ ${money(d.incoming.amount)}`, "brand"], ["فروش موفق", faDigits(d.won.count), money(d.won.amount), "success"], ["نرخ تبدیل", pct(d.conversion.rate), `میانه‌ی سرعت ${days(d.conversion.speed_median)}`, "info"], ["فعالیت‌های عقب‌افتاده", faDigits((d.overdue ?? []).reduce((a: number, x: any) => a + x.count, 0)), "نیازمند پیگیری", "danger"]] as const).map(([l, v, sub, tone]) => (
             <div key={l} className="rounded-xl border border-line bg-card p-4 shadow-sm">
               <div className="text-sm text-hint">{l}</div>
               <div className={`mt-1 text-3xl font-extrabold num ${{ brand: "text-brand", success: "text-success", info: "text-info", danger: "text-danger" }[tone]}`}>{v}</div>
