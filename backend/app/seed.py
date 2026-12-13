@@ -124,6 +124,22 @@ async def seed_sync_sources(session):
             s.pipeline_id, s.stage_id = pipe.id, st.id
 
 
+async def seed_analytics(session):
+    """Part 10 (idempotent): demo goals, then a first fact build and RFM scoring so the dashboard is not empty."""
+    from datetime import date
+    from sqlalchemy import select as sel
+    from app.modules.analytics import facts, rfm
+    from app.modules.analytics.models import Goal
+    from app.shared import jalali
+    if (await session.execute(sel(Goal.id).limit(1))).first() is None:
+        start = jalali.month_bounds(jalali.tehran_today())[0]
+        session.add_all([Goal(name="فروش ماهانه (تعداد)", kind="deals_won", unit="count", start_date=start, target=30, period="monthly", recurring=True),
+                         Goal(name="معاملات جدید ماهانه", kind="deals_added", unit="count", start_date=start, target=60, period="monthly", recurring=True),
+                         Goal(name="فعالیت‌های انجام‌شده ماهانه", kind="activities_done", unit="count", start_date=start, target=200, period="monthly", recurring=True)])
+    await facts.rebuild_all(session)
+    await rfm.run(session)
+
+
 async def seed_club(session):
     """Part 9 (idempotent): demo program (default tiers/rules), draft campaign templates and a few demo members."""
     from datetime import timedelta
@@ -345,6 +361,7 @@ async def seed():
         await seed_cadences(session)
         await seed_sync_sources(session)
         await seed_club(session)
+        await seed_analytics(session)
 
         if not owner.settings.get("demo_seeded"):
             await notify(session, owner, "system", "به Faraz CRM خوش آمدید", "بخش ۱ (کاربران، دسترسی‌ها و موتورهای مشترک) آماده است.")

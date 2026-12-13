@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [0.10.0] — 2026-12-13 — Part 10: analytics, reports, goals, RFM
+
+### Added
+- **Facts (SPEC 11.1):** `fact_deals`, `fact_cases`, `fact_stage_moves`, `fact_activities`, `fact_club`; refreshed per record from outbox events and fully rebuilt nightly. Reports read only these tables.
+- **Metrics (11.2)** exactly as specified: incoming/won/lost, conversion rate and speed (median/mean), stage conversion and average days from stage history, loss reasons, source performance with prorated cost and ROI, channel net revenue after marketplace commission, activities done and on-time rate, case close speed.
+- **Dashboard «نشانگر»** with 17 widgets, per-user order/hide and a published default; **reports** with Jalali periods and buckets, axes (time / users / product group / product × time), drill-down that lists exactly the counted records, favourites, XLSX export and print; amounts follow `deals.see_others_amount` and rows follow visibility groups.
+- **Goals** (added / advanced / won deals, activities done; monthly, seasonal, yearly; recurring) with expected-pace line and the 50%-of-period alert; **RFM** nightly scoring, eight segments and a movement report.
+- Migration 0010, worker `analytics_nightly` (03:00 Tehran), seeded demo goals, +21 backend tests (285 total).
+
 ## [0.9.0] — 2026-12-13 — Part 9: customer club, member portal, Woo coupons
 
 ### Added

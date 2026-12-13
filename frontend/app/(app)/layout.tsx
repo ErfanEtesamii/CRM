@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Home, Settings, Users, Shield, Eye, UsersRound, History, LogOut, Contact, Copy, FileDown, FileUp, Tags, Handshake, KanbanSquare, ListChecks, CalendarCheck, Shapes, Receipt, Package, Landmark, MessageSquare, MessageSquareText } from "lucide-react";
+import { Home, Settings, Users, Shield, Eye, UsersRound, History, LogOut, Contact, Copy, FileDown, FileUp, Tags, Handshake, KanbanSquare, ListChecks, CalendarCheck, Shapes, Receipt, Package, Landmark, MessageSquare, MessageSquareText, BarChart3, Target } from "lucide-react";
 import { api, hasToken, logout } from "@/lib/api";
 import { cn } from "@/components/ui";
 import NotificationBell from "@/components/notification-bell";
@@ -16,6 +16,9 @@ const NAV = [
   { href: "/cases", label: "کارت‌ها", icon: KanbanSquare },
   { href: "/people", label: "اشخاص و شرکت‌ها", icon: Contact },
   { href: "/finance", label: "صورت‌های مالی", icon: Receipt },
+  { href: "/analytics", label: "نشانگر", icon: BarChart3 },
+  { href: "/analytics/reports/incoming", label: "گزارش‌ها", icon: BarChart3 },
+  { href: "/analytics/goals", label: "اهداف", icon: Target },
   { href: "/club-admin", label: "باشگاه مشتریان", icon: Contact },
   { href: "/club-admin/in-person", label: "فروش حضوری", icon: Handshake },
   { href: "/sms", label: "پیامک", icon: MessageSquare },

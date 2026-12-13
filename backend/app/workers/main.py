@@ -173,6 +173,17 @@ async def sync_tick(ctx):
     await _per_tenant(run)
 
 
+async def analytics_nightly(ctx):
+    """03:00 Tehran: full fact rebuild, RFM scoring, goal pace alerts."""
+    from app.modules.analytics import facts, goals, rfm
+
+    async def run(s):
+        await facts.rebuild_all(s)
+        await rfm.run(s)
+        await goals.alerts(s)
+    await _per_tenant(run)
+
+
 async def club_nightly(ctx):
     """02:00 Tehran: release pending points, expire, remind, tiers, birthdays, campaigns, Woo retries, balance verification."""
     from app.modules.club import service as club
@@ -229,6 +240,7 @@ class WorkerSettings:
         cron(automation_tick, second={10}),
         cron(sync_tick, second={40}),
         cron(club_nightly, hour={22}, minute={30}),              # 02:00 Tehran
+        cron(analytics_nightly, hour={23}, minute={30}),         # 03:00 Tehran
         cron(bot_morning_digest, hour={5}, minute={0}),          # 08:30 Tehran (UTC+3:30)
         cron(bot_manager_summary, hour={17}, minute={30}),       # 21:00 Tehran
         cron(sync_stock, minute={0, 15, 30, 45}, second={40}),

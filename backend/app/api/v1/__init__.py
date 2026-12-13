@@ -12,6 +12,7 @@ from app.modules.bots.router import public as bots_public_router, router as bots
 from app.modules.sync.router import router as sync_router
 from app.modules.didar_compat.router import router as didar_compat_router
 from app.modules.club.router import public as club_public_router, router as club_router
+from app.modules.analytics.router import router as analytics_router
 
 api_router = APIRouter()
 api_router.include_router(identity_router)
@@ -30,3 +31,4 @@ api_router.include_router(sync_router)
 api_router.include_router(didar_compat_router)
 api_router.include_router(club_router)
 api_router.include_router(club_public_router)
+api_router.include_router(analytics_router)

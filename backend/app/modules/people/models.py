@@ -45,6 +45,10 @@ class Person(IdMixin, TenantMixin, TimestampMixin, SoftDeleteMixin, Base):
     search_name: Mapped[str] = mapped_column(String(300), default="")
     club_member_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))     # Module 8
     rfm_segment: Mapped[str | None] = mapped_column(String(30))                      # Module 11
+    rfm_r: Mapped[int | None] = mapped_column(Integer)
+    rfm_f: Mapped[int | None] = mapped_column(Integer)
+    rfm_m: Mapped[int | None] = mapped_column(Integer)
+    rfm_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     system_key: Mapped[str | None] = mapped_column(String(50))     # placeholder people, e.g. digikala_fbd
     merged_into_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), info={"label": "ادغام‌شده در"})
     import_job_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
