@@ -2,7 +2,11 @@
 
 Persian (RTL) CRM for Farazhonar. The full specification is in `docs/SPEC.md`; progress in `docs/PROGRESS.md`; design choices in `DECISIONS.md`.
 
-## Start (one command)
+## Fast local start (recommended)
+
+Double-click `start.bat`. It starts the stack from `docker-compose.dev.yml`, waits for the site and opens http://localhost:3000. No image rebuild: your code folders are mounted, so edits show up by themselves. `stop.bat` stops it (data is kept), `logs.bat` shows logs. After changing `backend/requirements.txt` run `start.bat rebuild`.
+
+## Start (one command, full build)
 
 ```powershell
 copy .env.example .env

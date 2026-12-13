@@ -30,7 +30,7 @@ function NavList({ path, collapsed, onNavigate }: { path: string; collapsed?: bo
   useEffect(() => { try { setOpen(JSON.parse(localStorage.getItem("faraz-nav") ?? "{}")); } catch { /* ignore */ } }, []);
   const toggle = (k: string) => setOpen((o) => { const n = { ...o, [k]: !(o[k] ?? true) }; try { localStorage.setItem("faraz-nav", JSON.stringify(n)); } catch { /* ignore */ } return n; });
   return (
-    <nav className="flex-1 space-y-3 overflow-y-auto px-3 py-2" aria-label="منوی اصلی">
+    <nav className="rail-scroll flex-1 space-y-4 overflow-y-auto px-3 py-3" aria-label="منوی اصلی">
       {NAV_GROUPS.map((g) => {
         const hasActive = g.items.some((i) => isActive(path, i));
         const expanded = collapsed || hasActive || (open[g.key] ?? true);
@@ -38,21 +38,23 @@ function NavList({ path, collapsed, onNavigate }: { path: string; collapsed?: bo
         return (
           <div key={g.key}>
             {!collapsed && !single && (
-              <button onClick={() => toggle(g.key)} aria-expanded={expanded} className="mb-1 flex w-full items-center gap-1 px-2 text-xs font-bold text-rail-text/70 hover:text-rail-text">
-                <span className="flex-1 text-start">{g.label}</span><ChevronDown size={12} aria-hidden className={cn("transition", !expanded && "-rotate-90")} />
+              <button onClick={() => toggle(g.key)} aria-expanded={expanded} className="mb-1.5 flex w-full items-center gap-2 px-2 text-[11px] font-extrabold tracking-wide text-rail-text opacity-60 transition hover:text-rail-text">
+                <span>{g.label}</span><span className="h-px flex-1 bg-rail-on" aria-hidden /><ChevronDown size={12} aria-hidden className={cn("transition", !expanded && "-rotate-90")} />
               </button>
             )}
+            {collapsed && !single && <div className="mx-3 mb-2 h-px bg-rail-on" aria-hidden />}
             {expanded && (
-              <ul className="space-y-0.5">
+              <ul className="space-y-1">
                 {g.items.map((it) => {
                   const on = isActive(path, it);
                   return (
                     <li key={it.href}>
                       <Link href={it.href} onClick={onNavigate} aria-current={on ? "page" : undefined} title={collapsed ? it.label : undefined}
-                        className={cn("relative flex min-h-10 items-center gap-3 rounded-md px-3 text-sm transition", collapsed && "justify-center px-0",
-                          on ? "bg-rail-on font-bold text-rail-fg" : "text-rail-text hover:bg-rail-hover")}>
-                        {on && <span className="absolute inset-y-2 right-0 w-[3px] rounded-full bg-accent" aria-hidden />}
-                        <it.icon size={18} aria-hidden className={on ? "text-accent" : ""} />
+                        className={cn("group relative flex min-h-11 items-center gap-3 rounded-xl px-2 text-sm transition duration-200", collapsed && "justify-center",
+                          on ? "font-bold text-rail-fg shadow-sm" : "text-rail-text hover:bg-rail-hover hover:text-rail-fg")}
+                        style={on ? { background: "linear-gradient(270deg, color-mix(in srgb, var(--accent) 26%, transparent), rgba(255,255,255,.06))" } : undefined}>
+                        {on && <span className="absolute inset-y-2.5 -right-3 w-1 rounded-full bg-accent" aria-hidden />}
+                        <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition duration-200 group-hover:scale-105", on ? "bg-accent text-on-accent shadow-md" : "bg-rail-hover")}><it.icon size={17} aria-hidden /></span>
                         {!collapsed && <span className="truncate">{it.label}</span>}
                       </Link>
                     </li>
@@ -69,9 +71,19 @@ function NavList({ path, collapsed, onNavigate }: { path: string; collapsed?: bo
 
 function Brand({ collapsed }: { collapsed?: boolean }) {
   return (
-    <div className="flex h-16 items-center gap-3 px-5">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-accent text-lg font-black text-on-accent" aria-hidden>ف</span>
-      {!collapsed && <div className="leading-tight"><div className="font-extrabold text-rail-fg">فرازهنر</div><div className="text-xs text-rail-text/70">مدیریت ارتباط با مشتری</div></div>}
+    <div className={cn("flex h-[72px] items-center gap-3 border-b border-rail-hover px-5", collapsed && "justify-center px-0")}>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-xl font-black text-on-accent shadow-md" style={{ boxShadow: "0 6px 18px -6px var(--accent)" }} aria-hidden>ف</span>
+      {!collapsed && <div className="leading-tight"><div className="text-base font-extrabold text-rail-fg">فرازهنر</div><div className="text-[11px] text-rail-text opacity-70">مدیریت ارتباط با مشتری</div></div>}
+    </div>
+  );
+}
+
+function UserCard({ me, collapsed }: { me: any; collapsed?: boolean }) {
+  if (!me) return null;
+  return (
+    <div className={cn("mx-3 mb-2 flex items-center gap-3 rounded-xl bg-rail-hover p-2.5", collapsed && "justify-center bg-transparent p-0")} title={collapsed ? me.full_name : undefined}>
+      <Avatar name={me.full_name} id={me.id} size={34} />
+      {!collapsed && <div className="min-w-0 leading-tight"><div className="truncate text-sm font-bold text-rail-fg">{me.full_name}</div><div className="truncate text-[11px] text-rail-text opacity-70">{me.email ?? "کاربر سیستم"}</div></div>}
     </div>
   );
 }
@@ -108,10 +120,12 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen">
-      <aside className={cn("fixed inset-y-0 right-0 z-30 hidden flex-col bg-rail text-rail-text transition-[width] duration-300 ease-out lg:flex", collapsed ? "w-[72px]" : "w-[248px]")}>
+      <aside className={cn("fixed inset-y-0 right-0 z-30 hidden flex-col border-l border-rail-hover bg-rail text-rail-text shadow-lg transition-[width] duration-300 ease-out lg:flex", collapsed ? "w-[76px]" : "w-[264px]")}
+        style={{ background: "linear-gradient(180deg, var(--rail) 0%, color-mix(in srgb, var(--rail) 82%, black) 100%)" }}>
         <Brand collapsed={collapsed} />
         <NavList path={path} collapsed={collapsed} />
-        <button onClick={toggleRail} aria-label={collapsed ? "باز کردن منو" : "جمع کردن منو"} className="m-3 flex min-h-10 items-center justify-center gap-2 rounded-md text-sm text-rail-text/80 hover:bg-rail-hover">
+        <UserCard me={me.data} collapsed={collapsed} />
+        <button onClick={toggleRail} aria-label={collapsed ? "باز کردن منو" : "جمع کردن منو"} className="mx-3 mb-3 flex min-h-10 items-center justify-center gap-2 rounded-xl text-sm text-rail-text opacity-80 transition hover:bg-rail-hover hover:text-rail-fg">
           {collapsed ? <PanelRightOpen size={18} aria-hidden /> : <><PanelRightClose size={18} aria-hidden /> <span className="flex-1 text-start">جمع کردن</span></>}
         </button>
       </aside>
@@ -122,7 +136,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         <button onClick={logout} className="m-3 flex min-h-11 items-center gap-2 rounded-md px-3 text-sm hover:bg-rail-hover"><LogOut size={18} aria-hidden /> خروج</button>
       </Drawer>
 
-      <div className={cn("min-w-0 flex-1 transition-[margin] duration-300 ease-out", collapsed ? "lg:mr-[72px]" : "lg:mr-[248px]")}>
+      <div className={cn("min-w-0 flex-1 transition-[margin] duration-300 ease-out", collapsed ? "lg:mr-[76px]" : "lg:mr-[264px]")}>
         {!online && <div role="status" className="flex items-center justify-center gap-2 bg-warning-soft px-4 py-2 text-sm text-warning"><WifiOff size={16} aria-hidden /> اتصال برقرار نیست؛ تغییرات ذخیره نمی‌شوند.</div>}
         <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-card/90 px-3 py-2 backdrop-blur sm:px-5" style={{ background: "color-mix(in srgb, var(--card) 88%, transparent)" }}>
           <button aria-label="باز کردن منو" onClick={() => setDrawer(true)} className="flex h-11 w-11 items-center justify-center rounded-md text-text hover:bg-ov lg:hidden"><MenuIcon size={20} aria-hidden /></button>

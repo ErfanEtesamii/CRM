@@ -1,0 +1,63 @@
+# Faraz CRM - fast local stack (no image rebuilds). Start with start.bat (or: docker compose -f docker-compose.dev.yml up -d)
+# Code is mounted from your folders: edit a file and the backend (uvicorn --reload) / frontend (next dev) reload by themselves.
+# Uses the same database volume as docker-compose.yml, so your data is kept. Do not run both stacks at once.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-crm}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-crm}
+      POSTGRES_DB: ${POSTGRES_DB:-crm}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-crm}"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  backend:
+    build: ./backend
+    image: crm-backend-dev            # built once; only rebuild when requirements.txt changes (start.bat rebuild)
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-crm}:${POSTGRES_PASSWORD:-crm}@postgres:5432/${POSTGRES_DB:-crm}
+      REDIS_URL: redis://redis:6379/0
+      STORAGE_DIR: /data/files
+      JOBS_INLINE: "true"             # background jobs run inside the API, so no separate worker container
+      ENVIRONMENT: development
+      WATCHFILES_FORCE_POLLING: "true"
+    command: sh -c "alembic upgrade head && python -m app.seed && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    volumes:
+      - ./backend:/app
+      - crmfiles:/data/files
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_started}
+    ports: ["8000:8000"]
+
+  frontend:
+    image: node:22-alpine             # official image, nothing to build
+    working_dir: /app
+    environment:
+      BACKEND_URL: http://backend:8000
+      NEXT_TELEMETRY_DISABLED: "1"
+      WATCHPACK_POLLING: "true"
+    command: sh -c "npm install --no-audit --no-fund && npm run dev"
+    volumes:
+      - ./frontend:/app
+      - fe_node_modules:/app/node_modules   # Linux packages live in a volume, separate from your Windows node_modules
+      - fe_next:/app/.next
+    depends_on: [backend]
+    ports: ["3000:3000"]
+
+volumes:
+  pgdata:
+  crmfiles:
+  fe_node_modules:
+  fe_next:

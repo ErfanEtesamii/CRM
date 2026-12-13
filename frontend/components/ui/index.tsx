@@ -50,8 +50,8 @@ export function Input({ className, ...p }: InputHTMLAttributes<HTMLInputElement>
 export const SearchInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { onClear?: () => void }>(
   ({ className, value, onChange, onClear, ...p }, ref) => (
     <div className={cn("relative", className)}>
-      <SearchIcon size={16} aria-hidden className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-hint" />
-      <input ref={ref} {...p} value={value} onChange={onChange} className={cn(field, "py-2 ps-9", value ? "pe-9" : "pe-3")} />
+      <SearchIcon size={16} aria-hidden className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-hint" />
+      <input ref={ref} {...p} value={value} onChange={onChange} className={cn(field, "py-2")} style={{ paddingInlineStart: 38, paddingInlineEnd: value ? 36 : 12, ...p.style }} />
       {!!value && (
         <button type="button" aria-label="پاک کردن" onClick={onClear}
           className="absolute end-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-hint hover:bg-ov">
