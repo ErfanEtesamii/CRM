@@ -17,7 +17,7 @@ export default function ClubDashboard() {
   const x = d.data;
   const stat = (l: string, v: string) => <Card key={l}><div className="text-xs text-hint">{l}</div><div className="text-lg font-bold">{v}</div></Card>;
   return (
-    <div className="max-w-6xl space-y-4">
+    <div className="space-y-4">
       <div className="flex items-center gap-3"><h1 className="text-xl font-bold">باشگاه مشتریان</h1>
         <select aria-label="بازه" value={days} onChange={(e) => setDays(Number(e.target.value))} className="text-sm">
           {[7, 30, 90, 365].map((n) => <option key={n} value={n}>{faDigits(n)} روز اخیر</option>)}</select>

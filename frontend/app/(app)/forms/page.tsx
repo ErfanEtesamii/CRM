@@ -19,7 +19,7 @@ export default function Forms() {
   const save = useMutation({ mutationFn: (f: any) => f.id ? api(`/forms/${f.id}`, { method: "PUT", json: f }) : api("/forms", { method: "POST", json: f }), onSuccess: () => { setEdit(null); setErr(null); qc.invalidateQueries({ queryKey: ["forms"] }); }, onError: (e: any) => setErr(e.message) });
   const setField = (i: number, k: string, v: any) => setEdit({ ...edit, fields: edit.fields.map((f: any, j: number) => j === i ? { ...f, [k]: v } : f) });
   return (
-    <div className="max-w-5xl space-y-4"><div className="flex items-center gap-3"><h1 className="text-xl font-bold">فرم‌های وب</h1><Button onClick={() => setEdit(blank())}>فرم جدید</Button></div>
+    <div className="space-y-4"><div className="flex items-center gap-3"><h1 className="text-xl font-bold">فرم‌های وب</h1><Button onClick={() => setEdit(blank())}>فرم جدید</Button></div>
       {edit && <Card className="space-y-3" >
         <Input placeholder="نام فرم" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
         <div className="flex gap-2"><Select aria-label="نوع مقصد" value={edit.target.kind} onChange={(e) => setEdit({ ...edit, target: { kind: e.target.value, pipeline_id: "" } })}><option value="case">کارت</option><option value="deal">معامله</option></Select>

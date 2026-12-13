@@ -32,7 +32,7 @@ export default function BatchPage({ params }: { params: Promise<{ id: string }> 
   const done = (c.sent ?? 0) + (c.failed ?? 0);
   const reviewing = ["draft"].includes(b.status);
   return (
-    <div className="max-w-4xl space-y-4">
+    <div className="space-y-4">
       <Link href="/sms" className="text-sm text-brand">← پیامک</Link>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-bold">{b.name} <Badge tone={BATCH_TONE[b.status]}>{b.status_label}</Badge></h1>

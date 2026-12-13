@@ -17,7 +17,7 @@ export default function SmsSettings() {
   const ok = (text: string) => setMsg({ tone: "ok", text });
   const bad = (e: unknown) => setMsg({ tone: "err", text: e instanceof ApiError ? e.message : "خطا" });
   return (
-    <div className="max-w-5xl space-y-4">
+    <div className="space-y-4">
       <h1 className="text-xl font-bold">تنظیمات پیامک</h1>
       <div role="tablist" className="flex gap-1 border-b">
         {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setMsg(null); }}

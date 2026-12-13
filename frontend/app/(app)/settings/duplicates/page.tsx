@@ -14,7 +14,7 @@ export default function DuplicatesPage() {
   const list = useQuery({ queryKey: ["merge-candidates", entity], queryFn: () => api(`/merge-candidates?entity=${entity}`) });
   const base = entity === "person" ? "/people" : "/companies";
   return (
-    <div className="max-w-4xl space-y-4">
+    <div className="space-y-4">
       <div className="flex items-center gap-3">
         <h1 className="text-xl font-bold">موارد تکراری</h1>
         <div className="flex rounded-lg border p-0.5 text-sm">

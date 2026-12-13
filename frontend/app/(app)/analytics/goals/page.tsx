@@ -23,7 +23,7 @@ export default function Goals() {
   async function del(id: string) { await api(`/analytics/goals/${id}`, { method: "DELETE" }); qc.invalidateQueries({ queryKey: ["goals"] }); }
   const sel = "text-sm";
   return (
-    <div className="max-w-3xl space-y-4">
+    <div className="space-y-4">
       <h1 className="text-xl font-bold">اهداف</h1>
       {(q.data ?? []).map((g) => (
         <Card key={g.id} className="space-y-1 text-sm">

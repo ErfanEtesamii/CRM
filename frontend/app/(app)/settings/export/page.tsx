@@ -20,7 +20,7 @@ export default function ExportPage() {
     catch (e) { setMsg((e as ApiError).message); }
   }
   return (
-    <div className="max-w-4xl space-y-4">
+    <div className="space-y-4">
       <h1 className="text-xl font-bold">خروجی اکسل</h1>
       <Card className="space-y-3">
         <div className="w-48"><Label htmlFor="ex-ent">نوع اطلاعات</Label>

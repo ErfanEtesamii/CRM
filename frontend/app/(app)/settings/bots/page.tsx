@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
-import { Badge, Button, Input, Label, Select } from "@/components/ui";
+import { Bot, Send, Trash2 } from "lucide-react";
+import { Badge, Button, Card, Empty, Input, Label, Select } from "@/components/ui";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default function BotsSettings() {
   const qc = useQueryClient();
@@ -20,33 +22,39 @@ export default function BotsSettings() {
   async function test(c: any) { try { await api(`/bots/channels/${c.id}/test`, { method: "POST" }); setMsg({ tone: "ok", text: "پیام آزمایشی ارسال شد" }); } catch (e) { bad(e); } }
   async function del(c: any) { try { await api(`/bots/channels/${c.id}`, { method: "DELETE" }); qc.invalidateQueries({ queryKey: ["bots-channels"] }); } catch (e) { bad(e); } }
   return (
-    <div className="max-w-4xl space-y-4">
-      <h1 className="text-xl font-bold">ربات‌های تلگرام و بله</h1>
+    <div className="space-y-6">
+      <PageHeader title="ربات‌های تلگرام و بله" description="حساب خود را به ربات وصل کنید و اعلان‌ها را به کانال‌ها و گروه‌ها بفرستید." className="!mb-0" />
       {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={msg.tone === "err" ? "text-sm text-danger" : "text-sm text-success"}>{msg.text}</p>}
+      <div className="grid gap-4 md:grid-cols-2">
       {Object.entries(st.data?.transports ?? {}).map(([t, v]: [string, any]) => (
-        <div key={t} className="flex flex-wrap items-center gap-3 rounded-xl border p-3">
-          <span className="font-bold">{v.label}</span>
-          <Badge tone={v.configured ? "green" : "amber"}>{v.configured ? "ربات تنظیم شده" : "توکن ربات تنظیم نشده"}</Badge>
-          <Badge tone={v.linked ? "green" : "stone"}>{v.linked ? "حساب شما متصل است" : "متصل نیست"}</Badge>
-          <span className="flex-1" />
-          {v.linked ? <Button variant="ghost" onClick={() => unlink(t)}>قطع اتصال</Button> : <Button onClick={() => code(t)}>دریافت کد اتصال</Button>}
-          {codes[t] && <p className="w-full text-sm">کد یک‌بارمصرف (۱۵ دقیقه): <b dir="ltr" className="font-mono text-base">{codes[t].code}</b> — در ربات بفرستید: <span dir="ltr">/start {codes[t].code}</span></p>}
-        </div>))}
-      <h2 className="pt-2 font-bold">کانال‌ها و گروه‌ها</h2>
+        <Card key={t} title={<span className="inline-flex items-center gap-2"><Bot size={18} aria-hidden />{v.label}</span>}
+          action={v.linked ? <Button size="sm" variant="outline" onClick={() => unlink(t)}>قطع اتصال</Button> : <Button size="sm" onClick={() => code(t)}>دریافت کد اتصال</Button>}>
+          <div className="flex flex-wrap gap-2">
+            <Badge tone={v.configured ? "green" : "amber"}>{v.configured ? "ربات تنظیم شده" : "توکن ربات تنظیم نشده"}</Badge>
+            <Badge tone={v.linked ? "green" : "stone"}>{v.linked ? "حساب شما متصل است" : "متصل نیست"}</Badge>
+          </div>
+          {codes[t] && <p className="mt-3 rounded-md bg-field p-3 text-sm">کد یک‌بارمصرف (۱۵ دقیقه): <b dir="ltr" className="font-mono text-base">{codes[t].code}</b><br />در ربات بفرستید: <span dir="ltr">/start {codes[t].code}</span></p>}
+        </Card>))}
+      </div>
+      <div className="grid items-start gap-4 lg:grid-cols-[1fr_24rem]">
+      <Card title="کانال‌ها و گروه‌ها" className="space-y-2">
       {ch.isError && <p className="text-xs text-hint">مدیریت کانال‌ها نیاز به دسترسی تنظیمات دارد.</p>}
       {(ch.data ?? []).map((c) => (
-        <div key={c.id} className="flex flex-wrap items-center gap-3 rounded-xl border p-3">
+        <div key={c.id} className="flex flex-wrap items-center gap-3 rounded-lg bg-field px-3 py-2">
           <span className="font-bold">{c.name}</span><Badge>{c.transport}</Badge><span dir="ltr" className="text-xs">{c.chat_id}</span>
           <span className="text-xs text-hint">{c.topics.map((x: string) => topics[x] ?? x).join("، ")}</span><span className="flex-1" />
-          <Button variant="ghost" onClick={() => test(c)}>آزمایش</Button><Button variant="ghost" onClick={() => del(c)}>حذف</Button>
+          <Button size="sm" variant="ghost" onClick={() => test(c)}><Send size={14} aria-hidden />آزمایش</Button><Button size="sm" variant="ghost" onClick={() => del(c)} aria-label="حذف"><Trash2 size={14} aria-hidden /></Button>
         </div>))}
-      <div className="grid gap-2 rounded-xl border p-3 md:grid-cols-4">
+      {!ch.isError && (ch.data ?? []).length === 0 && <Empty title="هنوز کانالی ثبت نشده" hint="از فرم کناری یک کانال یا گروه اضافه کنید." />}
+      </Card>
+      <Card title="افزودن کانال" className="grid gap-3">
         <div><Label>نام</Label><Input aria-label="نام کانال" value={n.name} onChange={(e) => setN({ ...n, name: e.target.value })} /></div>
         <div><Label>پیام‌رسان</Label><Select aria-label="پیام‌رسان" className="w-full" value={n.transport} onChange={(e) => setN({ ...n, transport: e.target.value })}><option value="telegram">تلگرام</option><option value="bale">بله</option></Select></div>
         <div><Label>شناسه چت</Label><Input dir="ltr" aria-label="شناسه چت" value={n.chat_id} onChange={(e) => setN({ ...n, chat_id: e.target.value })} /></div>
-        <div className="flex items-end"><Button onClick={add} disabled={!n.name.trim() || !n.chat_id.trim()}>افزودن</Button></div>
-        <div className="flex flex-wrap gap-3 md:col-span-4">{Object.entries(topics).map(([k, l]) => (
+        <div><Button onClick={add} disabled={!n.name.trim() || !n.chat_id.trim()}>افزودن</Button></div>
+        <div className="flex flex-wrap gap-x-4 gap-y-2">{Object.entries(topics).map(([k, l]) => (
           <label key={k} className="flex items-center gap-1 text-sm"><input type="checkbox" checked={n.topics.includes(k)} onChange={(e) => setN({ ...n, topics: e.target.checked ? [...n.topics, k] : n.topics.filter((x) => x !== k) })} />{l}</label>))}</div>
+      </Card>
       </div>
     </div>
   );

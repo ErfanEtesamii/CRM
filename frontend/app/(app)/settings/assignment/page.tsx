@@ -38,7 +38,7 @@ export default function AssignmentSettings() {
     try { await api("/assignment/rules/reorder", { method: "POST", json: { ids } }); inv(); } catch (e) { bad(e); }
   }
   return (
-    <div className="max-w-4xl space-y-4">
+    <div className="space-y-4">
       <h1 className="text-xl font-bold">تخصیص خودکار</h1>
       <p className="text-xs text-hint">قوانین به ترتیب بررسی می‌شوند؛ اولین قانونی که شرطش برقرار باشد مالک را تعیین می‌کند.</p>
       {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={msg.tone === "err" ? "text-sm text-danger" : "text-sm text-success"}>{msg.text}</p>}

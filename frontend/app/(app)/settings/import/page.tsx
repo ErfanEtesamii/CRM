@@ -58,7 +58,7 @@ export default function ImportPage() {
   const progress = job && job.total ? Math.round((job.processed / job.total) * 100) : 0;
 
   return (
-    <div className="max-w-5xl space-y-4">
+    <div className="space-y-4">
       <h1 className="text-xl font-bold">ورود اطلاعات از اکسل</h1>
       <Card className="space-y-3">
         <div className="flex flex-wrap items-end gap-3">

@@ -134,7 +134,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             </Menu>
           </div>
         </header>
-        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1400px] p-4 outline-none md:p-6">{children}</main>
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1440px] p-4 outline-none md:p-6">{children}</main>
       </div>
 
       <nav aria-label="دسترسی سریع" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">

@@ -19,7 +19,7 @@ export default function ClubSettings() {
   const bad = (e: unknown) => setMsg({ tone: "err", text: e instanceof ApiError ? e.message : "خطا" });
   const p = q.data;
   return (
-    <div className="max-w-5xl space-y-4">
+    <div className="space-y-4">
       <h1 className="text-xl font-bold">تنظیمات باشگاه مشتریان</h1>
       <div role="tablist" className="flex flex-wrap gap-1 border-b">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setMsg(null); }}
         className={`px-3 py-2 text-sm ${tab === k ? "border-b-2 border-brand font-bold text-brand" : "text-hint"}`}>{l}</button>)}</div>

@@ -15,7 +15,7 @@ export default function Warranty() {
   const [serials, setSerials] = useState<any[] | null>(null);
   const create = useMutation({ mutationFn: () => api("/warranty/batches", { method: "POST", json: f }), onSuccess: () => { setErr(null); setF({ ...f, name: "" }); qc.invalidateQueries({ queryKey: ["wbatches"] }); }, onError: (e: any) => setErr(e.message) });
   return (
-    <div className="max-w-4xl space-y-4"><h1 className="text-xl font-bold">گارانتی</h1>
+    <div className="space-y-4"><h1 className="text-xl font-bold">گارانتی</h1>
       <Card className="flex flex-wrap items-end gap-2 text-sm">
         <div><label className="block text-xs">نام دسته</label><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
         <div><label className="block text-xs">تعداد (تا ۵٬۰۰۰)</label><Input type="number" className="w-24" value={f.count} onChange={(e) => setF({ ...f, count: Number(e.target.value) })} /></div>

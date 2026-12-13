@@ -49,7 +49,7 @@ function Merge() {
   );
 
   return (
-    <div className="max-w-4xl space-y-4">
+    <div className="space-y-4">
       <h1 className="text-xl font-bold">ادغام {entity === "person" ? "اشخاص" : "شرکت‌ها"}</h1>
       <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-3">
         {side(survivor, "می‌ماند (رکورد اصلی)")}

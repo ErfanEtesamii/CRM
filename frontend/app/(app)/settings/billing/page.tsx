@@ -43,7 +43,7 @@ export default function BillingSettingsPage() {
     try { await upload(`/billing/image/${kind}`, file); setMsg({ tone: "ok", text: kind === "logo" ? "لوگو بارگذاری شد" : "مهر بارگذاری شد" }); } catch (e) { setMsg({ tone: "err", text: e instanceof ApiError ? e.message : "خطا" }); }
   }
   return (
-    <div className="max-w-5xl space-y-6">
+    <div className="space-y-6">
       <h1 className="text-xl font-bold">تنظیمات مالی و پرداخت</h1>
       <section className="space-y-3 rounded-xl border p-4"><h2 className="font-bold">اطلاعات حقوقی فروشنده</h2>
         <div className="grid gap-3 md:grid-cols-3">

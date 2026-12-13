@@ -14,7 +14,7 @@ export default function Surveys() {
   const save = useMutation({ mutationFn: (s: any) => s.id ? api(`/surveys/${s.id}`, { method: "PUT", json: s }) : api("/surveys", { method: "POST", json: s }), onSuccess: () => { setEdit(null); setErr(null); qc.invalidateQueries({ queryKey: ["surveys"] }); }, onError: (e: any) => setErr(e.message) });
   const setQ = (i: number, k: string, v: any) => setEdit({ ...edit, questions: edit.questions.map((q: any, j: number) => j === i ? { ...q, [k]: v } : q) });
   return (
-    <div className="max-w-5xl space-y-4"><div className="flex items-center gap-3"><h1 className="text-xl font-bold">نظرسنجی‌ها</h1>
+    <div className="space-y-4"><div className="flex items-center gap-3"><h1 className="text-xl font-bold">نظرسنجی‌ها</h1>
       <Button onClick={() => setEdit({ name: "", reward_points: 0, low_score_threshold: 2, active: true, questions: [{ id: "nps", type: "nps", label: "چقدر ما را به دیگران پیشنهاد می‌دهید؟", required: true }, { id: "csat", type: "csat", label: "رضایت کلی شما؟", required: true }] })}>نظرسنجی جدید</Button></div>
       {edit && <Card className="space-y-3"><Input placeholder="نام" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
         {edit.questions.map((q: any, i: number) => <div key={i} className="flex flex-wrap items-center gap-2 rounded border p-2">

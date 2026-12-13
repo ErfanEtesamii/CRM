@@ -19,7 +19,7 @@ export default function MigrationSettings() {
   async function recover() { try { const r = await api("/migration/didar/recover-refs", { method: "POST" }); setMsg({ tone: "ok", text: `${r.recovered} شناسهٔ همگام‌سازی بازیابی شد` }); } catch (e) { bad(e); } }
   const r = report.data;
   return (
-    <div className="max-w-4xl space-y-4">
+    <div className="space-y-4">
       <h1 className="text-xl font-bold">مهاجرت از دیدار</h1>
       <p className="text-xs text-hint">ترتیب: شرکت‌ها ← اشخاص ← محصولات ← معاملات ← کارت‌ها ← فعالیت‌ها. اجرای دوباره فقط به‌روزرسانی می‌کند و رکورد تکراری نمی‌سازد.</p>
       {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={msg.tone === "err" ? "text-sm text-danger" : "text-sm text-success"}>{msg.text}</p>}

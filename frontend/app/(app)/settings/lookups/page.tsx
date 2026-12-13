@@ -30,7 +30,7 @@ export default function Lookups() {
     catch (e) { setErr((e as ApiError).message); }
   }
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className="space-y-4">
       <h1 className="text-xl font-bold">فهرست‌های معامله و کارت</h1>
       <div role="tablist" className="flex gap-1">
         {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("rounded-lg px-3 py-1.5 text-sm", tab === k ? "bg-accent text-on-accent" : "bg-card")}>{l}</button>)}
