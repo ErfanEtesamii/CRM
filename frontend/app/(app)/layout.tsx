@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, Ellipsis, Keyboard, LogOut, Menu as MenuIcon, Monitor, Moon, PanelRightClose, PanelRightOpen, Plus, Sun, UserRound, WifiOff } from "lucide-react";
+import { ChevronDown, Ellipsis, Keyboard, BookOpen, LogOut, Menu as MenuIcon, Monitor, Moon, PanelRightClose, PanelRightOpen, Plus, Sun, UserRound, WifiOff } from "lucide-react";
 import { api, hasToken, logout } from "@/lib/api";
 import { useBillingSettings } from "@/lib/billing";
 import { setDisplayCurrency } from "@/lib/fa";
@@ -137,6 +137,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             <ThemeToggle />
             <Menu trigger={<span className="flex h-11 items-center gap-2 px-1"><Avatar name={me.data?.full_name} id={me.data?.id} size={32} /><span className="max-md:hidden text-sm">{me.data?.full_name}</span></span>}>
               <MenuItem href="/settings/users"><UserRound size={16} aria-hidden /> پروفایل و رمز عبور</MenuItem>
+              <MenuItem href="/help"><BookOpen size={16} aria-hidden /> آموزش</MenuItem>
               <MenuItem onClick={() => window.dispatchEvent(new CustomEvent("faraz:help"))}><Keyboard size={16} aria-hidden /> میانبرهای صفحه‌کلید <span className="mr-auto"><Kbd>?</Kbd></span></MenuItem>
               <MenuItem onClick={logout} danger><LogOut size={16} aria-hidden /> خروج</MenuItem>
             </Menu>

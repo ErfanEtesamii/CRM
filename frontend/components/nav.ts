@@ -1,4 +1,4 @@
-import { Award, BarChart3, Bot, CalendarCheck, ClipboardList, Contact, Copy, FileCog, FileSpreadsheet, FileUp, Gift, Handshake, History, Home, KanbanSquare, KeySquare, Landmark, LayoutDashboard, LifeBuoy, Link2, MessageSquare, Package, Receipt, Settings, ShieldCheck, Sparkles, Store, Tags, Target, Users, Users2, Workflow, type LucideIcon } from "lucide-react";
+import { Award, BookOpen, BarChart3, Bot, CalendarCheck, ClipboardList, Contact, Copy, FileCog, FileSpreadsheet, FileUp, Gift, Handshake, History, Home, KanbanSquare, KeySquare, Landmark, LayoutDashboard, LifeBuoy, Link2, MessageSquare, Package, Receipt, Settings, ShieldCheck, Sparkles, Store, Tags, Target, Users, Users2, Workflow, type LucideIcon } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; match?: string[] };
 export type NavGroup = { key: string; label: string; items: NavItem[] };
@@ -34,6 +34,9 @@ export const NAV_GROUPS: NavGroup[] = [
   ] },
   { key: "settings", label: "مدیریت", items: [
     { href: "/settings", label: "تنظیمات", icon: Settings, match: ["/settings"] },
+  ] },
+  { key: "help", label: "راهنما", items: [
+    { href: "/help", label: "آموزش", icon: BookOpen },
   ] },
 ];
 

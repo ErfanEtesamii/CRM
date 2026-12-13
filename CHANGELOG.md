@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## [0.13.4] — 2026-12-13 — Report, club dashboard and in-person screens polished; new «آموزش» tab
+
+### Added
+- `/help` («آموزش» in the side nav and the user menu): a searchable guide to every area (start, daily work, sales, communication, club, analytics, settings, FAQ) plus the keyboard shortcuts. Content lives in `frontend/lib/help-content.ts`; add one entry there when a new feature ships.
+- Report page: summary tiles (grand total and per status), a totals row in the table, a save-favourite dialog (replaces `window.prompt`), loading / error / empty states.
+- Club dashboard: icon stat tiles in two groups with help tooltips, «برترین اعضا» card (data was already returned by the API but unused), empty-state onboarding when there are no members, tier badges and an empty state for the tier chart.
+- In-person sale: three numbered steps, a sticky live summary (amount, coupon discount, points, approximate payable), inline mobile validation, thousands-separated amount with toman/rial equivalent, and a success screen.
+
+### Changed
+- Analytics filter bar (also used by the dashboard): labelled fields in a card instead of bare selects; custom range now labelled «بازه‌ی دلخواه».
+- Report chart: fixed colours per deal status (won = green, open = blue, lost = red) and value labels on bars.
+- Club page: the in-person link is now a primary button; the CSV button is outlined.
+
 ## [0.13.3] — 2026-12-13 — Review 1 part C: item-detail split, lint guards, Didar audit
 
 ### Added
