@@ -12,9 +12,9 @@ import { Button, cn, Input, Select } from "@/components/ui";
 
 export const num = (v: any) => Number(toAsciiDigits(String(v ?? "")).replace(/[^\d.]/g, "")) || 0;
 const BADGE: Record<string, { cls: string; label: string }> = {
-  green: { cls: "bg-green-100 text-green-700", label: "موجود" },
-  amber: { cls: "bg-amber-100 text-amber-700", label: "رزرو شده" },
-  red: { cls: "bg-red-100 text-red-700", label: "ناموجود" },
+  green: { cls: "bg-success-soft text-success", label: "موجود" },
+  amber: { cls: "bg-warning-soft text-warning", label: "رزرو شده" },
+  red: { cls: "bg-danger-soft text-danger", label: "ناموجود" },
 };
 
 export function toPayload(rows: Line[]) {
@@ -38,15 +38,15 @@ function ProductSearch({ onPick }: { onPick: (p: any) => void }) {
     <div className="relative" ref={box}>
       <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="جستجوی محصول (کد، عنوان، کد بازار)…" aria-label="جستجوی محصول" className="py-1" />
       {open && hits.length > 0 && (
-        <ul className="absolute z-20 mt-1 max-h-60 w-full min-w-[22rem] overflow-y-auto rounded-lg border bg-white text-sm shadow-lg dark:bg-stone-900">
+        <ul className="absolute z-20 mt-1 max-h-60 w-full min-w-[22rem] overflow-y-auto rounded-lg border bg-card text-sm shadow-lg ">
           {hits.map((p) => {
             const st = Object.values(p.stock ?? {}).reduce((a: number, s: any) => a + s.on_hand, 0);
             return (
               <li key={p.id}>
-                <button type="button" className="flex w-full items-center justify-between gap-2 px-3 py-2 text-right hover:bg-stone-100 dark:hover:bg-stone-800"
+                <button type="button" className="flex w-full items-center justify-between gap-2 px-3 py-2 text-right hover:bg-ov "
                   onClick={() => { onPick(p); setQ(""); setHits([]); setOpen(false); }}>
-                  <span>{p.title} <span className="text-xs text-stone-400" dir="ltr">{p.code}</span></span>
-                  <span className="text-xs text-stone-500">{money(p.price)} · موجودی {faDigits(st)}</span>
+                  <span>{p.title} <span className="text-xs text-hint" dir="ltr">{p.code}</span></span>
+                  <span className="text-xs text-hint">{money(p.price)} · موجودی {faDigits(st)}</span>
                 </button>
               </li>
             );
@@ -82,7 +82,7 @@ export default function LineItems({ rows, onChange, itemId, shipping, docDiscoun
   return (
     <div className="space-y-2 text-sm" data-testid="line-items">
       {!readOnly && <ProductSearch onPick={pickProduct} />}
-      <div className="hidden grid-cols-12 gap-1 px-1 text-xs text-stone-500 md:grid">
+      <div className="hidden grid-cols-12 gap-1 px-1 text-xs text-hint md:grid">
         <span className="col-span-4">شرح کالا</span><span className="col-span-1">تعداد</span><span className="col-span-2">قیمت واحد (ریال)</span>
         <span className="col-span-2">تخفیف</span><span className="col-span-1">مالیات٪</span><span className="col-span-2">جمع ردیف</span>
       </div>
@@ -108,7 +108,7 @@ export default function LineItems({ rows, onChange, itemId, shipping, docDiscoun
         );
       })}
       {!readOnly && <Button type="button" variant="ghost" onClick={() => onChange([...rows, emptyLine(defaultTax)])}><Plus size={14} /> ردیف خالی</Button>}
-      <div className="mr-auto w-full max-w-xs space-y-1 rounded-lg bg-stone-50 p-3 dark:bg-stone-800" data-testid="totals">
+      <div className="mr-auto w-full max-w-xs space-y-1 rounded-lg bg-card p-3 " data-testid="totals">
         <Row k="جمع اقلام" v={t.subtotal} />
         {onDocDiscount && (
           <div className="flex items-center justify-between gap-2">تخفیف کل فاکتور

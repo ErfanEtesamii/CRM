@@ -5,12 +5,15 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
-import { Empty } from "@/components/ui";
+import { Empty, ListSkeleton } from "@/components/ui";
 import ItemCard from "@/components/pipelines/item-card";
 import QuickAdd from "@/components/pipelines/quick-add";
 import { cleanQuick, type Card, type Kind, type Quick } from "@/lib/pipelines";
 
 type Column = { stage: any; count: number; sum: number | null; items: Card[] };
+
+// one colour per stage, cycling through the semantic palette (never raw colours)
+const STAGE_COLORS = ["var(--purple)", "var(--accent-2)", "var(--blue)", "var(--accent)", "var(--green-deco)", "var(--orange)", "var(--brand)", "var(--red-solid)"];
 
 export default function Kanban({ kind, pipelineId, quick, todayOnly, q, filter, refreshKey, onToast, onOfferWon }: {
   kind: Kind; pipelineId: string; quick: Quick; todayOnly: boolean; q: string; filter: any; refreshKey: number;
@@ -50,17 +53,21 @@ export default function Kanban({ kind, pipelineId, quick, todayOnly, q, filter, 
     }
   }
 
-  if (board.isLoading) return <p className="text-sm text-stone-500">در حال بارگذاری…</p>;
+  if (board.isLoading) return <div className="flex gap-3 overflow-hidden" role="status" aria-label="در حال بارگذاری">{Array.from({ length: 5 }, (_, i) => <div key={i} className="w-64 shrink-0 space-y-2 rounded-xl bg-card p-3"><div className="skeleton h-5 w-2/3" />{[0, 1, 2].map((k) => <div key={k} className="skeleton h-20" />)}</div>)}</div>;
   if (board.error) return <Empty title="خطا" hint={(board.error as Error).message} />;
   return (
     <div className="flex gap-3 overflow-x-auto pb-4" role="list" aria-label="کاریز">
       {cols.map((c, i) => (
         <section key={c.stage.id} role="listitem" aria-label={c.stage.name} data-testid="stage-column" data-stage={c.stage.name}
           onDragOver={(e) => { e.preventDefault(); setOver(c.stage.id); }} onDragLeave={() => setOver(null)} onDrop={() => drop(c.stage.id)}
-          className={`flex w-64 shrink-0 flex-col rounded-xl bg-stone-100 dark:bg-stone-800/60 ${over === c.stage.id ? "ring-2 ring-brand" : ""}`}>
-          <header className="relative mb-2 bg-brand px-3 py-2 text-white [clip-path:polygon(0_0,92%_0,100%_50%,92%_100%,0_100%,8%_50%)] first:rounded-t-xl" title={c.stage.description || undefined}>
-            <p className="truncate text-sm font-medium">{c.stage.emoji} {c.stage.name}</p>
-            <p className="text-xs opacity-90">{faDigits(c.count)} مورد{c.sum !== null && kind === "deal" ? ` · ${money(c.sum)}` : ""}</p>
+          className={`flex w-72 shrink-0 flex-col overflow-hidden rounded-xl border bg-ov4 transition-colors duration-150 ${over === c.stage.id ? "border-accent border-dashed bg-brand-soft" : "border-line"}`}>
+          <span className="h-[3px] w-full" style={{ background: STAGE_COLORS[i % STAGE_COLORS.length] }} aria-hidden />
+          <header className="px-3 pb-2 pt-3" title={c.stage.description || undefined}>
+            <div className="flex items-center gap-2">
+              <p className="min-w-0 flex-1 truncate text-sm font-bold">{c.stage.emoji} {c.stage.name}</p>
+              <span className="rounded-full bg-ov8 px-2 py-0.5 text-xs font-medium num">{faDigits(c.count)}</span>
+            </div>
+            {c.sum !== null && kind === "deal" && <p className="mt-0.5 text-xs text-hint num">{money(c.sum)}</p>}
           </header>
           <div className="flex max-h-[70vh] flex-col gap-2 overflow-y-auto px-2 pb-2"
             onScroll={(e) => { const t = e.currentTarget; if (t.scrollTop + t.clientHeight > t.scrollHeight - 40) more(i); }}>

@@ -18,14 +18,14 @@ export default function DuplicatesPage() {
       <div className="flex items-center gap-3">
         <h1 className="text-xl font-bold">موارد تکراری</h1>
         <div className="flex rounded-lg border p-0.5 text-sm">
-          {(["person", "company"] as const).map((e) => <button key={e} onClick={() => setEntity(e)} className={`rounded-md px-3 py-1 ${entity === e ? "bg-brand text-white" : ""}`}>{e === "person" ? "اشخاص" : "شرکت‌ها"}</button>)}
+          {(["person", "company"] as const).map((e) => <button key={e} onClick={() => setEntity(e)} className={`rounded-md px-3 py-1 ${entity === e ? "bg-accent text-on-accent" : ""}`}>{e === "person" ? "اشخاص" : "شرکت‌ها"}</button>)}
         </div>
       </div>
-      <p className="text-sm text-stone-500">این فهرست هنگام ثبت و هر شب با شماره، ایمیل و نام مشابه در همان شهر ساخته می‌شود.</p>
+      <p className="text-sm text-hint">این فهرست هنگام ثبت و هر شب با شماره، ایمیل و نام مشابه در همان شهر ساخته می‌شود.</p>
       {(list.data ?? []).length === 0 ? <Empty title="مورد تکراری پیدا نشد" hint="همه چیز مرتب است." /> : (
         <Card className="p-0">
           <table className="w-full text-sm">
-            <thead className="bg-stone-50 text-stone-500 dark:bg-stone-800"><tr>{["رکورد اول", "رکورد دوم", "امتیاز", "دلیل", "تاریخ", ""].map((h) => <th key={h} className="p-3 text-right font-medium">{h}</th>)}</tr></thead>
+            <thead className="bg-card text-hint "><tr>{["رکورد اول", "رکورد دوم", "امتیاز", "دلیل", "تاریخ", ""].map((h) => <th key={h} className="p-3 text-right font-medium">{h}</th>)}</tr></thead>
             <tbody>
               {list.data.map((c: any) => (
                 <tr key={c.id} className="border-t">

@@ -12,16 +12,17 @@ test("owner logs in, manages a role, and sees the change in the audit log", asyn
   await page.getByRole("button", { name: "ورود" }).click();
   await expect(page.getByText("سلام")).toBeVisible();
 
-  await page.getByRole("navigation").getByRole("link", { name: "کاربران", exact: true }).click();
+  await page.getByRole("navigation", { name: "منوی اصلی" }).getByRole("link", { name: "تنظیمات", exact: true }).click();
+  await page.getByRole("link", { name: "کاربران", exact: true }).click();
   await expect(page.getByRole("cell", { name: "جواد ترک ترابی" })).toBeVisible();
 
-  await page.getByRole("navigation").getByRole("link", { name: "دسترسی عملیاتی", exact: true }).click();
+  await page.getByRole("navigation", { name: "بخش‌های تنظیمات" }).getByRole("link", { name: "دسترسی عملیاتی", exact: true }).click();
   await page.getByRole("button", { name: "کاربر", exact: true }).click();
   await page.getByText("دیدن گزارش‌ها").click();
   await page.getByRole("button", { name: "ذخیره" }).click();
   await expect(page.getByText("ذخیره شد")).toBeVisible();
 
-  await page.getByRole("navigation").getByRole("link", { name: "سوابق", exact: true }).click();
+  await page.getByRole("navigation", { name: "بخش‌های تنظیمات" }).getByRole("link", { name: "سوابق", exact: true }).click();
   await expect(page.getByText("دسترسی‌های نقش «کاربر» را تغییر داد").first()).toBeVisible();
 });
 

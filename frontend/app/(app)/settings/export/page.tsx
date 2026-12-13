@@ -33,12 +33,12 @@ export default function ExportPage() {
             </label>
           ))}
         </div>
-        <p className="text-xs text-stone-500">فقط رکوردهایی که اجازه دیدنشان را دارید در فایل می‌آیند. برای خروجی از یک فیلتر، از دکمه «خروجی اکسل» در صفحه اشخاص استفاده کنید.</p>
-        <Button onClick={make}>ساخت فایل</Button> {msg && <span role="status" className="text-sm text-stone-600">{msg}</span>}
+        <p className="text-xs text-hint">فقط رکوردهایی که اجازه دیدنشان را دارید در فایل می‌آیند. برای خروجی از یک فیلتر، از دکمه «خروجی اکسل» در صفحه اشخاص استفاده کنید.</p>
+        <Button onClick={make}>ساخت فایل</Button> {msg && <span role="status" className="text-sm text-hint">{msg}</span>}
       </Card>
       <Card className="p-0">
         <table className="w-full text-sm">
-          <thead className="bg-stone-50 text-stone-500 dark:bg-stone-800"><tr>{["تاریخ", "نوع", "تعداد", "کاربر", "وضعیت", ""].map((h) => <th key={h} className="p-3 text-right font-medium">{h}</th>)}</tr></thead>
+          <thead className="bg-card text-hint "><tr>{["تاریخ", "نوع", "تعداد", "کاربر", "وضعیت", ""].map((h) => <th key={h} className="p-3 text-right font-medium">{h}</th>)}</tr></thead>
           <tbody>{(list.data ?? []).map((j: any) => (
             <tr key={j.id} className="border-t">
               <td className="p-3">{j.created_at_jalali}</td><td className="p-3">{j.entity_label}</td><td className="p-3">{faDigits(j.count)}</td>

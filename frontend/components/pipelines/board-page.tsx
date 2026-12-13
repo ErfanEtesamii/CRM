@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Filter, Pencil, Plus, RefreshCw } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
-import { Button, cn, Empty, Input, Modal } from "@/components/ui";
+import { Button, cn, Empty, Input, Modal, ListSkeleton, useFlash } from "@/components/ui";
 import FilterBuilder from "@/components/filter-builder";
 import Kanban from "@/components/pipelines/kanban";
 import ListView from "@/components/pipelines/list-view";
@@ -34,14 +34,13 @@ export default function BoardPage({ kind }: { kind: Kind }) {
   const [advOpen, setAdvOpen] = useState(false);
   const [q, setQ] = useState("");
   const [rk, setRk] = useState(0);
-  const [toast, setToast] = useState("");
+  const setToast = useFlash();
   const [won, setWon] = useState<Card | null>(null);
   const [add, setAdd] = useState(false);
   useEffect(() => {
     if (!pipes.data || pid) return;
     setPid(sp.get("pipeline") || pipes.data.last_used || pipes.data.items[0]?.id || null);
   }, [pipes.data, pid, sp]);
-  useEffect(() => { if (toast) { const t = setTimeout(() => setToast(""), 4000); return () => clearTimeout(t); } }, [toast]);
 
   const pipe = pipes.data?.items.find((p) => p.id === pid);
   function choose(id: string) {
@@ -58,7 +57,7 @@ export default function BoardPage({ kind }: { kind: Kind }) {
     setWon(null);
   }
 
-  if (pipes.isLoading) return <p className="text-sm text-stone-500">در حال بارگذاری…</p>;
+  if (pipes.isLoading) return <ListSkeleton rows={6} />;
   if (!pipes.data?.items.length) return (
     <Empty title={`هنوز کاریز ${KIND[kind].one} ندارید`} hint={pipes.data?.can_edit ? "از «ایجاد کاریز» شروع کنید" : "از مدیر سیستم بخواهید کاریز بسازد"} />
   );
@@ -67,13 +66,13 @@ export default function BoardPage({ kind }: { kind: Kind }) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative">
-          <button onClick={() => setSwitcher((s) => !s)} className="flex items-center gap-1 rounded-lg border bg-white px-3 py-2 text-sm font-bold dark:bg-stone-900" aria-haspopup="listbox" aria-expanded={switcher}>
+          <button onClick={() => setSwitcher((s) => !s)} className="flex items-center gap-1 rounded-lg border bg-card px-3 py-2 text-sm font-bold " aria-haspopup="listbox" aria-expanded={switcher}>
             {view === "list" && !pid ? `همه ${KIND[kind].many}` : pipe?.name} <ChevronDown size={14} />
           </button>
           {switcher && (
-            <div className="absolute z-30 mt-1 w-64 rounded-lg border bg-white p-1 text-sm shadow-lg dark:bg-stone-900" role="listbox" onMouseLeave={() => setSwitcher(false)}>
+            <div className="absolute z-30 mt-1 w-64 rounded-lg border bg-card p-1 text-sm shadow-lg " role="listbox" onMouseLeave={() => setSwitcher(false)}>
               {pipes.data.items.map((p) => (
-                <div key={p.id} className={cn("flex items-center justify-between rounded px-2 py-1.5 hover:bg-stone-100", p.id === pid && "bg-brand-soft")}>
+                <div key={p.id} className={cn("flex items-center justify-between rounded px-2 py-1.5 hover:bg-ov", p.id === pid && "bg-brand-soft")}>
                   <button role="option" aria-selected={p.id === pid} className="flex-1 text-right" onClick={() => choose(p.id)}>{p.name}</button>
                   {pipes.data!.can_edit && <Link href={`/pipelines/edit?kind=${kind}&id=${p.id}`} aria-label={`ویرایش ${p.name}`}><Pencil size={14} /></Link>}
                 </div>
@@ -82,13 +81,13 @@ export default function BoardPage({ kind }: { kind: Kind }) {
             </div>
           )}
         </div>
-        <div role="tablist" className="flex rounded-lg border bg-white p-0.5 dark:bg-stone-900">
-          {views.map(([v, l]) => <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className={cn("rounded-md px-3 py-1.5 text-sm", view === v && "bg-brand text-white")}>{l}</button>)}
+        <div role="tablist" className="flex rounded-lg border bg-card p-0.5 ">
+          {views.map(([v, l]) => <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className={cn("rounded-md px-3 py-1.5 text-sm", view === v && "bg-accent text-on-accent")}>{l}</button>)}
         </div>
         {view === "kanban" && (
-          <div role="tablist" className="flex rounded-lg border bg-white p-0.5 dark:bg-stone-900">
-            <button role="tab" aria-selected={!today} onClick={() => setToday(false)} className={cn("rounded-md px-3 py-1.5 text-sm", !today && "bg-stone-200 dark:bg-stone-700")}>همه</button>
-            <button role="tab" aria-selected={today} onClick={() => setToday(true)} className={cn("rounded-md px-3 py-1.5 text-sm", today && "bg-stone-200 dark:bg-stone-700")}>امروز و تاریخ گذشته</button>
+          <div role="tablist" className="flex rounded-lg border bg-card p-0.5 ">
+            <button role="tab" aria-selected={!today} onClick={() => setToday(false)} className={cn("rounded-md px-3 py-1.5 text-sm", !today && "bg-card2 ")}>همه</button>
+            <button role="tab" aria-selected={today} onClick={() => setToday(true)} className={cn("rounded-md px-3 py-1.5 text-sm", today && "bg-card2 ")}>امروز و تاریخ گذشته</button>
           </div>
         )}
         <Input className="w-52" placeholder="جستجو: عنوان، شماره، شخص" value={q} onChange={(e) => setQ(e.target.value)} aria-label="جستجو" />
@@ -97,7 +96,6 @@ export default function BoardPage({ kind }: { kind: Kind }) {
         <Button variant="ghost" aria-label="بازخوانی" onClick={() => { setRk((k) => k + 1); qc.invalidateQueries({ queryKey: ["board"] }); }}><RefreshCw size={16} /></Button>
         <Button className="mr-auto" onClick={() => setAdd(true)}><Plus size={16} /> {KIND[kind].add}</Button>
       </div>
-      {toast && <div role="status" className="fixed bottom-4 left-4 z-50 rounded-lg bg-stone-900 px-4 py-2 text-sm text-white shadow-lg">{toast}</div>}
       <div className="flex gap-3">
         {showQuick && <QuickFilter kind={kind} value={quick} onChange={setQuick} onClose={() => setShowQuick(false)} onAdvanced={() => { setAdvOpen(true); setView("list"); }} />}
         <div className="min-w-0 flex-1">
@@ -114,7 +112,7 @@ export default function BoardPage({ kind }: { kind: Kind }) {
         <p className="text-sm">«{won?.title}» به مرحله پایانی رسید. معامله موفق شد؟</p>
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setWon(null)}>فعلاً نه</Button>
-          <Button className="bg-green-600 hover:bg-green-700" onClick={() => won && markWon(won)}>موفق شد</Button>
+          <Button className="bg-success-solid hover:bg-success-solid" onClick={() => won && markWon(won)}>موفق شد</Button>
         </div>
       </Modal>
       <Modal open={add} onClose={() => setAdd(false)} title={KIND[kind].add}>

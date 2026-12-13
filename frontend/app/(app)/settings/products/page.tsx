@@ -34,7 +34,7 @@ export default function ProductsPage() {
         <Button variant="outline" onClick={() => setBulk(true)}>تغییر قیمت گروهی</Button>
         <Link href="/settings/import" className="text-sm text-brand hover:underline">ورود از اکسل</Link>
       </div>
-      {err && <p role="alert" className="text-sm text-red-600">{err}</p>}
+      {err && <p role="alert" className="text-sm text-danger">{err}</p>}
       <div className="grid gap-4 md:grid-cols-[14rem_1fr]">
         <aside className="space-y-1 text-sm" aria-label="گروه‌ها">
           <button onClick={() => setGid("")} className={cn("flex w-full justify-between rounded-lg px-2 py-1.5", !gid && "bg-brand-soft text-brand")}>همه محصولات <span>{faDigits(groups.data?.total ?? 0)}</span></button>
@@ -48,13 +48,13 @@ export default function ProductsPage() {
         <div>
           {list.data && list.data.items.length === 0 ? <Empty title="محصولی پیدا نشد" /> : (
             <table className="w-full text-sm" data-testid="products-table">
-              <thead><tr className="border-b text-right text-xs text-stone-500"><th className="p-2">عنوان</th><th>کد</th><th>واحد</th><th>قیمت</th><th>موجودی (تهران / اصفهان)</th><th>فعال</th><th>گروه</th><th></th></tr></thead>
+              <thead><tr className="border-b text-right text-xs text-hint"><th className="p-2">عنوان</th><th>کد</th><th>واحد</th><th>قیمت</th><th>موجودی (تهران / اصفهان)</th><th>فعال</th><th>گروه</th><th></th></tr></thead>
               <tbody>
                 {list.data?.items.map((p: any) => (
                   <tr key={p.id} className="border-b" data-testid="product-row">
-                    <td className="p-2"><b>{p.title}</b>{p.description && <div className="text-xs text-stone-400">{p.description}</div>}</td>
+                    <td className="p-2"><b>{p.title}</b>{p.description && <div className="text-xs text-hint">{p.description}</div>}</td>
                     <td dir="ltr" className="text-right">{p.code}</td><td>{p.unit}</td><td>{money(p.price)}</td>
-                    <td>{faDigits(p.stock?.tehran?.on_hand ?? 0)} / {faDigits(p.stock?.isfahan?.on_hand ?? 0)}{Object.values(p.stock ?? {}).some((s: any) => s.reserved) && <span className="mr-1 text-xs text-amber-600">(رزرو {faDigits(Object.values(p.stock).reduce((a: number, s: any) => a + s.reserved, 0) as number)})</span>}</td>
+                    <td>{faDigits(p.stock?.tehran?.on_hand ?? 0)} / {faDigits(p.stock?.isfahan?.on_hand ?? 0)}{Object.values(p.stock ?? {}).some((s: any) => s.reserved) && <span className="mr-1 text-xs text-warning">(رزرو {faDigits(Object.values(p.stock).reduce((a: number, s: any) => a + s.reserved, 0) as number)})</span>}</td>
                     <td><input type="checkbox" aria-label={`فعال بودن ${p.title}`} checked={p.active} onChange={(e) => wrap(() => api(`/products/${p.id}`, { method: "PATCH", json: { active: e.target.checked } }))} /></td>
                     <td>{p.group ?? "—"}</td>
                     <td><Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => setEdit(p)}>ویرایش</Button></td>
@@ -101,7 +101,7 @@ function ProductDialog({ p, groups, defaultGroup, onClose, onSaved }: { p: any |
         <div><Label>مالیات ٪</Label><Input value={f.tax_percent} onChange={(e) => set("tax_percent", e.target.value)} aria-label="مالیات محصول" /></div>
         <div className="col-span-2 grid grid-cols-3 gap-2">{Object.entries(WH).map(([k, l]) => <div key={k}><Label>موجودی {l}</Label><Input value={stock[k]} onChange={(e) => setStock({ ...stock, [k]: e.target.value })} aria-label={`موجودی ${l}`} /></div>)}</div>
       </div>
-      {err && <p role="alert" className="mt-2 text-sm text-red-600">{err}</p>}
+      {err && <p role="alert" className="mt-2 text-sm text-danger">{err}</p>}
       <div className="mt-4 flex justify-between">
         {p ? <Button variant="danger" onClick={async () => { try { const r = await api(`/products/${p.id}`, { method: "DELETE" }); if (r.result === "deactivated") alert("این محصول در معامله یا سند استفاده شده بود؛ فقط غیرفعال شد."); onSaved(); } catch (e) { setErr(e instanceof ApiError ? e.message : "خطا"); } }}>حذف</Button> : <span />}
         <div className="flex gap-2"><Button variant="ghost" onClick={onClose}>انصراف</Button><Button onClick={save}>ذخیره</Button></div>
@@ -124,14 +124,14 @@ function BulkPrice({ groups, defaultGroup, onClose, onDone }: { groups: any[]; d
           <Label>درصد تغییر (منفی = کاهش)</Label><Input className="w-24" value={pct} onChange={(e) => { setPct(e.target.value); setPrev(null); }} aria-label="درصد تغییر قیمت" />
           <Button variant="outline" onClick={async () => { setErr(null); try { setPrev(await call(false)); } catch (e) { setErr(e instanceof ApiError ? e.message : "خطا"); } }}>پیش‌نمایش</Button>
         </div>
-        <p className="text-xs text-stone-500">قیمت اسناد و معاملاتی که قبلاً ساخته شده تغییر نمی‌کند.</p>
+        <p className="text-xs text-hint">قیمت اسناد و معاملاتی که قبلاً ساخته شده تغییر نمی‌کند.</p>
         {prev && (
           <>
             <p data-testid="bulk-preview">{faDigits(prev.count)} محصول تغییر می‌کند. نمونه: {prev.changes.slice(0, 3).map((c: any) => `${c.title}: ${money(c.old)} ← ${money(c.new)}`).join(" | ")}</p>
             <Button onClick={async () => { try { await call(true); onDone(); } catch (e) { setErr(e instanceof ApiError ? e.message : "خطا"); } }}>اعمال تغییر روی {faDigits(prev.count)} محصول</Button>
           </>
         )}
-        {err && <p role="alert" className="text-red-600">{err}</p>}
+        {err && <p role="alert" className="text-danger">{err}</p>}
       </div>
     </WideModal>
   );

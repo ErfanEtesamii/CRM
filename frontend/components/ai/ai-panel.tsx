@@ -16,6 +16,6 @@ export function AiPanel({ itemId, personId }: { itemId?: string; personId?: stri
       <Button variant="outline" disabled={busy} onClick={() => run("خلاصه", "summarize", ref, (r) => r.bullets)}>خلاصه‌ی سابقه</Button>
       <Button variant="outline" disabled={busy} onClick={() => run("اقدام بعدی", "next-action", ref, (r) => [r.action, r.reason])}>اقدام بعدی پیشنهادی</Button>
       <Button variant="outline" disabled={busy} onClick={() => run("پیش‌نویس پیامک", "draft", { ...ref, kind: "sms", instruction: "پیگیری" }, (r) => [r.text])}>پیش‌نویس پیامک</Button></div>
-      {err && <p role="alert" className="text-red-600">{err}</p>}
-      {out && <div><p className="text-xs text-stone-500">{out.title} (پیشنهاد هوش مصنوعی؛ قبل از استفاده بررسی کنید)</p><ul className="list-disc space-y-1 pr-5">{out.body.map((b, i) => <li key={i}>{b}</li>)}</ul></div>}</div>);
+      {err && <p role="alert" className="text-danger">{err}</p>}
+      {out && <div><p className="text-xs text-hint">{out.title} (پیشنهاد هوش مصنوعی؛ قبل از استفاده بررسی کنید)</p><ul className="list-disc space-y-1 pr-5">{out.body.map((b, i) => <li key={i}>{b}</li>)}</ul></div>}</div>);
 }

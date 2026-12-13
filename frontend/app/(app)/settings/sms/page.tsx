@@ -7,7 +7,7 @@ import { api, ApiError } from "@/lib/api";
 import { toAsciiDigits } from "@/lib/fa";
 import { useSmsLines, useSmsMeta, useSmsTemplates } from "@/lib/sms";
 import { useUsers } from "@/lib/pipelines";
-import { Badge, Button, Input, Label, Select } from "@/components/ui";
+import { Badge, Button, Input, Label, Select, ListSkeleton } from "@/components/ui";
 
 const TABS = [["lines", "خط‌ها"], ["templates", "پیامک‌های آماده"], ["rules", "قوانین پیامک ورودی"], ["bulk", "قوانین ارسال انبوه"]] as const;
 
@@ -21,9 +21,9 @@ export default function SmsSettings() {
       <h1 className="text-xl font-bold">تنظیمات پیامک</h1>
       <div role="tablist" className="flex gap-1 border-b">
         {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setMsg(null); }}
-          className={`px-3 py-2 text-sm ${tab === k ? "border-b-2 border-brand font-bold text-brand" : "text-stone-600"}`}>{l}</button>)}
+          className={`px-3 py-2 text-sm ${tab === k ? "border-b-2 border-brand font-bold text-brand" : "text-hint"}`}>{l}</button>)}
       </div>
-      {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={msg.tone === "err" ? "text-sm text-red-600" : "text-sm text-green-700"}>{msg.text}</p>}
+      {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={msg.tone === "err" ? "text-sm text-danger" : "text-sm text-success"}>{msg.text}</p>}
       {tab === "lines" && <Lines ok={ok} bad={bad} />}
       {tab === "templates" && <Templates ok={ok} bad={bad} />}
       {tab === "rules" && <Rules ok={ok} bad={bad} />}
@@ -63,13 +63,13 @@ function LineCard({ l, save, test, drivers }: { l: any; save: (l: any, p: any) =
   const gateway = l.driver === "android_gateway";
   return (
     <div className="space-y-3 rounded-xl border p-3" data-testid="sms-line">
-      <div className="flex flex-wrap items-center gap-2"><b>{l.name}</b><Badge tone={l.active ? "green" : "stone"}>{l.active ? "فعال" : "غیرفعال"}</Badge>{l.is_default && <Badge tone="brand">پیش‌فرض</Badge>}<span className="text-xs text-stone-500">{drivers[l.driver] ?? l.driver}</span></div>
+      <div className="flex flex-wrap items-center gap-2"><b>{l.name}</b><Badge tone={l.active ? "green" : "stone"}>{l.active ? "فعال" : "غیرفعال"}</Badge>{l.is_default && <Badge tone="brand">پیش‌فرض</Badge>}<span className="text-xs text-hint">{drivers[l.driver] ?? l.driver}</span></div>
       <div className="grid gap-2 md:grid-cols-3">
         {gateway ? <>{f("local_url", "نشانی محلی گوشی (Local)")}{f("cloud_url", "نشانی ابری (Cloud)")}{f("username", "نام کاربری")}{f("password", "رمز")}</>
           : <>{f("api_url", "نشانی سرویس")}{f("username", "نام کاربری")}{f("password", "رمز / کلید")}{f("sender", "شماره فرستنده")}</>}
         <div><Label>فاصله‌ی ارسال (ثانیه)</Label><Input dir="ltr" aria-label={`فاصله ${l.name}`} value={interval} onChange={(e) => setInterval_(toAsciiDigits(e.target.value))} /></div>
       </div>
-      {gateway && l.config?.webhook_token && <p className="text-xs text-stone-500" dir="ltr">Webhook: {`{PUBLIC_URL}/api/v1/sms/webhook/${l.id}/<token>`} (token در تنظیمات گیت‌وی ثبت می‌شود)</p>}
+      {gateway && l.config?.webhook_token && <p className="text-xs text-hint" dir="ltr">Webhook: {`{PUBLIC_URL}/api/v1/sms/webhook/${l.id}/<token>`} (token در تنظیمات گیت‌وی ثبت می‌شود)</p>}
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <label><input type="checkbox" checked={l.active} onChange={(e) => save(l, { active: e.target.checked })} /> فعال</label>
         <label><input type="checkbox" checked={l.receives_inbound} onChange={(e) => save(l, { receives_inbound: e.target.checked })} /> دریافت پیامک ورودی</label>
@@ -103,14 +103,14 @@ function Templates({ ok, bad }: P) {
             {Object.entries(meta.data?.template_kinds ?? {}).map(([k, v]) => <option key={k} value={k}>{v as string}</option>)}</Select></div>
         </div>
         <div><Label>متن (متغیرهای دیدار مثل [*contact.FirstName*] خودکار تبدیل می‌شوند)</Label>
-          <textarea aria-label="متن پیامک آماده" rows={3} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} className="w-full rounded-lg border border-stone-300 bg-white p-2 text-sm dark:border-stone-700 dark:bg-stone-900" /></div>
-        <div className="flex flex-wrap gap-1">{Object.entries(meta.data?.placeholders ?? {}).map(([k, v]) => <button key={k} className="rounded bg-stone-100 px-1.5 py-0.5 text-xs" onClick={() => setF({ ...f, body: `${f.body}{{${k}}}` })}>{v as string}</button>)}</div>
-        {prev && <p className="text-xs text-stone-500">{prev.chars.toLocaleString("fa-IR")} نویسه · {prev.parts.toLocaleString("fa-IR")} بخش</p>}
+          <textarea aria-label="متن پیامک آماده" rows={3} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} className="w-full rounded-lg border border-line bg-card p-2 text-sm " /></div>
+        <div className="flex flex-wrap gap-1">{Object.entries(meta.data?.placeholders ?? {}).map(([k, v]) => <button key={k} className="rounded bg-ov px-1.5 py-0.5 text-xs" onClick={() => setF({ ...f, body: `${f.body}{{${k}}}` })}>{v as string}</button>)}</div>
+        {prev && <p className="text-xs text-hint">{prev.chars.toLocaleString("fa-IR")} نویسه · {prev.parts.toLocaleString("fa-IR")} بخش</p>}
         <Button onClick={add} disabled={!f.title.trim() || !f.body.trim()}>افزودن</Button>
       </div>
       {(tpls.data?.items ?? []).map((t) => <div key={t.id} className="flex items-start justify-between gap-2 rounded-lg border p-2 text-sm">
-        <div><b>{t.title}</b> <Badge>{t.kind_label}</Badge><p className="text-stone-600" dir="auto">{t.body}</p></div>
-        <button className="text-red-600" onClick={() => del(t.id)} aria-label={`حذف ${t.title}`}>حذف</button></div>)}
+        <div><b>{t.title}</b> <Badge>{t.kind_label}</Badge><p className="text-hint" dir="auto">{t.body}</p></div>
+        <button className="text-danger" onClick={() => del(t.id)} aria-label={`حذف ${t.title}`}>حذف</button></div>)}
     </div>
   );
 }
@@ -145,18 +145,18 @@ function Rules({ ok, bad }: P) {
           <div><Label>پیش‌شماره فرستنده</Label><Input dir="ltr" aria-label="پیش‌شماره" placeholder="0912, 0935" value={f.prefixes} onChange={(e) => setF({ ...f, prefixes: e.target.value })} /></div>
         </div>
         <label className="text-sm"><input type="checkbox" checked={f.must_contact} onChange={(e) => setF({ ...f, must_contact: e.target.checked })} /> فقط اگر فرستنده در مخاطبان باشد</label>
-        {f.actions.map((a: any, i: number) => <div key={i} className="flex flex-wrap items-center gap-2 rounded bg-stone-50 p-2 text-sm">
+        {f.actions.map((a: any, i: number) => <div key={i} className="flex flex-wrap items-center gap-2 rounded bg-card p-2 text-sm">
           <b>{ACTIONS[a.kind]}</b>
           {a.kind === "auto_reply" && <Select aria-label="قالب پاسخ" value={a.template_id ?? ""} onChange={(e) => setAct(i, { template_id: e.target.value })}><option value="">قالب…</option>{(tpls.data?.items ?? []).map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}</Select>}
           {a.kind === "forward" && <Input dir="ltr" aria-label="شماره‌ها" className="max-w-xs" placeholder="09…" value={a.numbers ?? ""} onChange={(e) => setAct(i, { numbers: e.target.value })} />}
           {a.kind === "call_url" && <Input dir="ltr" aria-label="آدرس" className="max-w-sm" placeholder="https://…" value={a.url ?? ""} onChange={(e) => setAct(i, { url: e.target.value })} />}
-          <button className="text-red-600" onClick={() => setF({ ...f, actions: f.actions.filter((_: any, j: number) => j !== i) })}>×</button></div>)}
+          <button className="text-danger" onClick={() => setF({ ...f, actions: f.actions.filter((_: any, j: number) => j !== i) })}>×</button></div>)}
         <Select aria-label="افزودن عمل" value="" onChange={(e) => addAct(e.target.value)}><option value="">افزودن عمل…</option>{Object.entries(ACTIONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
         <div><Button onClick={add} disabled={!f.title.trim() || f.actions.length === 0}>ذخیره‌ی قانون</Button></div>
       </div>
       {(rules.data?.items ?? []).map((r) => <div key={r.id} data-testid="sms-rule" className="flex items-center justify-between rounded-lg border p-2 text-sm">
-        <div><b>{r.title}</b> <span className="text-stone-500">{meta.data?.match_kinds?.[r.match_kind]} «{r.match_text}» ← {r.actions.map((a: any) => ACTIONS[a.kind ?? a.type]).join("، ")}</span></div>
-        <div className="flex gap-3"><button onClick={() => toggle(r)}>{r.active ? "غیرفعال" : "فعال"}</button><button className="text-red-600" onClick={() => del(r)}>حذف</button></div></div>)}
+        <div><b>{r.title}</b> <span className="text-hint">{meta.data?.match_kinds?.[r.match_kind]} «{r.match_text}» ← {r.actions.map((a: any) => ACTIONS[a.kind ?? a.type]).join("، ")}</span></div>
+        <div className="flex gap-3"><button onClick={() => toggle(r)}>{r.active ? "غیرفعال" : "فعال"}</button><button className="text-danger" onClick={() => del(r)}>حذف</button></div></div>)}
     </div>
   );
 }
@@ -167,7 +167,7 @@ function Bulk({ ok, bad }: P) {
   const q = useQuery<any>({ queryKey: ["sms-settings"], queryFn: () => api("/sms/settings") });
   const [f, setF] = useState<any>(null);
   useEffect(() => { if (q.data && !f) setF(q.data); }, [q.data, f]);
-  if (!f) return <p className="text-sm text-stone-500">در حال بارگذاری…</p>;
+  if (!f) return <ListSkeleton rows={6} />;
   const toggle = (k: string, id: string) => setF({ ...f, [k]: f[k].includes(id) ? f[k].filter((x: string) => x !== id) : [...f[k], id] });
   async function save() {
     try { await api("/sms/settings", { method: "PUT", json: { ...f, bulk_approval_threshold: Number(toAsciiDigits(String(f.bulk_approval_threshold))) || 1, max_attempts: Number(toAsciiDigits(String(f.max_attempts))) || 3 } }); qc.invalidateQueries({ queryKey: ["sms-settings"] }); ok("تنظیمات ذخیره شد"); } catch (e) { bad(e); }
@@ -183,7 +183,7 @@ function Bulk({ ok, bad }: P) {
       </div>
       {who("reviewers", "بازبین‌های نام گیرندگان")}
       {who("report_recipients", "دریافت‌کنندگان گزارش و اعلان")}
-      <p className="text-xs text-stone-500">پیامک‌های تبلیغاتی در ساعت سکوت ارسال نمی‌شوند؛ کد تأیید و پیامک‌های تراکنشی مشمول نیستند.</p>
+      <p className="text-xs text-hint">پیامک‌های تبلیغاتی در ساعت سکوت ارسال نمی‌شوند؛ کد تأیید و پیامک‌های تراکنشی مشمول نیستند.</p>
       <Button onClick={save}>ذخیره</Button>
     </div>
   );

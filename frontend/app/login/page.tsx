@@ -1,8 +1,16 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Card, Input, Label } from "@/components/ui";
+import { AlertTriangle, Eye, EyeOff, Moon, Sun } from "lucide-react";
+import { Button, Input, Label } from "@/components/ui";
+import { useTheme } from "@/components/providers";
 import { ApiError, login } from "@/lib/api";
+
+function ThemeToggleLite() {
+  const { mode, setMode } = useTheme();
+  const dark = mode === "dark" || (mode === "system" && typeof document !== "undefined" && document.documentElement.dataset.theme === "dark");
+  return <button aria-label={dark ? "تم روشن" : "تم تاریک"} onClick={() => setMode(dark ? "light" : "dark")} className="flex h-11 w-11 items-center justify-center rounded-md text-hint hover:bg-ov hover:text-text">{dark ? <Sun size={18} /> : <Moon size={18} />}</button>;
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -11,6 +19,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [forgot, setForgot] = useState(false);
+  const [show, setShow] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -27,31 +36,56 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-sm p-6">
-        <h1 className="mb-1 text-xl font-bold text-brand">فرازهنر</h1>
-        <p className="mb-6 text-sm text-stone-500">برای ورود به سامانه مدیریت مشتریان، ایمیل و رمز عبور خود را وارد کنید.</p>
-        {forgot ? (
-          <div className="space-y-3 text-sm">
-            <p>برای بازیابی رمز عبور با مدیر سیستم تماس بگیرید تا رمز تازه برایتان تعیین کند.</p>
-            <Button variant="outline" onClick={() => setForgot(false)}>بازگشت به ورود</Button>
+    <main className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <section className="relative flex flex-col justify-between overflow-hidden p-8 text-[var(--rail-fg)] max-lg:hidden" style={{ background: "linear-gradient(160deg, var(--panel-a) 0%, var(--panel-b) 100%)" }}>
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-md bg-accent text-xl font-black text-on-accent" aria-hidden>ف</span>
+          <span className="text-xl font-extrabold">فرازهنر</span>
+        </div>
+        <div className="max-w-md space-y-5">
+          <h2 className="text-3xl font-bold leading-tight">همه‌ی مشتری‌ها، معامله‌ها و پیگیری‌ها در یک جا</h2>
+          <ul className="space-y-3 text-[15px] opacity-90">
+            <li className="flex gap-3"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-accent" aria-hidden />هر روز می‌دانید کدام پیگیری عقب افتاده است.</li>
+            <li className="flex gap-3"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-teal" aria-hidden />سفارش‌های سایت و بازارها خودکار وارد می‌شوند.</li>
+            <li className="flex gap-3"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-accent" aria-hidden />پیامک، تیکت و باشگاه مشتریان کنار پرونده‌ی هر مشتری است.</li>
+          </ul>
+        </div>
+        <p className="text-xs opacity-60">مدیریت ارتباط با مشتری فرازهنر</p>
+      </section>
+      <section className="relative flex items-center justify-center p-4 sm:p-8">
+        <div className="absolute left-4 top-4"><ThemeToggleLite /></div>
+        <div className="w-full max-w-sm">
+          <div className="mb-8 flex items-center gap-3 lg:hidden">
+            <span className="flex h-10 w-10 items-center justify-center rounded-md bg-accent text-lg font-black text-on-accent" aria-hidden>ف</span>
+            <span className="text-lg font-extrabold">فرازهنر</span>
           </div>
-        ) : (
-          <form onSubmit={submit} className="space-y-4">
-            <div>
-              <Label htmlFor="email">ایمیل</Label>
-              <Input id="email" type="email" dir="ltr" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <h1 className="mb-1 text-2xl font-bold">ورود</h1>
+          <p className="mb-6 text-sm text-hint">ایمیل و رمز عبور خود را وارد کنید.</p>
+          {forgot ? (
+            <div className="space-y-3 text-sm">
+              <p>برای بازیابی رمز عبور با مدیر سیستم تماس بگیرید تا رمز تازه برایتان تعیین کند.</p>
+              <Button variant="outline" onClick={() => setForgot(false)}>بازگشت به ورود</Button>
             </div>
-            <div>
-              <Label htmlFor="password">رمز عبور</Label>
-              <Input id="password" type="password" dir="ltr" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-            </div>
-            {error && <p role="alert" className="rounded-lg bg-red-50 p-2 text-sm text-red-700">{error}</p>}
-            <Button type="submit" className="w-full" disabled={busy}>{busy ? "در حال ورود…" : "ورود"}</Button>
-            <button type="button" className="text-sm text-stone-500 underline" onClick={() => setForgot(true)}>رمز عبور را فراموش کرده‌ام</button>
-          </form>
-        )}
-      </Card>
+          ) : (
+            <form onSubmit={submit} className="space-y-4">
+              <div>
+                <Label htmlFor="email">ایمیل</Label>
+                <Input id="email" type="email" dir="ltr" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              </div>
+              <div>
+                <Label htmlFor="password">رمز عبور</Label>
+                <div className="relative">
+                  <Input id="password" type={show ? "text" : "password"} dir="ltr" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required className="pl-11" />
+                  <button type="button" aria-label={show ? "پنهان کردن رمز" : "نمایش رمز"} onClick={() => setShow(!show)} className="absolute left-1 top-1 flex h-9 w-9 items-center justify-center rounded-md text-hint hover:text-text">{show ? <EyeOff size={16} /> : <Eye size={16} />}</button>
+                </div>
+              </div>
+              {error && <p role="alert" className="flex items-center gap-2 rounded-md bg-danger-soft p-3 text-sm text-danger"><AlertTriangle size={16} aria-hidden />{error}</p>}
+              <Button type="submit" size="lg" className="w-full" loading={busy}>{busy ? "در حال ورود…" : "ورود"}</Button>
+              <button type="button" className="text-sm text-hint underline-offset-4 hover:text-text hover:underline" onClick={() => setForgot(true)}>رمز عبور را فراموش کرده‌ام</button>
+            </form>
+          )}
+        </div>
+      </section>
     </main>
   );
 }

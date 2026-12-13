@@ -75,7 +75,7 @@ function Editor() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-4">
-        <div className="w-72"><label className="text-sm text-stone-500" htmlFor="pname">نام کاریز</label><Input id="pname" value={name} onChange={(e) => setName(e.target.value)} /></div>
+        <div className="w-72"><label className="text-sm text-hint" htmlFor="pname">نام کاریز</label><Input id="pname" value={name} onChange={(e) => setName(e.target.value)} /></div>
         {kind === "deal" && (
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={useProb} onChange={(e) => setUseProb(e.target.checked)} /> احتمال موفقیت معامله
             <Info text="هر مرحله یک احتمال پیش‌فرض دارد؛ با ورود معامله به مرحله، احتمال آن تنظیم می‌شود و در پیش‌بینی، جمع وزنی از آن ساخته می‌شود." /></label>
@@ -88,7 +88,7 @@ function Editor() {
         {stages.map((s, i) => (
           <div key={s.key} className="flex items-stretch gap-1">
             <Card className="w-60 shrink-0 space-y-2 text-sm" >
-              <div draggable onDragStart={() => setDrag(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => drop(i)} className="flex cursor-grab items-center gap-1 text-stone-400" aria-label="جابه‌جایی"><GripVertical size={14} /> مرحله {faDigits(i + 1)}</div>
+              <div draggable onDragStart={() => setDrag(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => drop(i)} className="flex cursor-grab items-center gap-1 text-hint" aria-label="جابه‌جایی"><GripVertical size={14} /> مرحله {faDigits(i + 1)}</div>
               <div className="flex gap-1">
                 <Input className="w-12 text-center" value={s.emoji} onChange={(e) => set(i, { emoji: e.target.value })} aria-label="ایموجی" placeholder="🙂" />
                 <Input value={s.name} onChange={(e) => set(i, { name: e.target.value })} placeholder="عنوان مرحله" aria-label="عنوان مرحله" />
@@ -106,15 +106,15 @@ function Editor() {
               {s.rotten_days !== null && <Input value={faDigits(s.rotten_days)} onChange={(e) => set(i, { rotten_days: Math.max(1, num(e.target.value)) })} aria-label="روزهای فاسد" />}
               <label className="flex items-center gap-2"><input type="checkbox" checked={s.is_final} onChange={(e) => set(i, { is_final: e.target.checked })} /> مرحله پایانی
                 <Info text="با ورود معامله به این مرحله، «موفق شد» پیشنهاد می‌شود." /></label>
-              <p className="text-xs text-stone-400">برنامه پیگیری مرحله: در بخش اتوماسیون</p>
-              {s.id && counts.data?.[s.id] ? <p className="text-xs text-stone-500">{faDigits(counts.data[s.id])} مورد در این مرحله</p> : null}
-              <Button variant="ghost" className="w-full text-red-600" disabled={stages.length === 1} onClick={() => removeStage(i)}><Trash2 size={14} /> حذف مرحله</Button>
+              <p className="text-xs text-hint">برنامه پیگیری مرحله: در بخش اتوماسیون</p>
+              {s.id && counts.data?.[s.id] ? <p className="text-xs text-hint">{faDigits(counts.data[s.id])} مورد در این مرحله</p> : null}
+              <Button variant="ghost" className="w-full text-danger" disabled={stages.length === 1} onClick={() => removeStage(i)}><Trash2 size={14} /> حذف مرحله</Button>
             </Card>
-            <button aria-label="افزودن مرحله" title="افزودن مرحله" className="self-center rounded-full border bg-white p-1 text-brand hover:bg-brand-soft" onClick={() => { const a = [...stages]; a.splice(i + 1, 0, blank()); setStages(a); }}><Plus size={14} /></button>
+            <button aria-label="افزودن مرحله" title="افزودن مرحله" className="self-center rounded-full border bg-card p-1 text-brand hover:bg-brand-soft" onClick={() => { const a = [...stages]; a.splice(i + 1, 0, blank()); setStages(a); }}><Plus size={14} /></button>
           </div>
         ))}
       </div>
-      {err && <p className="text-sm text-red-600" role="alert">{err}</p>}
+      {err && <p className="text-sm text-danger" role="alert">{err}</p>}
       <div className="flex gap-2">
         <Button onClick={save}>ذخیره</Button>
         <Button variant="ghost" onClick={() => router.back()}>انصراف</Button>
@@ -143,7 +143,7 @@ function StageTarget({ ask, stages, onPick, onCancel }: { ask: { stage: S; count
         <option value="">مرحله مقصد…</option>
         {stages.filter((s) => s.id && s.key !== ask.stage.key).map((s) => <option key={s.key} value={s.id}>{s.name}</option>)}
       </Select>
-      <p className="text-xs text-stone-500">حذف پس از «ذخیره» انجام می‌شود و برای مالک سیستم اعلان امنیتی ارسال می‌شود.</p>
+      <p className="text-xs text-hint">حذف پس از «ذخیره» انجام می‌شود و برای مالک سیستم اعلان امنیتی ارسال می‌شود.</p>
       <div className="flex justify-end gap-2"><Button variant="ghost" onClick={onCancel}>انصراف</Button><Button variant="danger" disabled={!t} onClick={() => onPick(t)}>حذف و انتقال</Button></div>
     </div>
   );
@@ -158,7 +158,7 @@ function PipelineDelete({ others, onDelete, onCancel }: { others: any[]; onDelet
         <option value="">انتقال به…</option>
         {others.map((p) => <optgroup key={p.id} label={p.name}>{p.stages.map((s: any) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>)}
       </Select>
-      <p className="text-xs text-stone-500">اگر منتقل نکنید، موارد همراه کاریز بایگانی می‌شوند و فقط در لیست با فیلتر دیده می‌شوند. حذف کاریز یک رویداد امنیتی است.</p>
+      <p className="text-xs text-hint">اگر منتقل نکنید، موارد همراه کاریز بایگانی می‌شوند و فقط در لیست با فیلتر دیده می‌شوند. حذف کاریز یک رویداد امنیتی است.</p>
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="ghost" onClick={onCancel}>انصراف</Button>
         <Button variant="outline" onClick={() => onDelete("", true)}>حذف و بایگانی موارد</Button>

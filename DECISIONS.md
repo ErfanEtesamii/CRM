@@ -176,3 +176,7 @@ Choices made where SPEC.md was silent or ambiguous (Part 0 rule 4). Newest at th
 158. **My day** shows at most 300 overdue items plus the true `overdue_total` (a worst-case owner had 9,109 overdue rows; the list took ~1 s).
 159. **Analytics full rebuild is chunked** (3,000 ids per query) to stay under PostgreSQL's 32,767-parameter limit; the dashboard memoizes `deals_created` per request session.
 160. **Backups:** daily 23:30 UTC, pg_dump custom + files tar + sha256, verified with `pg_restore --list`; restore is destructive and requires `CONFIRM_RESTORE=yes`.
+161. **UI language = AttendanceHub tokens** (`frontend/app/tokens.css` copied from the hub): dark default, light equal citizen; amber accent only for primary actions and the active state. Components use semantic Tailwind colours; raw palette classes are forbidden (`npm run lint:colors`).
+162. **Navigation** is grouped (کار روزانه، فروش، ارتباط، مشتریان، تحلیل، مدیریت); all settings pages moved under the `/settings` hub (URLs unchanged). Mobile gets a drawer and a bottom tab bar.
+163. **Global toast:** `useToast()`; `useFlash()` keeps the old `setToast(text)` call sites working (text ending in a success verb shows as success, anything else as an error).
+164. **Chart colours** come from tokens (amber, teal, brand, purple, blue, green, orange, red) so they follow the theme.

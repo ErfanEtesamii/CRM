@@ -65,13 +65,13 @@ export default function ImportPage() {
           <div><Label htmlFor="imp-ent">نوع اطلاعات</Label>
             <Select id="imp-ent" value={entity} onChange={(e) => { setEntity(e.target.value); setJob(null); setDry(null); }}>
               <option value="person">اشخاص</option><option value="company">شرکت‌ها</option></Select></div>
-          <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed px-4 py-2 text-sm hover:bg-stone-50">
+          <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed px-4 py-2 text-sm hover:bg-ov">
             <Upload size={16} /> انتخاب فایل xlsx یا csv
             <input type="file" accept=".xlsx,.csv" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} aria-label="فایل ورود اطلاعات" />
           </label>
-          {job && <span className="text-sm text-stone-600">{job.filename} — {faDigits(job.total)} ردیف (سطر عنوان: {faDigits(job.header_row ?? "")})</span>}
+          {job && <span className="text-sm text-hint">{job.filename} — {faDigits(job.total)} ردیف (سطر عنوان: {faDigits(job.header_row ?? "")})</span>}
         </div>
-        {err && <p role="alert" className="text-sm text-red-600">{err}</p>}
+        {err && <p role="alert" className="text-sm text-danger">{err}</p>}
       </Card>
 
       {job && job.status === "uploaded" && (
@@ -81,7 +81,7 @@ export default function ImportPage() {
             {job.headers.map((h: string, i: number) => (
               <div key={i} className="flex items-center gap-2 text-sm">
                 <span className="w-40 truncate" title={h}>{h}</span>
-                <span className="w-32 truncate text-xs text-stone-400">{job.preview?.[0]?.[i] ?? ""}</span>
+                <span className="w-32 truncate text-xs text-hint">{job.preview?.[0]?.[i] ?? ""}</span>
                 <Select aria-label={`فیلد ستون ${h}`} value={mapping[String(i)] ?? ""} onChange={(e) => setMapping({ ...mapping, [String(i)]: e.target.value })}>
                   <option value="">— وارد نشود —</option>
                   {job.fields.map((f: any) => <option key={f.key} value={f.key}>{f.label}{f.required ? " *" : ""}</option>)}
@@ -106,10 +106,10 @@ export default function ImportPage() {
               {counts(dry.counts)}
               <div className="max-h-72 overflow-auto rounded border">
                 <table className="w-full text-xs">
-                  <thead className="sticky top-0 bg-stone-50"><tr><th className="p-1">نتیجه</th>{dry.headers.map((h: string, i: number) => <th key={i} className="p-1 text-right">{h}</th>)}</tr></thead>
+                  <thead className="sticky top-0 bg-card"><tr><th className="p-1">نتیجه</th>{dry.headers.map((h: string, i: number) => <th key={i} className="p-1 text-right">{h}</th>)}</tr></thead>
                   <tbody>{dry.sample.map((r: any, i: number) => (
-                    <tr key={i} className={`border-t ${r.outcome === "error" ? "bg-red-50" : ""}`}>
-                      <td className="p-1 whitespace-nowrap">{r.outcome_label}{r.error && <span className="block text-red-600">{r.error}</span>}</td>
+                    <tr key={i} className={`border-t ${r.outcome === "error" ? "bg-danger-soft" : ""}`}>
+                      <td className="p-1 whitespace-nowrap">{r.outcome_label}{r.error && <span className="block text-danger">{r.error}</span>}</td>
                       {r.row.map((c: string, j: number) => <td key={j} className="p-1">{c}</td>)}
                     </tr>))}</tbody>
                 </table>
@@ -123,8 +123,8 @@ export default function ImportPage() {
       {job && job.status !== "uploaded" && (
         <Card className="space-y-2">
           <div className="flex items-center gap-2"><h2 className="font-medium">{job.filename}</h2><Badge tone={STATUS[job.status]?.[1]}>{STATUS[job.status]?.[0]}</Badge></div>
-          <div className="h-2 w-full rounded bg-stone-100" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
-            <div className="h-2 rounded bg-brand transition-all" style={{ width: `${job.status === "done" ? 100 : progress}%` }} />
+          <div className="h-2 w-full rounded bg-ov" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+            <div className="h-2 rounded bg-accent transition-all" style={{ width: `${job.status === "done" ? 100 : progress}%` }} />
           </div>
           {counts(job.counts)}
           {job.has_errors && <Button variant="outline" onClick={() => download(`/imports/${job.id}/errors`, "import-errors.xlsx")}>دانلود فایل خطاها</Button>}
@@ -134,7 +134,7 @@ export default function ImportPage() {
       <Card className="p-0">
         <h2 className="p-3 font-medium">سابقه ورود اطلاعات</h2>
         <table className="w-full text-sm">
-          <thead className="bg-stone-50 text-stone-500 dark:bg-stone-800"><tr>{["فایل", "نوع", "تاریخ", "وضعیت", "نتیجه", ""].map((h) => <th key={h} className="p-2 text-right font-medium">{h}</th>)}</tr></thead>
+          <thead className="bg-card text-hint "><tr>{["فایل", "نوع", "تاریخ", "وضعیت", "نتیجه", ""].map((h) => <th key={h} className="p-2 text-right font-medium">{h}</th>)}</tr></thead>
           <tbody>{(history.data ?? []).map((j: any) => (
             <tr key={j.id} className="border-t">
               <td className="p-2">{j.filename}</td><td className="p-2">{j.entity === "person" ? "اشخاص" : "شرکت‌ها"}</td>

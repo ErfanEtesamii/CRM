@@ -40,8 +40,8 @@ export default function AssignmentSettings() {
   return (
     <div className="max-w-4xl space-y-4">
       <h1 className="text-xl font-bold">تخصیص خودکار</h1>
-      <p className="text-xs text-stone-600">قوانین به ترتیب بررسی می‌شوند؛ اولین قانونی که شرطش برقرار باشد مالک را تعیین می‌کند.</p>
-      {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={msg.tone === "err" ? "text-sm text-red-600" : "text-sm text-green-700"}>{msg.text}</p>}
+      <p className="text-xs text-hint">قوانین به ترتیب بررسی می‌شوند؛ اولین قانونی که شرطش برقرار باشد مالک را تعیین می‌کند.</p>
+      {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={msg.tone === "err" ? "text-sm text-danger" : "text-sm text-success"}>{msg.text}</p>}
       {edit ? (
         <div className="grid gap-3 rounded-xl border p-4 md:grid-cols-2">
           <div><Label>نام</Label><Input aria-label="نام قانون" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></div>
@@ -67,10 +67,10 @@ export default function AssignmentSettings() {
             <Button variant="ghost" onClick={() => move(i, -1)}>↑</Button><Button variant="ghost" onClick={() => move(i, 1)}>↓</Button>
             <Button variant="ghost" onClick={() => preview(r)}>پیش‌نمایش</Button><Button variant="ghost" onClick={() => setEdit({ ...r })}>ویرایش</Button><Button variant="ghost" onClick={() => del(r)}>حذف</Button>
           </div>
-          {prev[r.id] && <p className="text-xs text-stone-600">نفرات بعدی: {prev[r.id].map((p: any) => p.name ?? p.user_id).join(" ← ")}</p>}
+          {prev[r.id] && <p className="text-xs text-hint">نفرات بعدی: {prev[r.id].map((p: any) => p.name ?? p.user_id).join(" ← ")}</p>}
         </div>))}
       <h2 className="pt-2 font-bold">آخرین تخصیص‌ها</h2>
-      <ul className="space-y-1 text-sm">{(log.data?.items ?? log.data ?? []).slice(0, 20).map((l: any) => <li key={l.id}>{l.item_title ?? l.item_id} → {l.user_name ?? l.user_id} <span className="text-xs text-stone-500">({l.reason ?? l.method})</span></li>)}</ul>
+      <ul className="space-y-1 text-sm">{(log.data?.items ?? log.data ?? []).slice(0, 20).map((l: any) => <li key={l.id}>{l.item_title ?? l.item_id} → {l.user_name ?? l.user_id} <span className="text-xs text-hint">({l.reason ?? l.method})</span></li>)}</ul>
     </div>
   );
 }

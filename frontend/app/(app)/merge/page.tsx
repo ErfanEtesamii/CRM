@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeftRight } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
-import { Badge, Button, Card, Empty } from "@/components/ui";
+import { Badge, Button, Card, Empty, ListSkeleton } from "@/components/ui";
 
 function Merge() {
   const sp = useSearchParams();
@@ -22,7 +22,7 @@ function Merge() {
   useEffect(() => setChoices({}), [ids]);
   if (pv.error) return <Empty title="ادغام ممکن نیست" hint={(pv.error as Error).message} />;
   const d = pv.data;
-  if (!d) return <p className="text-sm text-stone-500">در حال بارگذاری…</p>;
+  if (!d) return <ListSkeleton rows={6} />;
   const survivor = d.a, loser = d.b;
   const moves = Object.values(d.moves_from_b).filter((m: any) => m.count > 0) as any[];
 
@@ -39,8 +39,8 @@ function Merge() {
 
   const side = (x: any, label: string) => (
     <Card className="space-y-1 text-sm">
-      <p className="text-xs text-stone-500">{label}</p>
-      <p className="font-bold">{x.title} <span className="text-xs font-normal text-stone-500">کد {faDigits(x.auto_code)}</span></p>
+      <p className="text-xs text-hint">{label}</p>
+      <p className="font-bold">{x.title} <span className="text-xs font-normal text-hint">کد {faDigits(x.auto_code)}</span></p>
       {x.system && <Badge tone="amber">رکورد سیستمی</Badge>}
       {x.phones.map((p: any) => <p key={p.id} dir="ltr" className="text-right">{faDigits(p.number)}</p>)}
       {x.emails.map((e: string) => <p key={e} dir="ltr" className="text-right">{e}</p>)}
@@ -58,11 +58,11 @@ function Merge() {
       </div>
       <Card className="p-0">
         <table className="w-full text-sm">
-          <thead className="bg-stone-50 text-stone-500 dark:bg-stone-800"><tr><th className="p-2 text-right">فیلد</th><th className="p-2 text-right">رکورد اصلی</th><th className="p-2 text-right">رکورد دوم</th></tr></thead>
+          <thead className="bg-card text-hint "><tr><th className="p-2 text-right">فیلد</th><th className="p-2 text-right">رکورد اصلی</th><th className="p-2 text-right">رکورد دوم</th></tr></thead>
           <tbody>
             {d.fields.filter((f: any) => f.a !== null || f.b !== null).map((f: any) => (
               <tr key={f.field} className="border-t">
-                <td className="p-2 text-stone-500">{f.label}</td>
+                <td className="p-2 text-hint">{f.label}</td>
                 {(["a", "b"] as const).map((s) => (
                   <td key={s} className="p-2">
                     {f.differs && f[s] !== null ? (
@@ -79,11 +79,11 @@ function Merge() {
       </Card>
       <Card className="text-sm">
         <h2 className="mb-1 font-medium">آنچه به رکورد اصلی منتقل می‌شود</h2>
-        {moves.length === 0 ? <p className="text-stone-500">مورد دیگری برای انتقال نیست.</p> :
+        {moves.length === 0 ? <p className="text-hint">مورد دیگری برای انتقال نیست.</p> :
           <ul className="list-disc pr-5">{moves.map((m: any) => <li key={m.label}>{faDigits(m.count)} {m.label}</li>)}</ul>}
-        <p className="mt-2 text-xs text-stone-500">شماره‌ها، ایمیل‌ها، آدرس‌ها و گروه‌ها یکی می‌شوند (تکراری‌ها حذف می‌شوند). فیلدهای خالی رکورد اصلی از رکورد دوم پر می‌شوند. آدرس قدیمی رکورد دوم به رکورد اصلی هدایت می‌شود.</p>
+        <p className="mt-2 text-xs text-hint">شماره‌ها، ایمیل‌ها، آدرس‌ها و گروه‌ها یکی می‌شوند (تکراری‌ها حذف می‌شوند). فیلدهای خالی رکورد اصلی از رکورد دوم پر می‌شوند. آدرس قدیمی رکورد دوم به رکورد اصلی هدایت می‌شود.</p>
       </Card>
-      {err && <p role="alert" className="text-sm text-red-600">{err}</p>}
+      {err && <p role="alert" className="text-sm text-danger">{err}</p>}
       <div className="flex gap-2"><Button disabled={busy || loser.system} onClick={confirmMerge}>ادغام</Button><Button variant="ghost" onClick={() => router.back()}>انصراف</Button></div>
     </div>
   );

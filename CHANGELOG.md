@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## [0.13.0] — 2026-12-13 — UI polish: AttendanceHub design language
+
+### Added
+- Design tokens copied from AttendanceHub (`app/tokens.css`): indigo surfaces, amber accent, teal second accent, dark default + full light theme with a toggle (light / dark / system), no flash on load.
+- Tailwind semantic colours (`bg-card`, `text-hint`, `bg-accent`, `text-success` …) and `npm run lint:colors` which fails on raw palette classes.
+- New primitives: Field, Textarea, Switch, Tabs, Menu, Drawer, ConfirmDialog, Avatar, Progress, Kbd, Skeleton/ListSkeleton/CardSkeleton, ErrorState, PageHeader; Modal now traps focus and is a bottom sheet on mobile; global toast (`useToast`, `useFlash`) replaces the per-page toasts.
+- Navigation: grouped collapsible rail (collapsible to icons, `[`), mobile drawer + bottom tab bar, quick-add menu, user menu, offline banner; `/settings` hub with search and a sub-navigation.
+- Login: two-column page with brand panel, password show/hide.
+- My day: KPI tiles; kanban: quiet column headers with stage colour bar, health strip and owner avatar on cards; charts use the token palette; tables share one sticky-header look.
+- PWA icons, manifest and offline page in the new palette.
+
+### Changed
+- ~770 raw colour classes replaced by semantic tokens; dark mode is now complete.
+- e2e `login-and-settings` follows the new settings navigation.
+
 ## [0.12.0] — 2026-12-13 — Part 12: hardening and go-live
 
 ### Added

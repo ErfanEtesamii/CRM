@@ -109,7 +109,7 @@ export default function ContactForm({ entity, open, onClose, initial, onSaved }:
             <div><Label htmlFor="cf-last">نام خانوادگی</Label><Input id="cf-last" value={f.last_name ?? ""} onChange={(e) => set("last_name", e.target.value)} /></div>
             {editing && <div className="col-span-2"><Label htmlFor="cf-dn">نام نمایشی (در پیامک‌ها استفاده می‌شود)</Label>
               <Input id="cf-dn" value={f.display_name ?? ""} onChange={(e) => set("display_name", e.target.value)} />
-              {initial?.name_raw && <p className="mt-1 text-xs text-stone-500">نام اصلی از فروشگاه: <span dir="ltr">{initial.name_raw}</span></p>}</div>}
+              {initial?.name_raw && <p className="mt-1 text-xs text-hint">نام اصلی از فروشگاه: <span dir="ltr">{initial.name_raw}</span></p>}</div>}
           </div>
         ) : (
           <div><Label htmlFor="cf-name">نام شرکت</Label><Input id="cf-name" value={f.name ?? ""} onChange={(e) => set("name", e.target.value)} /></div>
@@ -138,11 +138,11 @@ export default function ContactForm({ entity, open, onClose, initial, onSaved }:
           ))}
         </div>
         {dups.length > 0 && (
-          <div role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-sm">
+          <div role="status" className="rounded-lg border border-warning bg-warning-soft p-2 text-sm">
             <p className="font-medium">ممکن است تکراری باشد:</p>
             {dups.map((d) => (
               <p key={d.id}>{d.visible ? <Link className="text-brand underline" href={link(d)} target="_blank">{d.title}</Link> : <span>{d.title}</span>}
-                {" "}— {d.reasons.join("، ")} <span className="text-stone-500">(امتیاز {faDigits(d.score)})</span></p>
+                {" "}— {d.reasons.join("، ")} <span className="text-hint">(امتیاز {faDigits(d.score)})</span></p>
             ))}
           </div>
         )}
@@ -188,15 +188,15 @@ export default function ContactForm({ entity, open, onClose, initial, onSaved }:
         </div>
         <div><Label htmlFor="cf-notes">توضیحات</Label><Input id="cf-notes" value={f.notes_summary ?? ""} onChange={(e) => set("notes_summary", e.target.value)} /></div>
         {blocked && (
-          <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-2 text-sm">
+          <div role="alert" className="rounded-lg border border-danger bg-danger-soft p-2 text-sm">
             <p className="font-medium">{blocked.message}</p>
             {blocked.duplicates.map((d: any) => <p key={d.id}><Link className="text-brand underline" href={link(d)}>باز کردن «{d.title}»</Link> — {d.reasons.join("، ")}</p>)}
             {blocked.can_force
               ? <Button variant="outline" className="mt-2" onClick={() => save(true)}>با این حال جدید ثبت کن (شماره مشترک)</Button>
-              : <p className="mt-1 text-xs text-stone-600">برای ثبت با شماره تکراری، دسترسی «ثبت شخص تکراری» لازم است.</p>}
+              : <p className="mt-1 text-xs text-hint">برای ثبت با شماره تکراری، دسترسی «ثبت شخص تکراری» لازم است.</p>}
           </div>
         )}
-        {err && <p role="alert" className="text-sm text-red-600">{err}</p>}
+        {err && <p role="alert" className="text-sm text-danger">{err}</p>}
       </div>
       <div className="mt-3 flex justify-end gap-2">
         <Button variant="ghost" onClick={onClose}>انصراف</Button>

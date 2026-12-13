@@ -31,8 +31,8 @@ export default function RecordWork({ param, links, noteTarget }: { param: string
       {ui.modals}
       <Card>
         <div role="tablist" className="mb-3 flex gap-2 border-b pb-2 text-sm">
-          <button role="tab" aria-selected={tab === "activity"} onClick={() => setTab("activity")} className={cn("rounded-md px-3 py-1", tab === "activity" ? "bg-brand-soft text-brand" : "text-stone-500")}>فعالیت جدید</button>
-          <button role="tab" aria-selected={tab === "note"} onClick={() => setTab("note")} className={cn("rounded-md px-3 py-1", tab === "note" ? "bg-brand-soft text-brand" : "text-stone-500")}>یادداشت</button>
+          <button role="tab" aria-selected={tab === "activity"} onClick={() => setTab("activity")} className={cn("rounded-md px-3 py-1", tab === "activity" ? "bg-brand-soft text-brand" : "text-hint")}>فعالیت جدید</button>
+          <button role="tab" aria-selected={tab === "note"} onClick={() => setTab("note")} className={cn("rounded-md px-3 py-1", tab === "note" ? "bg-brand-soft text-brand" : "text-hint")}>یادداشت</button>
         </div>
         {tab === "activity" ? <ActivityForm key={key} links={links} compact onSaved={(r) => { setKey((k) => k + 1); ui.flash("فعالیت ثبت شد"); ui.refresh(r); reload(); }} /> : (
           <form className="space-y-2" onSubmit={async (e) => {
@@ -53,7 +53,7 @@ export default function RecordWork({ param, links, noteTarget }: { param: string
       </Card>
       <Card>
         <h2 className="mb-2 font-medium">فعالیت‌های برنامه‌ریزی‌شده {tl.data ? `(${faDigits(tl.data.planned.length)})` : ""}</h2>
-        {(tl.data?.planned ?? []).length === 0 ? <p className="text-sm text-stone-500">همه چیز در این پرونده مرتب است؛ فعالیتی برای آینده برنامه‌ریزی نشده.</p>
+        {(tl.data?.planned ?? []).length === 0 ? <p className="text-sm text-hint">همه چیز در این پرونده مرتب است؛ فعالیتی برای آینده برنامه‌ریزی نشده.</p>
           : <div className="space-y-2">{tl.data.planned.map((a: any) => <ActivityLine key={a.id} a={a} ui={ui} />)}</div>}
       </Card>
     </>
@@ -66,16 +66,16 @@ export function workEntries(tl: any, tab: string, onChange: () => void) {
   const out: { at: string; key: string; node: React.ReactNode }[] = [];
   if (tab === "all" || tab === "activities") {
     for (const a of tl.done) out.push({ at: a.done_at, key: `a${a.id}`, node: (
-      <li key={`a${a.id}`} className="flex gap-2 border-r-2 border-green-200 pr-3 text-sm">
+      <li key={`a${a.id}`} className="flex gap-2 border-r-2 border-success pr-3 text-sm">
         <TypeIcon icon={a.type?.icon} color={a.type?.color} />
-        <div><p className="font-medium">{a.title}</p>{a.result && <p className="text-stone-600">{a.result}</p>}
-          <p className="text-xs text-stone-500">{jDateTime(a.done_at)} · {a.owner.name}</p></div>
+        <div><p className="font-medium">{a.title}</p>{a.result && <p className="text-hint">{a.result}</p>}
+          <p className="text-xs text-hint">{jDateTime(a.done_at)} · {a.owner.name}</p></div>
       </li>) });
   }
   if (tab === "all" || tab === "notes") {
     for (const n of tl.notes) out.push({ at: n.created_at, key: `n${n.id}`, node: (
-      <li key={`n${n.id}`} className={cn("rounded-lg border p-2 text-sm", n.pinned ? "border-amber-300 bg-amber-50" : "border-stone-200")}>
-        <p className="text-xs text-stone-500">{n.author} · {jDateTime(n.created_at)}</p>
+      <li key={`n${n.id}`} className={cn("rounded-lg border p-2 text-sm", n.pinned ? "border-warning bg-warning-soft" : "border-line")}>
+        <p className="text-xs text-hint">{n.author} · {jDateTime(n.created_at)}</p>
         <p className="whitespace-pre-wrap">{n.body}</p>
         <Reactions target="note" id={n.id} list={n.reactions} onChange={onChange} />
       </li>) });

@@ -93,8 +93,8 @@ export default function DocWorkspace({ kind, id, itemId, onChanged, onOpen }: { 
           {doc && <Badge tone={tone(doc.status)}>{doc.status_label}</Badge>}
           {doc?.item && <Link href={`/deals/${doc.item.id}`} className="text-xs text-brand hover:underline">معامله {faDigits(doc.item.number)}</Link>}
         </div>
-        {doc && <p className="text-xs text-stone-500">خریدار: {doc.buyer?.name ?? "—"}{doc.buyer?.mobile ? ` · ${faDigits(doc.buyer.mobile)}` : ""}</p>}
-        {over && editable && <p role="status" className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800">تخفیف از حد مجاز ({faDigits(settings.data?.discount_threshold)}٪) بیشتر است؛ سند تا تأیید مدیر قابل ارسال و چاپ نیست.</p>}
+        {doc && <p className="text-xs text-hint">خریدار: {doc.buyer?.name ?? "—"}{doc.buyer?.mobile ? ` · ${faDigits(doc.buyer.mobile)}` : ""}</p>}
+        {over && editable && <p role="status" className="rounded-lg bg-warning-soft p-2 text-xs text-warning">تخفیف از حد مجاز ({faDigits(settings.data?.discount_threshold)}٪) بیشتر است؛ سند تا تأیید مدیر قابل ارسال و چاپ نیست.</p>}
         <LineItems rows={rows} onChange={setRows} itemId={doc?.item_id ?? itemId} shipping={shipping} docDiscount={docDiscount} onShipping={setShipping} onDocDiscount={setDocDiscount} readOnly={!editable} defaultTax={settings.data?.default_tax_percent ?? 0} />
         {kind === "quote" && (
           <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -117,9 +117,9 @@ export default function DocWorkspace({ kind, id, itemId, onChanged, onOpen }: { 
             )}
           </div>
         )}
-        {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={msg.tone === "err" ? "rounded-lg bg-red-50 p-2 text-sm text-red-700" : "rounded-lg bg-green-50 p-2 text-sm text-green-700"}>{msg.text}</p>}
+        {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={msg.tone === "err" ? "rounded-lg bg-danger-soft p-2 text-sm text-danger" : "rounded-lg bg-success-soft p-2 text-sm text-success"}>{msg.text}</p>}
         {link && (
-          <p className="flex items-center gap-2 rounded-lg bg-stone-50 p-2 text-xs" dir="ltr">
+          <p className="flex items-center gap-2 rounded-lg bg-card p-2 text-xs" dir="ltr">
             <span data-testid="public-link">{link}</span>
             <button aria-label="کپی لینک" onClick={() => navigator.clipboard?.writeText(link)}><Copy size={12} /></button>
           </p>
@@ -145,13 +145,13 @@ export default function DocWorkspace({ kind, id, itemId, onChanged, onOpen }: { 
           )}
         </div>
         {kind === "quote" && doc?.versions?.length > 1 && (
-          <p className="text-xs text-stone-500">نسخه‌ها: {doc.versions.map((v: any) => `${faDigits(v.version)} (${v.status === "superseded" ? "قدیمی" : "جاری"})`).join("، ")}</p>
+          <p className="text-xs text-hint">نسخه‌ها: {doc.versions.map((v: any) => `${faDigits(v.version)} (${v.status === "superseded" ? "قدیمی" : "جاری"})`).join("، ")}</p>
         )}
       </div>
-      <div className="min-h-[32rem] rounded-lg border bg-stone-100 p-2">
-        <p className="mb-1 text-xs text-stone-500">پیش‌نمایش چاپ (A4، راست‌به‌چپ)</p>
-        {html ? <iframe title="پیش‌نمایش چاپ" srcDoc={html} sandbox="" className="h-[36rem] w-full rounded bg-white" /> : (
-          <p className="p-6 text-center text-sm text-stone-400">{doc?.status === "pending_approval" ? "تا تأیید تخفیف، پیش‌نمایش و چاپ ممکن نیست" : "پس از ذخیره‌ی پیش‌نویس، پیش‌نمایش اینجا نمایش داده می‌شود"}</p>
+      <div className="min-h-[32rem] rounded-lg border bg-ov p-2">
+        <p className="mb-1 text-xs text-hint">پیش‌نمایش چاپ (A4، راست‌به‌چپ)</p>
+        {html ? <iframe title="پیش‌نمایش چاپ" srcDoc={html} sandbox="" className="h-[36rem] w-full rounded bg-card" /> : (
+          <p className="p-6 text-center text-sm text-hint">{doc?.status === "pending_approval" ? "تا تأیید تخفیف، پیش‌نمایش و چاپ ممکن نیست" : "پس از ذخیره‌ی پیش‌نویس، پیش‌نمایش اینجا نمایش داده می‌شود"}</p>
         )}
       </div>
     </div>

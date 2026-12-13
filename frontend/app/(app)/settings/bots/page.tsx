@@ -22,7 +22,7 @@ export default function BotsSettings() {
   return (
     <div className="max-w-4xl space-y-4">
       <h1 className="text-xl font-bold">ربات‌های تلگرام و بله</h1>
-      {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={msg.tone === "err" ? "text-sm text-red-600" : "text-sm text-green-700"}>{msg.text}</p>}
+      {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={msg.tone === "err" ? "text-sm text-danger" : "text-sm text-success"}>{msg.text}</p>}
       {Object.entries(st.data?.transports ?? {}).map(([t, v]: [string, any]) => (
         <div key={t} className="flex flex-wrap items-center gap-3 rounded-xl border p-3">
           <span className="font-bold">{v.label}</span>
@@ -33,11 +33,11 @@ export default function BotsSettings() {
           {codes[t] && <p className="w-full text-sm">کد یک‌بارمصرف (۱۵ دقیقه): <b dir="ltr" className="font-mono text-base">{codes[t].code}</b> — در ربات بفرستید: <span dir="ltr">/start {codes[t].code}</span></p>}
         </div>))}
       <h2 className="pt-2 font-bold">کانال‌ها و گروه‌ها</h2>
-      {ch.isError && <p className="text-xs text-stone-500">مدیریت کانال‌ها نیاز به دسترسی تنظیمات دارد.</p>}
+      {ch.isError && <p className="text-xs text-hint">مدیریت کانال‌ها نیاز به دسترسی تنظیمات دارد.</p>}
       {(ch.data ?? []).map((c) => (
         <div key={c.id} className="flex flex-wrap items-center gap-3 rounded-xl border p-3">
           <span className="font-bold">{c.name}</span><Badge>{c.transport}</Badge><span dir="ltr" className="text-xs">{c.chat_id}</span>
-          <span className="text-xs text-stone-600">{c.topics.map((x: string) => topics[x] ?? x).join("، ")}</span><span className="flex-1" />
+          <span className="text-xs text-hint">{c.topics.map((x: string) => topics[x] ?? x).join("، ")}</span><span className="flex-1" />
           <Button variant="ghost" onClick={() => test(c)}>آزمایش</Button><Button variant="ghost" onClick={() => del(c)}>حذف</Button>
         </div>))}
       <div className="grid gap-2 rounded-xl border p-3 md:grid-cols-4">

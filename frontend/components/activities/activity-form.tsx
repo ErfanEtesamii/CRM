@@ -55,11 +55,11 @@ export function RefPicker({ kind, label, value, onChange }: { kind: "person" | "
     <div className="relative">
       <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={label} aria-label={label} className="py-1 text-xs" />
       {hits.length > 0 && (
-        <ul className="absolute z-50 mt-1 max-h-48 w-64 overflow-y-auto rounded-lg border bg-white p-1 text-sm shadow-lg dark:bg-stone-900">
+        <ul className="absolute z-50 mt-1 max-h-48 w-64 overflow-y-auto rounded-lg border bg-card p-1 text-sm shadow-lg ">
           {hits.map((h) => (
-            <li key={h.id}><button type="button" className="w-full rounded p-1.5 text-right hover:bg-stone-100"
+            <li key={h.id}><button type="button" className="w-full rounded p-1.5 text-right hover:bg-ov"
               onClick={() => { onChange({ id: h.id, title: h.title, kind }); setQ(""); setHits([]); }}>
-              {h.title} <span className="text-xs text-stone-400">{h.subtitle}</span>
+              {h.title} <span className="text-xs text-hint">{h.subtitle}</span>
             </button></li>
           ))}
         </ul>
@@ -165,7 +165,7 @@ export default function ActivityForm({ activity, links, onSaved, onCancel, compa
           {visibleTypes.map((x) => (
             <button key={x.id} type="button" role="radio" aria-checked={x.id === typeId} title={x.name} aria-label={x.name}
               onClick={() => setTypeId(x.id)}
-              className={cn("flex h-9 w-9 items-center justify-center rounded-lg border", x.id === typeId ? "border-brand bg-brand-soft" : "border-stone-200 hover:bg-stone-50")}>
+              className={cn("flex h-9 w-9 items-center justify-center rounded-lg border", x.id === typeId ? "border-brand bg-brand-soft" : "border-line hover:bg-ov")}>
               <TypeIcon icon={x.icon} color={x.color} size={18} />
             </button>
           ))}
@@ -210,7 +210,7 @@ export default function ActivityForm({ activity, links, onSaved, onCancel, compa
           </Select>
         </div>
         <div>
-          <p className="mb-1 text-sm text-stone-600">این فعالیت مرتبط است با</p>
+          <p className="mb-1 text-sm text-hint">این فعالیت مرتبط است با</p>
           <div className="flex flex-wrap gap-2">
             <RefPicker kind="person" label="شخص" value={person} onChange={setPerson} />
             <RefPicker kind="company" label="شرکت" value={company} onChange={setCompany} />
@@ -218,7 +218,7 @@ export default function ActivityForm({ activity, links, onSaved, onCancel, compa
             <RefPicker kind="case" label="کارت" value={kase} onChange={setKase} />
           </div>
         </div>
-        <div className="rounded-lg border border-stone-200 p-2 text-sm">
+        <div className="rounded-lg border border-line p-2 text-sm">
           <label className="flex items-center gap-1"><input type="checkbox" checked={rec.on} onChange={(e) => setRec({ ...rec, on: e.target.checked })} /> می‌خواهم این فعالیت تکرار شود</label>
           {rec.on && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -242,7 +242,7 @@ export default function ActivityForm({ activity, links, onSaved, onCancel, compa
         </div>
         <div>
           <div className="mb-1 flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-stone-600">توضیحات</span>
+            <span className="text-hint">توضیحات</span>
             {(canned.data ?? []).length > 0 && (
               <Select aria-label="یادداشت‌های آماده" value="" onChange={(e) => { const c = canned.data!.find((x) => x.id === e.target.value); if (c) setDesc((d: string) => (d ? d + "\n" : "") + c.body); }}>
                 <option value="">یادداشت‌های آماده</option>
@@ -268,7 +268,7 @@ export default function ActivityForm({ activity, links, onSaved, onCancel, compa
             <label className="flex items-center gap-1"><input type="radio" name="scope" checked={scope === "following"} onChange={() => setScope("following")} /> این و بعدی‌ها</label>
           </div>
         )}
-        {err && <p role="alert" className="text-sm text-red-600">{err}</p>}
+        {err && <p role="alert" className="text-sm text-danger">{err}</p>}
         <div className="flex justify-end gap-2">
           {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>انصراف</Button>}
           <Button type="submit" disabled={busy || !typeId}>{editing ? "ذخیره" : "ثبت فعالیت"}</Button>
@@ -292,21 +292,21 @@ function OwnerDay({ owner, date, setDate, draft, skipId }: { owner: string; date
   const blocks = useMemo(() => [...rows.filter((r) => r.due_time).map((r) => ({ ...r, draft: false })),
     ...(draft.time ? [{ id: "draft", title: draft.title, due_time: draft.time, duration_min: draft.duration, draft: true }] : [])], [rows, draft]);
   return (
-    <aside className="rounded-lg border border-stone-200 p-2 text-xs" aria-label="تقویم روز مسئول">
+    <aside className="rounded-lg border border-line p-2 text-xs" aria-label="تقویم روز مسئول">
       <div className="mb-2 flex items-center justify-between">
         <button type="button" aria-label="روز قبل" onClick={() => setDate(addDays(date, -1))}><ChevronRight size={14} /></button>
         <span className="font-medium">{dayLabel(date)}</span>
         <button type="button" aria-label="روز بعد" onClick={() => setDate(addDays(date, 1))}><ChevronLeft size={14} /></button>
       </div>
-      {rows.filter((r) => !r.due_time).map((r) => <p key={r.id} className="mb-1 truncate rounded bg-stone-100 px-1 py-0.5">{r.title} (بدون ساعت)</p>)}
+      {rows.filter((r) => !r.due_time).map((r) => <p key={r.id} className="mb-1 truncate rounded bg-ov px-1 py-0.5">{r.title} (بدون ساعت)</p>)}
       <div className="relative" style={{ height: hours.length * 32 }}>
-        {hours.map((h, i) => <div key={h} className="absolute w-full border-t border-stone-100 text-[10px] text-stone-400" style={{ top: i * 32 }}>{faDigits(h)}:۰۰</div>)}
+        {hours.map((h, i) => <div key={h} className="absolute w-full border-t border-line text-[10px] text-hint" style={{ top: i * 32 }}>{faDigits(h)}:۰۰</div>)}
         {blocks.map((b: any) => {
           const top = ((mins(b.due_time) - 8 * 60) / 60) * 32;
           if (top < 0 || top > hours.length * 32) return null;
           return (
             <div key={b.id} data-testid={b.draft ? "draft-block" : undefined}
-              className={cn("absolute right-6 left-0 overflow-hidden rounded px-1 text-[11px]", b.draft ? "border-2 border-dashed border-brand bg-brand-soft/60 text-brand" : clash(b) ? "bg-red-100 text-red-800" : "bg-sky-100 text-sky-900")}
+              className={cn("absolute right-6 left-0 overflow-hidden rounded px-1 text-[11px]", b.draft ? "border-2 border-dashed border-brand bg-brand-soft text-brand" : clash(b) ? "bg-danger-soft text-danger" : "bg-info-soft text-info")}
               style={{ top, height: Math.max((b.duration_min / 60) * 32, 16) }}>
               {faDigits(b.due_time)} {b.title}
             </div>

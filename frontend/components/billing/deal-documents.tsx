@@ -19,15 +19,15 @@ export default function DealDocuments({ it, onChanged }: { it: any; onChanged: (
         <Button onClick={() => setOpen({ kind: "quote" })}>ایجاد پیش‌فاکتور</Button>
         <Button variant="outline" onClick={() => setOpen({ kind: "invoice" })}>ایجاد فاکتور</Button>
       </div>
-      {docs.length === 0 ? <p className="text-xs text-stone-500">هنوز سندی برای این معامله صادر نشده است.</p> : (
+      {docs.length === 0 ? <p className="text-xs text-hint">هنوز سندی برای این معامله صادر نشده است.</p> : (
         <ul className="space-y-1">
           {docs.map((d: any) => (
             <li key={d.id} className="flex items-center gap-2 rounded-lg border p-2" data-testid="deal-doc">
               <span className="font-medium">{d.kind === "quote" ? "پیش‌فاکتور" : "فاکتور"} {faDigits(d.number)}{d.version > 1 ? ` (نسخه ${faDigits(d.version)})` : ""}</span>
               <Badge tone={QUOTE_TONE[d.status]}>{d.status_label}</Badge>
-              <span className="text-xs text-stone-500">{d.total === null ? "" : money(d.total)}</span>
+              <span className="text-xs text-hint">{d.total === null ? "" : money(d.total)}</span>
               <button className="mr-auto text-brand hover:underline" onClick={() => setOpen({ kind: d.kind, id: d.id })}>مشاهده</button>
-              <Link href={`/finance/${d.kind === "quote" ? "quotes" : "invoices"}/${d.id}`} className="text-xs text-stone-400 hover:underline">صفحه‌ی کامل</Link>
+              <Link href={`/finance/${d.kind === "quote" ? "quotes" : "invoices"}/${d.id}`} className="text-xs text-hint hover:underline">صفحه‌ی کامل</Link>
             </li>
           ))}
         </ul>

@@ -36,7 +36,7 @@ export default function VisibilityPage() {
               </label>
             ))}
           </div>
-          <p className="mt-3 text-sm text-stone-500">اعضا: {(users.data ?? []).filter((u: any) => u.visibility_group_id === g.id).map((u: any) => u.full_name).join("، ") || "—"}</p>
+          <p className="mt-3 text-sm text-hint">اعضا: {(users.data ?? []).filter((u: any) => u.visibility_group_id === g.id).map((u: any) => u.full_name).join("، ") || "—"}</p>
         </Card>
       ))}
       <Card>

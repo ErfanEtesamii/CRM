@@ -34,7 +34,7 @@ export default function InPerson() {
   return (
     <div className="max-w-md space-y-3">
       <h1 className="text-xl font-bold">فروش حضوری باشگاه</h1>
-      {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={msg.tone === "err" ? "text-sm text-red-600" : "text-sm text-green-700"}>{msg.text}</p>}
+      {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={msg.tone === "err" ? "text-sm text-danger" : "text-sm text-success"}>{msg.text}</p>}
       <div><Label htmlFor="m">موبایل مشتری</Label><Input id="m" dir="ltr" value={f.mobile} onChange={set("mobile")} /></div>
       <div className="flex gap-2"><Input placeholder="نام (برای مشتری جدید)" value={f.first_name} onChange={set("first_name")} /><Input placeholder="نام خانوادگی" value={f.last_name} onChange={set("last_name")} /></div>
       <div><Label htmlFor="a">مبلغ خرید (ریال)</Label><Input id="a" dir="ltr" value={f.amount} onChange={set("amount")} /></div>

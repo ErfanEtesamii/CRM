@@ -7,7 +7,7 @@ import { Columns3 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
 import { jDate, jDateTime } from "@/lib/jalali";
-import { Badge, Button, Card as Box, Empty, Modal, Select } from "@/components/ui";
+import { Badge, Button, Card as Box, Empty, Modal, Select, ListSkeleton } from "@/components/ui";
 import { HealthIcons } from "@/components/pipelines/item-card";
 import { cleanQuick, KIND, useLookup, usePipelines, useUsers, type Card, type Kind, type Quick } from "@/lib/pipelines";
 
@@ -63,7 +63,7 @@ export default function ListView({ kind, pipelineId, quick, q, filter, refreshKe
     switch (c) {
       case "status": return <Badge tone={TONE[it.status]}>{it.status_label}</Badge>;
       case "title": return <Link className="font-medium text-brand hover:underline" href={`${KIND[kind].base}/${it.id}`}>{it.title}</Link>;
-      case "tags": return <div className="flex flex-wrap gap-1">{it.tags.map((t) => <span key={t.id} className="rounded-full px-2 text-xs text-white" style={{ background: t.color }}>{t.name}</span>)}</div>;
+      case "tags": return <div className="flex flex-wrap gap-1">{it.tags.map((t) => <span key={t.id} className="rounded-full px-2 text-xs text-on-solid" style={{ background: t.color }}>{t.name}</span>)}</div>;
       case "created_at": return jDate(it.created_at);
       case "amount": return it.amount === null ? "—" : money(it.amount);
       case "health": return <HealthIcons h={it.health} />;
@@ -80,8 +80,8 @@ export default function ListView({ kind, pipelineId, quick, q, filter, refreshKe
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4" aria-label="خلاصه">
           {statuses.map(([k, l]) => (
             <button key={k} onClick={() => setStatus(k === "total" ? [] : [k])} aria-pressed={k === "total" ? !status.length : status.includes(k)}
-              className={`rounded-xl border p-3 text-right ${k === "won" ? "border-green-200 bg-green-50" : k === "lost" ? "border-red-200 bg-red-50" : k === "open" ? "border-brand/30 bg-brand-soft" : "bg-white"} ${(k === "total" ? !status.length : status.includes(k)) ? "ring-2 ring-brand" : ""}`}>
-              <p className="text-xs text-stone-500">{l}</p>
+              className={`rounded-xl border p-3 text-right ${k === "won" ? "border-success bg-success-soft" : k === "lost" ? "border-danger bg-danger-soft" : k === "open" ? "border-brand bg-brand-soft" : "bg-card"} ${(k === "total" ? !status.length : status.includes(k)) ? "ring-2 ring-accent" : ""}`}>
+              <p className="text-xs text-hint">{l}</p>
               <p className="font-bold">{faDigits(s[k]?.count ?? 0)} مورد</p>
               {kind === "deal" && <p className="text-xs">{money(s[k]?.sum ?? 0)}</p>}
             </button>
@@ -116,18 +116,18 @@ export default function ListView({ kind, pipelineId, quick, q, filter, refreshKe
         )}
       </div>
       <Box className="overflow-x-auto p-0">
-        {list.isLoading ? <p className="p-4 text-sm text-stone-500">در حال بارگذاری…</p> : items.length === 0 ? <Empty title="موردی پیدا نشد" /> : (
+        {list.isLoading ? <ListSkeleton rows={6} /> : items.length === 0 ? <Empty title="موردی پیدا نشد" /> : (
           <table className="w-full text-sm">
-            <thead className="bg-stone-50 text-stone-500 dark:bg-stone-800"><tr>
+            <thead className="bg-card text-hint "><tr>
               <th className="w-8 p-2"><input type="checkbox" aria-label="انتخاب همه" checked={sel.length > 0 && sel.length === items.filter((i) => i.id).length}
                 onChange={(e) => setSel(e.target.checked ? items.filter((i) => i.id).map((i) => i.id) : [])} /></th>
               {cols.map((c) => <th key={c} className="p-2 text-right font-medium">{COLS.find((x) => x[0] === c)?.[1]}</th>)}
             </tr></thead>
             <tbody>
               {items.map((it, i) => it.masked ? (
-                <tr key={i} className="border-t text-stone-400"><td /><td className="p-2" colSpan={cols.length}>{it.title} (پنهان)</td></tr>
+                <tr key={i} className="border-t text-hint"><td /><td className="p-2" colSpan={cols.length}>{it.title} (پنهان)</td></tr>
               ) : (
-                <tr key={it.id} className="border-t hover:bg-stone-50 dark:hover:bg-stone-800/50">
+                <tr key={it.id} className="border-t hover:bg-ov ">
                   <td className="p-2"><input type="checkbox" aria-label={`انتخاب ${it.title}`} checked={sel.includes(it.id)} onChange={(e) => setSel(e.target.checked ? [...sel, it.id] : sel.filter((x) => x !== it.id))} /></td>
                   {cols.map((c) => <td key={c} className="p-2">{cell(it, c)}</td>)}
                 </tr>

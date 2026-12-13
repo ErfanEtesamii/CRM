@@ -25,13 +25,15 @@ export default function Shortcuts() {
         e.preventDefault();
       }
     };
+    const onHelp = () => setHelp(true);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("faraz:help", onHelp);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("faraz:help", onHelp); };
   }, [router]);
   if (!help) return null;
   return (
-    <div role="dialog" aria-label="میانبرهای صفحه‌کلید" className="fixed inset-0 z-50 grid place-items-center bg-black/40" onClick={() => setHelp(false)}>
-      <div className="w-80 space-y-2 rounded-xl bg-white p-4 text-sm shadow-xl dark:bg-stone-900" onClick={(e) => e.stopPropagation()}>
+    <div role="dialog" aria-label="میانبرهای صفحه‌کلید" className="fixed inset-0 z-50 grid place-items-center bg-scrim" onClick={() => setHelp(false)}>
+      <div className="w-80 space-y-2 rounded-xl bg-card p-4 text-sm shadow-xl " onClick={(e) => e.stopPropagation()}>
         <h2 className="font-bold">میانبرهای صفحه‌کلید</h2>
         <dl className="space-y-1">{HELP.map(([k, v]) => <div key={k} className="flex justify-between"><dt className="font-mono text-xs" dir="ltr">{k}</dt><dd>{v}</dd></div>)}</dl>
       </div>

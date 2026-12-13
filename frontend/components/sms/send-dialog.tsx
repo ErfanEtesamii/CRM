@@ -74,11 +74,11 @@ export default function SendDialog({ open, onClose, person, itemId, number }: { 
         <div><Label>گیرندگان</Label>
           <div className="mb-1 flex flex-wrap gap-1">
             {people.map((p) => <button key={p.id} className="rounded-full bg-brand-soft px-2 py-0.5 text-xs text-brand" onClick={() => setPeople(people.filter((x) => x.id !== p.id))}>{p.title} ×</button>)}
-            {gids.map((g) => <button key={g} className="rounded-full bg-stone-100 px-2 py-0.5 text-xs" onClick={() => setGids(gids.filter((x) => x !== g))}>گروه: {groups.data?.find((x) => x.id === g)?.name} ×</button>)}
+            {gids.map((g) => <button key={g} className="rounded-full bg-ov px-2 py-0.5 text-xs" onClick={() => setGids(gids.filter((x) => x !== g))}>گروه: {groups.data?.find((x) => x.id === g)?.name} ×</button>)}
           </div>
           <Input aria-label="جستجوی گیرنده" placeholder="نام یا شماره…" value={q} onChange={(e) => setQ(e.target.value)} />
-          {hits.length > 0 && <div className="mt-1 rounded-lg border bg-white p-1 text-sm dark:bg-stone-900">
-            {hits.map((h) => <button key={h.id} className="block w-full rounded px-2 py-1 text-right hover:bg-stone-100" onClick={() => { setPeople([...people.filter((p) => p.id !== h.id), { id: h.id, title: h.title }]); setQ(""); setHits([]); }}>{h.title} <span className="text-xs text-stone-400">{h.subtitle}</span></button>)}
+          {hits.length > 0 && <div className="mt-1 rounded-lg border bg-card p-1 text-sm ">
+            {hits.map((h) => <button key={h.id} className="block w-full rounded px-2 py-1 text-right hover:bg-ov" onClick={() => { setPeople([...people.filter((p) => p.id !== h.id), { id: h.id, title: h.title }]); setQ(""); setHits([]); }}>{h.title} <span className="text-xs text-hint">{h.subtitle}</span></button>)}
           </div>}
           <div className="mt-2 grid gap-2 md:grid-cols-2">
             <Select aria-label="افزودن گروه" value="" onChange={(e) => e.target.value && setGids([...gids, e.target.value])}>
@@ -94,18 +94,18 @@ export default function SendDialog({ open, onClose, person, itemId, number }: { 
           </Select></div>
         {!tplId && <div><Label>متن پیامک</Label>
           <textarea aria-label="متن پیامک" rows={4} value={body} onChange={(e) => setBody(e.target.value)} placeholder="می‌توانید از {{person.first_name}} استفاده کنید"
-            className="w-full rounded-lg border border-stone-300 bg-white p-2 text-sm dark:border-stone-700 dark:bg-stone-900" /></div>}
+            className="w-full rounded-lg border border-line bg-card p-2 text-sm " /></div>}
         <div className="grid gap-2 md:grid-cols-2">
           <div><Label>زمان‌بندی (اختیاری)</Label><Input type="datetime-local" aria-label="زمان‌بندی" dir="ltr" value={when} onChange={(e) => setWhen(e.target.value)} /></div>
           <label className="flex items-center gap-2 pt-6 text-sm"><input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} /> پیامک تبلیغاتی (رعایت لغو عضویت و ساعت سکوت)</label>
         </div>
-        {prev && !prev.error && <div className="rounded-lg bg-stone-50 p-3 text-sm dark:bg-stone-800" data-testid="sms-preview">
+        {prev && !prev.error && <div className="rounded-lg bg-card p-3 text-sm " data-testid="sms-preview">
           <p className="mb-2 font-medium">{prev.recipients.toLocaleString("fa-IR")} گیرنده · هر پیامک {prev.parts_each.toLocaleString("fa-IR")} بخش · جمع {prev.total_parts.toLocaleString("fa-IR")} بخش</p>
-          {prev.samples.map((s: any, i: number) => <p key={i} className="mb-1 rounded bg-white p-2 dark:bg-stone-900">{s.text} {s.missing.length > 0 && <span className="text-xs text-amber-700">(مقدار خالی: {s.missing.join("، ")})</span>}</p>)}
-          {prev.needs_approval && <p className="mt-2 text-amber-700">تعداد از سقف {prev.threshold.toLocaleString("fa-IR")} بیشتر است؛ ابتدا دسته ساخته می‌شود و نیاز به تأیید دارد.</p>}
+          {prev.samples.map((s: any, i: number) => <p key={i} className="mb-1 rounded bg-card p-2 ">{s.text} {s.missing.length > 0 && <span className="text-xs text-warning">(مقدار خالی: {s.missing.join("، ")})</span>}</p>)}
+          {prev.needs_approval && <p className="mt-2 text-warning">تعداد از سقف {prev.threshold.toLocaleString("fa-IR")} بیشتر است؛ ابتدا دسته ساخته می‌شود و نیاز به تأیید دارد.</p>}
         </div>}
-        {prev?.error && <p className="text-sm text-red-600">{prev.error}</p>}
-        {err && <p role="alert" className="text-sm text-red-600">{err}</p>}
+        {prev?.error && <p className="text-sm text-danger">{prev.error}</p>}
+        {err && <p role="alert" className="text-sm text-danger">{err}</p>}
       </div>
       <div className="mt-4 flex justify-end gap-2">
         <Button variant="ghost" onClick={onClose}>انصراف</Button>

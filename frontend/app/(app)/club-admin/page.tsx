@@ -15,7 +15,7 @@ export default function ClubDashboard() {
   const d = useQuery<any>({ queryKey: ["club-dash", days], queryFn: () => api(`/club/dashboard?days=${days}`) });
   const ms = useQuery<any>({ queryKey: ["club-members", q], queryFn: () => api(`/club/members?q=${encodeURIComponent(q)}`) });
   const x = d.data;
-  const stat = (l: string, v: string) => <Card key={l}><div className="text-xs text-stone-500">{l}</div><div className="text-lg font-bold">{v}</div></Card>;
+  const stat = (l: string, v: string) => <Card key={l}><div className="text-xs text-hint">{l}</div><div className="text-lg font-bold">{v}</div></Card>;
   return (
     <div className="max-w-6xl space-y-4">
       <div className="flex items-center gap-3"><h1 className="text-xl font-bold">باشگاه مشتریان</h1>
@@ -33,10 +33,10 @@ export default function ClubDashboard() {
         <Card className="text-sm"><h2 className="mb-1 font-medium">تعهد باشگاه</h2>
           <p>امتیاز: {faDigits(x.liability.points)} · کیف پول: {money(x.liability.wallet_rials, true)} · جمع تعهد: {money(x.liability.total_rials, true)}</p></Card>
         <div className="flex flex-wrap gap-2 text-sm">{x.members_by_tier.map((t: any) => <span key={t.tier} className="rounded-full border px-3 py-1">{t.tier}: {faDigits(t.count)}</span>)}</div>
-        {x.campaigns.length > 0 && <Card className="text-sm"><h2 className="mb-1 font-medium">کمپین‌ها</h2>{x.campaigns.map((c: any) => <div key={c.id} className="flex justify-between border-b py-1"><span>{c.name}</span><span className="text-stone-500">استفاده {faDigits(c.redeemed ?? 0)} · درآمد {money(c.revenue ?? 0, true)}</span></div>)}</Card>}
+        {x.campaigns.length > 0 && <Card className="text-sm"><h2 className="mb-1 font-medium">کمپین‌ها</h2>{x.campaigns.map((c: any) => <div key={c.id} className="flex justify-between border-b py-1"><span>{c.name}</span><span className="text-hint">استفاده {faDigits(c.redeemed ?? 0)} · درآمد {money(c.revenue ?? 0, true)}</span></div>)}</Card>}
       </>}
       <div className="space-y-2"><Input placeholder="جستجوی نام یا شماره عضویت" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" />
-        <div className="overflow-x-auto rounded-xl border"><table className="w-full text-sm"><thead className="bg-stone-50 text-right text-xs text-stone-500"><tr>
+        <div className="overflow-x-auto rounded-xl border"><table className="w-full text-sm"><thead className="bg-card text-right text-xs text-hint"><tr>
           {["نام", "شماره عضویت", "سطح", "امتیاز", "کیف پول", "خرید ۱۲ ماه", "آخرین خرید"].map((h) => <th key={h} className="p-2">{h}</th>)}</tr></thead>
           <tbody>{(ms.data?.items ?? []).map((m: any) => <tr key={m.id} className="border-t">
             <td className="p-2"><Link className="text-brand" href={`/club-admin/members/${m.id}`}>{m.name}</Link></td><td className="p-2">{m.member_no}</td><td className="p-2">{m.tier}</td>

@@ -27,9 +27,9 @@ export default function Goals() {
       <h1 className="text-xl font-bold">اهداف</h1>
       {(q.data ?? []).map((g) => (
         <Card key={g.id} className="space-y-1 text-sm">
-          <div className="flex items-center gap-2"><b>{g.name}</b><Badge tone="brand">{KINDS[g.kind]}</Badge><span className="text-xs text-stone-500">{PERIOD[g.period]}</span>{g.behind && <Badge tone="red">عقب‌تر از برنامه</Badge>}<button className="ms-auto text-xs text-red-600" onClick={() => del(g.id)}>حذف</button></div>
-          <div className="relative h-3 rounded bg-stone-200" title={`مورد انتظار تا امروز: ${faDigits(Math.round(g.expected))}`}><div className={`h-3 rounded ${g.behind ? "bg-amber-500" : "bg-green-600"}`} style={{ width: `${Math.min(100, (g.ratio ?? 0) * 100)}%` }} /><i className="absolute top-[-3px] h-[18px] w-0.5 bg-stone-800" style={{ insetInlineStart: `${Math.min(100, g.elapsed_share * 100)}%` }} /></div>
-          <div className="text-xs text-stone-600">{faDigits(g.achieved)} از {faDigits(g.target)} {g.unit === "amount" ? "ریال" : ""} · مورد انتظار تا امروز {faDigits(Math.round(g.expected))}</div>
+          <div className="flex items-center gap-2"><b>{g.name}</b><Badge tone="brand">{KINDS[g.kind]}</Badge><span className="text-xs text-hint">{PERIOD[g.period]}</span>{g.behind && <Badge tone="red">عقب‌تر از برنامه</Badge>}<button className="ms-auto text-xs text-danger" onClick={() => del(g.id)}>حذف</button></div>
+          <div className="relative h-3 rounded bg-card2" title={`مورد انتظار تا امروز: ${faDigits(Math.round(g.expected))}`}><div className={`h-3 rounded ${g.behind ? "bg-warning" : "bg-success-solid"}`} style={{ width: `${Math.min(100, (g.ratio ?? 0) * 100)}%` }} /><i className="absolute top-[-3px] h-[18px] w-0.5 bg-card2" style={{ insetInlineStart: `${Math.min(100, g.elapsed_share * 100)}%` }} /></div>
+          <div className="text-xs text-hint">{faDigits(g.achieved)} از {faDigits(g.target)} {g.unit === "amount" ? "ریال" : ""} · مورد انتظار تا امروز {faDigits(Math.round(g.expected))}</div>
         </Card>))}
       <Card className="space-y-2"><h2 className="font-medium">هدف جدید</h2>
         <div><Label htmlFor="n">نام</Label><Input id="n" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
@@ -43,7 +43,7 @@ export default function Goals() {
           <Input placeholder="هدف" className="w-32" value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })} />
         </div>
         <label className="flex gap-2 text-sm"><input type="checkbox" checked={f.recurring} onChange={(e) => setF({ ...f, recurring: e.target.checked })} />تکرار در هر دوره</label>
-        {err && <p role="alert" className="text-sm text-red-600">{err}</p>}
+        {err && <p role="alert" className="text-sm text-danger">{err}</p>}
         <Button disabled={!f.name || !f.target} onClick={add}>افزودن</Button></Card>
     </div>
   );

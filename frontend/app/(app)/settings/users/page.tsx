@@ -22,7 +22,7 @@ export default function UsersPage() {
       </div>
       <Card className="overflow-x-auto p-0">
         <table className="w-full text-sm">
-          <thead className="bg-stone-50 text-stone-500 dark:bg-stone-800">
+          <thead className="bg-card text-hint ">
             <tr>{["نام", "ایمیل", "نقش", "کد", "آخرین ورود", "وضعیت", ""].map((h) => <th key={h} className="p-3 text-right font-medium">{h}</th>)}</tr>
           </thead>
           <tbody>
@@ -72,7 +72,7 @@ function InviteModal({ open, onClose, roles, onDone }: any) {
           <Select value={f.role_id} onChange={(e) => setF({ ...f, role_id: e.target.value })}>
             <option value="">کاربر</option>{roles.map((r: any) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </Select></div>
-        {err && <p className="text-sm text-red-600">{err}</p>}
+        {err && <p className="text-sm text-danger">{err}</p>}
         <div className="flex gap-2"><Button onClick={save}>ذخیره</Button><Button variant="ghost" onClick={onClose}>انصراف</Button></div>
       </div>
     </Modal>
@@ -102,8 +102,8 @@ function DeactivateWizard({ user, users, onClose, onDone }: any) {
             <option value="">انتخاب کنید</option>
             {users.filter((u: any) => u.is_active && u.id !== user.id).map((u: any) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
           </Select></div>)}
-        <p className="text-stone-500">با غیرفعال شدن، همه نشست‌های این کاربر بسته می‌شود.</p>
-        {err && <p className="text-red-600">{err}</p>}
+        <p className="text-hint">با غیرفعال شدن، همه نشست‌های این کاربر بسته می‌شود.</p>
+        {err && <p className="text-danger">{err}</p>}
         <div className="flex gap-2"><Button variant="danger" onClick={go} disabled={total > 0 && !target}>غیرفعال شود</Button><Button variant="ghost" onClick={onClose}>انصراف</Button></div>
       </div>
     </Modal>

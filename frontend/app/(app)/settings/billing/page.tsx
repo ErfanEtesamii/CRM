@@ -8,7 +8,7 @@ import { api, ApiError, apiBlob, upload } from "@/lib/api";
 import { toAsciiDigits } from "@/lib/fa";
 import { useBillingSettings } from "@/lib/billing";
 import { useUsers } from "@/lib/pipelines";
-import { Button, Input, Label, Select } from "@/components/ui";
+import { Button, Input, Label, Select, ListSkeleton } from "@/components/ui";
 
 const num = (v: any) => Number(toAsciiDigits(String(v ?? "")).replace(/[^\d.]/g, "")) || 0;
 
@@ -20,7 +20,7 @@ export default function BillingSettingsPage() {
   const [msg, setMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
   const [preview, setPreview] = useState("");
   useEffect(() => { if (q.data && !f) setF({ ...q.data, template_html: q.data.template_html ?? q.data.default_template, rates: q.data.rates ?? {} }); }, [q.data, f]);
-  if (!f) return <p className="text-sm text-stone-500">در حال بارگذاری…</p>;
+  if (!f) return <ListSkeleton rows={6} />;
   const set = (k: string, v: any) => setF({ ...f, [k]: v });
   const text = (k: string, label: string, ltr = false) => <div><Label>{label}</Label><Input value={f[k] ?? ""} dir={ltr ? "ltr" : undefined} onChange={(e) => set(k, e.target.value)} aria-label={label} /></div>;
   async function save() {
@@ -81,18 +81,18 @@ export default function BillingSettingsPage() {
           <Select value={f.gateway_driver ?? ""} onChange={(e) => set("gateway_driver", e.target.value)} aria-label="درگاه"><option value="">بدون درگاه</option><option value="mock">درگاه آزمایشی (Mock)</option><option value="zarinpal">زرین‌پال</option><option value="idpay">آیدی‌پی</option></Select>
           {["zarinpal", "idpay"].includes(f.gateway_driver) && <Input className="w-64" dir="ltr" placeholder="Merchant ID" value={f.gateway_config?.merchant_id ?? ""} onChange={(e) => set("gateway_config", { ...f.gateway_config, merchant_id: e.target.value })} aria-label="Merchant ID" />}
         </div>
-        <p className="text-xs text-stone-500">کلیدها بعد از ذخیره فقط به‌صورت ماسک‌شده نمایش داده می‌شوند. اتصال واقعی درگاه در بخش استقرار انجام می‌شود.</p>
+        <p className="text-xs text-hint">کلیدها بعد از ذخیره فقط به‌صورت ماسک‌شده نمایش داده می‌شوند. اتصال واقعی درگاه در بخش استقرار انجام می‌شود.</p>
       </section>
       <section className="space-y-2 rounded-xl border p-4"><h2 className="font-bold">قالب چاپ</h2>
-        <p className="text-xs text-stone-500">جایگزین‌ها: {Object.keys(f.placeholders ?? {}).map((k) => `{{${k}}}`).join("  ")}</p>
+        <p className="text-xs text-hint">جایگزین‌ها: {Object.keys(f.placeholders ?? {}).map((k) => `{{${k}}}`).join("  ")}</p>
         <div className="grid gap-3 lg:grid-cols-2">
           <textarea dir="ltr" className="h-96 w-full rounded-lg border p-2 font-mono text-xs" value={f.template_html ?? ""} onChange={(e) => set("template_html", e.target.value)} aria-label="قالب HTML" />
           <div><Button variant="outline" onClick={refreshPreview}>پیش‌نمایش زنده</Button>
-            <iframe title="پیش‌نمایش قالب" srcDoc={preview} sandbox="" className="mt-2 h-96 w-full rounded border bg-white" /></div>
+            <iframe title="پیش‌نمایش قالب" srcDoc={preview} sandbox="" className="mt-2 h-96 w-full rounded border bg-card" /></div>
         </div>
         <Button variant="ghost" onClick={() => set("template_html", f.default_template)}>بازگشت به قالب پیش‌فرض</Button>
       </section>
-      {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={msg.tone === "err" ? "text-red-600" : "text-green-700"}>{msg.text}</p>}
+      {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={msg.tone === "err" ? "text-danger" : "text-success"}>{msg.text}</p>}
       <Button onClick={save}>ذخیره تنظیمات</Button>
     </div>
   );

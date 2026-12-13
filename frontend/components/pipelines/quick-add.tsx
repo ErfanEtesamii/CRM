@@ -40,25 +40,25 @@ export default function QuickAdd({ kind, pipelineId, stageId, onDone, startOpen 
     } catch (e) { setErr((e as ApiError).message); }
     setBusy(false);
   }
-  if (!open) return <button onClick={() => setOpen(true)} className="w-full rounded-lg border border-dashed border-stone-300 p-2 text-sm text-stone-500 hover:border-brand hover:text-brand">+ {KIND[kind].quick}</button>;
+  if (!open) return <button onClick={() => setOpen(true)} className="w-full rounded-lg border border-dashed border-line p-2 text-sm text-hint hover:border-brand hover:text-brand">+ {KIND[kind].quick}</button>;
   return (
-    <form onSubmit={save} className="space-y-2 rounded-lg border border-brand/40 bg-white p-2 text-sm dark:bg-stone-900" aria-label={KIND[kind].quick}>
+    <form onSubmit={save} className="space-y-2 rounded-lg border border-brand bg-card p-2 text-sm " aria-label={KIND[kind].quick}>
       <Input autoFocus required placeholder="عنوان" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="عنوان" />
       <div className="relative">
         <Input placeholder="شخص (جستجو یا ایجاد)" value={person ? person.title : q} aria-label="شخص"
           onChange={(e) => { setPerson(null); setQ(e.target.value); }} />
         {hits.length > 0 && (
-          <ul className="absolute z-10 mt-1 w-full rounded-lg border bg-white shadow dark:bg-stone-900" role="listbox">
+          <ul className="absolute z-10 mt-1 w-full rounded-lg border bg-card shadow " role="listbox">
             {hits.map((h) => (
-              <li key={h.id}><button type="button" className="w-full p-2 text-right hover:bg-stone-100" onClick={() => { setPerson(h); setHits([]); }}>
-                {h.title} <span className="text-xs text-stone-400">{h.mobile}</span></button></li>
+              <li key={h.id}><button type="button" className="w-full p-2 text-right hover:bg-ov" onClick={() => { setPerson(h); setHits([]); }}>
+                {h.title} <span className="text-xs text-hint">{h.mobile}</span></button></li>
             ))}
           </ul>
         )}
       </div>
       {!person && q.trim().length > 1 && <Input placeholder="موبایل شخص جدید" value={mobile} onChange={(e) => setMobile(e.target.value)} aria-label="موبایل" inputMode="tel" />}
       {kind === "deal" && <Input placeholder="مبلغ (ریال)" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="مبلغ" inputMode="numeric" />}
-      {err && <p className="text-xs text-red-600" role="alert">{err}</p>}
+      {err && <p className="text-xs text-danger" role="alert">{err}</p>}
       <div className="flex gap-2">
         <Button type="submit" disabled={busy}>ذخیره</Button>
         <Button type="button" variant="ghost" onClick={() => { reset(); setOpen(false); if (startOpen) onDone(); }}>انصراف</Button>

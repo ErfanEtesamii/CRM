@@ -42,11 +42,11 @@ export default function ReportPage({ params }: { params: Promise<{ name: string 
       </div>
       <Filters value={p} onChange={setP} />
       {(favs.data ?? []).length > 0 && <div className="flex flex-wrap gap-2 text-xs print:hidden">{favs.data!.map((f) => <Link key={f.id} className="rounded-full border px-2 py-0.5" href={`/analytics/reports/${f.report}`} onClick={() => { setP(f.filters); }}>{f.name}</Link>)}</div>}
-      {r?.amount_hidden && <p className="text-xs text-amber-700">مبلغ معاملات سایر همکاران برای شما نمایش داده نمی‌شود.</p>}
+      {r?.amount_hidden && <p className="text-xs text-warning">مبلغ معاملات سایر همکاران برای شما نمایش داده نمی‌شود.</p>}
       {r && <Card><Chart type={r.chart} labels={r.labels} series={r.series} onPick={pick} /></Card>}
       {drill && <Card className="space-y-1 text-sm"><div className="flex justify-between"><b>{drill.title} ({faDigits(drill.items.length)})</b><button onClick={() => setDrill(null)}>×</button></div>
-        <ul className="divide-y">{drill.items.map((i) => <li key={i.id} className="py-1"><Link className="text-brand" href={i.entity === "case" ? `/cases/${i.id}` : i.entity === "activity" ? "/activities" : `/deals/${i.id}`}>{i.number ? `#${faDigits(i.number)} ` : ""}{i.title}</Link>{i.amount != null && <span className="ms-2 text-stone-500">{faDigits(i.amount)}</span>}</li>)}</ul></Card>}
-      {r && <div className="overflow-x-auto rounded-xl border"><table className="w-full text-sm"><thead className="bg-stone-50 text-right text-xs text-stone-500"><tr>{r.table.columns.map((c: string) => <th key={c} className="p-2">{c}</th>)}</tr></thead>
+        <ul className="divide-y">{drill.items.map((i) => <li key={i.id} className="py-1"><Link className="text-brand" href={i.entity === "case" ? `/cases/${i.id}` : i.entity === "activity" ? "/activities" : `/deals/${i.id}`}>{i.number ? `#${faDigits(i.number)} ` : ""}{i.title}</Link>{i.amount != null && <span className="ms-2 text-hint">{faDigits(i.amount)}</span>}</li>)}</ul></Card>}
+      {r && <div className="overflow-x-auto rounded-xl border"><table className="w-full text-sm"><thead className="bg-card text-right text-xs text-hint"><tr>{r.table.columns.map((c: string) => <th key={c} className="p-2">{c}</th>)}</tr></thead>
         <tbody>{r.table.rows.map((row: any[], i: number) => <tr key={i} className="border-t">{row.map((c, j) => <td key={j} className="p-2">{typeof c === "number" ? faDigits(c) : c ?? "—"}</td>)}</tr>)}</tbody></table></div>}
     </div>
   );

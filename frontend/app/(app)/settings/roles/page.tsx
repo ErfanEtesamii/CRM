@@ -43,14 +43,14 @@ export default function RolesPage() {
       <Card>
         <div className="mb-3 flex gap-2"><Input value={name} onChange={(e) => setName(e.target.value)} disabled={isOwner} aria-label="نام نقش" />
           <Button onClick={save} disabled={isOwner}>ذخیره</Button></div>
-        {isOwner && <p className="mb-2 text-sm text-stone-500">مالک همیشه به همه بخش‌ها دسترسی دارد.</p>}
+        {isOwner && <p className="mb-2 text-sm text-hint">مالک همیشه به همه بخش‌ها دسترسی دارد.</p>}
         {msg && <p className="mb-2 text-sm text-brand">{msg}</p>}
         <div className="grid gap-2 md:grid-cols-2">
           {(perms.data ?? []).map((p: any) => (
             <label key={p.key} className="flex gap-2 rounded-lg border p-2 text-sm">
               <input type="checkbox" disabled={isOwner} checked={isOwner || checked.includes(p.key)}
                 onChange={(e) => setChecked(e.target.checked ? [...checked, p.key] : checked.filter((k) => k !== p.key))} />
-              <span><span className="font-medium">{p.label}</span><br /><span className="text-xs text-stone-500">{p.description}</span></span>
+              <span><span className="font-medium">{p.label}</span><br /><span className="text-xs text-hint">{p.description}</span></span>
             </label>
           ))}
         </div>

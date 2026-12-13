@@ -23,7 +23,7 @@ function Page() {
       <h1 className="text-xl font-bold">صورت‌های مالی</h1>
       <div role="tablist" className="flex gap-1 text-sm">
         {([["documents", "فاکتور و پیش‌فاکتور"], ["payments", "پرداخت‌ها"]] as const).map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("rounded-lg px-3 py-1.5", tab === k ? "bg-brand-soft text-brand" : "text-stone-500")}>{l}</button>
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("rounded-lg px-3 py-1.5", tab === k ? "bg-brand-soft text-brand" : "text-hint")}>{l}</button>
         ))}
       </div>
       {tab === "documents" ? <Documents /> : <Payments initialPending={sp.get("status") === "pending"} />}
@@ -74,7 +74,7 @@ function Documents() {
         </div></details>
       {list.data && list.data.items.length === 0 ? <Empty title="سندی پیدا نشد" /> : (
         <table className="w-full text-sm" data-testid="finance-table">
-          <thead><tr className="border-b text-right text-xs text-stone-500"><th className="p-2">کد</th><th>نوع</th><th>تاریخ</th><th>ایجادکننده</th><th>معامله</th><th>مشتری</th><th>مبلغ</th><th>وضعیت</th><th>پرداخت</th><th></th></tr></thead>
+          <thead><tr className="border-b text-right text-xs text-hint"><th className="p-2">کد</th><th>نوع</th><th>تاریخ</th><th>ایجادکننده</th><th>معامله</th><th>مشتری</th><th>مبلغ</th><th>وضعیت</th><th>پرداخت</th><th></th></tr></thead>
           <tbody>
             {list.data?.items.map((d: any) => (
               <tr key={d.kind + d.id} className="border-b" data-testid="finance-row">
@@ -114,10 +114,10 @@ function Payments({ initialPending }: { initialPending: boolean }) {
           <button key={k} onClick={() => setStatus(k)} aria-pressed={status === k} className={cn("rounded-full border px-3 py-1", status === k && "border-brand bg-brand-soft text-brand")}>{l}</button>
         ))}
       </div>
-      {err && <p role="alert" className="text-sm text-red-600">{err}</p>}
+      {err && <p role="alert" className="text-sm text-danger">{err}</p>}
       {list.data && list.data.items.length === 0 ? <Empty title="پرداختی پیدا نشد" /> : (
         <table className="w-full text-sm" data-testid="payments-table">
-          <thead><tr className="border-b text-right text-xs text-stone-500"><th className="p-2">معامله</th><th>قسط</th><th>مبلغ</th><th>سررسید</th><th>وضعیت</th><th>روش</th><th></th></tr></thead>
+          <thead><tr className="border-b text-right text-xs text-hint"><th className="p-2">معامله</th><th>قسط</th><th>مبلغ</th><th>سررسید</th><th>وضعیت</th><th>روش</th><th></th></tr></thead>
           <tbody>
             {list.data?.items.map((p: any) => (
               <tr key={p.id} className="border-b" data-testid="payment-line">

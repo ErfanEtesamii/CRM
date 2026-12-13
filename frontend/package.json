@@ -8,6 +8,7 @@
     "start": "next start -p 3000",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
+    "lint:colors": "node scripts/no-raw-colors.mjs",
     "test:e2e": "playwright test",
     "test:unit": "node --test scripts/test-money.mjs"
   },

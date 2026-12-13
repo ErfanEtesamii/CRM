@@ -34,35 +34,35 @@ export default function NotificationBell() {
   return (
     <div className="relative flex items-center gap-1" ref={ref}>
       <button aria-label="اعلان‌های مهم" title="اعلان‌های مهم (نام‌بردن و واگذاری)" onClick={() => { setTab("important"); setOpen(true); }}
-        className={cn("rounded-lg p-2", counts.important ? "text-red-600" : "text-stone-400")}>
+        className={cn("rounded-lg p-2", counts.important ? "text-danger" : "text-hint")}>
         <Flag size={18} />
       </button>
-      <button aria-label="اعلان‌ها" onClick={() => setOpen(!open)} className="relative rounded-lg p-2 hover:bg-stone-100">
+      <button aria-label="اعلان‌ها" onClick={() => setOpen(!open)} className="relative rounded-lg p-2 hover:bg-ov">
         <Bell size={20} />
         {counts.unread > 0 && (
-          <span className="absolute -top-0.5 -left-0.5 rounded-full bg-red-600 px-1.5 text-[10px] text-white">{faDigits(counts.unread)}</span>
+          <span className="absolute -top-0.5 -left-0.5 rounded-full bg-danger-solid px-1.5 text-[10px] text-on-solid">{faDigits(counts.unread)}</span>
         )}
       </button>
       {open && (
-        <div className="absolute left-0 top-11 z-40 w-96 rounded-xl border bg-white shadow-xl dark:bg-stone-900">
+        <div className="absolute left-0 top-11 z-40 w-96 rounded-xl border bg-card shadow-xl ">
           <div className="flex flex-wrap gap-1 border-b p-2">
             {TABS.map(([k, l]) => (
-              <button key={k} onClick={() => setTab(k)} className={cn("rounded px-2 py-1 text-xs", tab === k ? "bg-brand text-white" : "hover:bg-stone-100")}>{l}</button>
+              <button key={k} onClick={() => setTab(k)} className={cn("rounded px-2 py-1 text-xs", tab === k ? "bg-accent text-on-accent" : "hover:bg-ov")}>{l}</button>
             ))}
           </div>
           <div className="flex justify-end p-2">
             <button className="text-xs text-brand underline" onClick={() => mark(null, true)}>همه را خوانده‌شده کن</button>
           </div>
           <ul className="max-h-96 overflow-auto">
-            {(q.data?.items ?? []).length === 0 && <li className="p-6 text-center text-sm text-stone-500">اعلانی در این بخش نیست.</li>}
+            {(q.data?.items ?? []).length === 0 && <li className="p-6 text-center text-sm text-hint">اعلانی در این بخش نیست.</li>}
             {(q.data?.items ?? []).map((n: any) => (
-              <li key={n.id} className={cn("border-b p-3 text-sm", !n.read && "bg-brand-soft/60")}>
+              <li key={n.id} className={cn("border-b p-3 text-sm", !n.read && "bg-brand-soft")}>
                 <div className="flex items-center justify-between gap-2">
-                  <a href={n.link || "#"} className="font-medium">{n.important && <Flag size={12} className="ml-1 inline text-red-600" />}{n.title}</a>
-                  <button className="text-xs text-stone-500" onClick={() => mark([n.id], !n.read)}>{n.read ? "خوانده‌نشده" : "خواندم"}</button>
+                  <a href={n.link || "#"} className="font-medium">{n.important && <Flag size={12} className="ml-1 inline text-danger" />}{n.title}</a>
+                  <button className="text-xs text-hint" onClick={() => mark([n.id], !n.read)}>{n.read ? "خوانده‌نشده" : "خواندم"}</button>
                 </div>
-                {n.body && <p className="mt-1 text-stone-600">{n.body}</p>}
-                <p className="mt-1 text-xs text-stone-400">{n.category_label} · {ago(n.created_at)}</p>
+                {n.body && <p className="mt-1 text-hint">{n.body}</p>}
+                <p className="mt-1 text-xs text-hint">{n.category_label} · {ago(n.created_at)}</p>
               </li>
             ))}
           </ul>

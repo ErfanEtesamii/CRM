@@ -34,8 +34,8 @@ export default function PaymentsPanel({ it, onChanged }: { it: any; onChanged: (
         <p className="font-medium">پرداخت‌ها</p>
         <Badge tone={it.payment_status === "paid" ? "green" : it.payment_status === "partial" ? "amber" : "stone"}>{PAY_STATUS[it.payment_status] ?? it.payment_status}</Badge>
       </div>
-      {f && <p className="text-xs text-stone-500">پرداخت‌شده: {money(f.paid_total)} از {money(f.amount)}</p>}
-      {err && <p role="alert" className="rounded bg-red-50 p-2 text-xs text-red-700">{err}</p>}
+      {f && <p className="text-xs text-hint">پرداخت‌شده: {money(f.paid_total)} از {money(f.amount)}</p>}
+      {err && <p role="alert" className="rounded bg-danger-soft p-2 text-xs text-danger">{err}</p>}
       {pays.length === 0 && (
         <>
           <Button variant="outline" className="w-full" disabled={!it.amount} onClick={() => run(() => api(`/items/${it.id}/payment-full`, { method: "POST" }))}>ایجاد یک پرداخت معادل مبلغ معامله</Button>
@@ -45,9 +45,9 @@ export default function PaymentsPanel({ it, onChanged }: { it: any; onChanged: (
       <ul className="space-y-1">
         {pays.map((p) => (
           <li key={p.id} data-testid="payment-row" className="flex flex-wrap items-center gap-2 rounded-lg border p-2">
-            <span className="w-8 text-xs text-stone-400">{p.installment_no === 0 ? "پیش" : p.installment_no ? faDigits(p.installment_no) : "—"}</span>
+            <span className="w-8 text-xs text-hint">{p.installment_no === 0 ? "پیش" : p.installment_no ? faDigits(p.installment_no) : "—"}</span>
             <span className="font-medium">{money(p.amount)}</span>
-            <span className="text-xs text-stone-500">{p.due_date ? isoToJ(p.due_date) : ""}</span>
+            <span className="text-xs text-hint">{p.due_date ? isoToJ(p.due_date) : ""}</span>
             <Badge tone={PAY_TONE[p.status]}>{p.pending_approval ? "در انتظار تأیید" : p.status_label}</Badge>
             <span className="mr-auto flex gap-1">
               {["scheduled", "overdue"].includes(p.status) && !p.pending_approval && <Button className="px-2 py-1 text-xs" onClick={() => setPaying(p)}>ثبت پرداخت</Button>}
@@ -77,8 +77,8 @@ function PayDialog({ p, methods, onClose, onDone }: { p: any; methods: Record<st
         <div><Label>روش پرداخت</Label><Select value={method} onChange={(e) => setMethod(e.target.value)} aria-label="روش پرداخت" className="w-full">{Object.entries(methods).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></div>
         <div><Label>شماره پیگیری</Label><Input value={ref} onChange={(e) => setRef(e.target.value)} aria-label="شماره پیگیری" /></div>
         {method === "cheque" && <div><Label>شماره چک</Label><Input value={cheque} onChange={(e) => setCheque(e.target.value)} aria-label="شماره چک" /></div>}
-        <p className="text-xs text-stone-500">اگر مجوز «تأیید پرداخت‌ها» ندارید، پرداخت در صف تأیید می‌ماند.</p>
-        {err && <p role="alert" className="text-red-600">{err}</p>}
+        <p className="text-xs text-hint">اگر مجوز «تأیید پرداخت‌ها» ندارید، پرداخت در صف تأیید می‌ماند.</p>
+        {err && <p role="alert" className="text-danger">{err}</p>}
         <div className="flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>انصراف</Button>
           <Button onClick={async () => { try { await api(`/payments/${p.id}/pay`, { method: "POST", json: { method, reference: ref || null, cheque_no: cheque || null } }); onDone(); } catch (e) { setErr(e instanceof ApiError ? e.message : "خطا"); } }}>ثبت</Button></div>
       </div>
@@ -112,14 +112,14 @@ function Wizard({ it, existing, onClose, onDone }: { it: any; existing: boolean;
         <label className="flex items-center gap-2"><input type="checkbox" checked={custom} onChange={(e) => setCustom(e.target.checked)} aria-label="مبلغ‌ها دلخواه" /> مبلغ هر قسط را خودم وارد می‌کنم</label>
         <ul className="space-y-1">
           {shown.map((a, i) => (
-            <li key={i} className="flex items-center gap-2"><span className="w-16 text-xs text-stone-500">قسط {faDigits(i + 1)}</span>
+            <li key={i} className="flex items-center gap-2"><span className="w-16 text-xs text-hint">قسط {faDigits(i + 1)}</span>
               {custom ? <Input className="w-40 py-1" value={amounts[i] ?? ""} onChange={(e) => { const x = [...amounts]; x[i] = e.target.value; setAmounts(x); }} aria-label={`مبلغ قسط ${i + 1}`} /> : <span>{money(a)}</span>}
-              <span className="text-xs text-stone-400">{isoToJ(addDays(first, interval * i))}</span></li>
+              <span className="text-xs text-hint">{isoToJ(addDays(first, interval * i))}</span></li>
           ))}
         </ul>
-        {custom && sum !== rest && <p className="text-xs text-amber-700">جمع اقساط {money(sum)} با مبلغ باقی‌مانده {money(rest)} برابر نیست.</p>}
-        {existing && <p className="text-xs text-amber-700">این معامله پرداخت ثبت‌شده دارد؛ ابتدا آن‌ها را لغو کنید.</p>}
-        {err && <p role="alert" className="text-red-600">{err}</p>}
+        {custom && sum !== rest && <p className="text-xs text-warning">جمع اقساط {money(sum)} با مبلغ باقی‌مانده {money(rest)} برابر نیست.</p>}
+        {existing && <p className="text-xs text-warning">این معامله پرداخت ثبت‌شده دارد؛ ابتدا آن‌ها را لغو کنید.</p>}
+        {err && <p role="alert" className="text-danger">{err}</p>}
         <div className="flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>انصراف</Button>
           <Button disabled={custom && sum !== rest} onClick={async () => {
             try { await api(`/items/${it.id}/payment-schedule`, { method: "POST", json: { count, first_due: first, interval_days: interval, down_payment: down, down_payment_due: down ? todayIso() : null, amounts: custom ? cust : null } }); onDone(); }

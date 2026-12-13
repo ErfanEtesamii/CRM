@@ -21,19 +21,19 @@ export default function MigrationSettings() {
   return (
     <div className="max-w-4xl space-y-4">
       <h1 className="text-xl font-bold">مهاجرت از دیدار</h1>
-      <p className="text-xs text-stone-600">ترتیب: شرکت‌ها ← اشخاص ← محصولات ← معاملات ← کارت‌ها ← فعالیت‌ها. اجرای دوباره فقط به‌روزرسانی می‌کند و رکورد تکراری نمی‌سازد.</p>
-      {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={msg.tone === "err" ? "text-sm text-red-600" : "text-sm text-green-700"}>{msg.text}</p>}
+      <p className="text-xs text-hint">ترتیب: شرکت‌ها ← اشخاص ← محصولات ← معاملات ← کارت‌ها ← فعالیت‌ها. اجرای دوباره فقط به‌روزرسانی می‌کند و رکورد تکراری نمی‌سازد.</p>
+      {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={msg.tone === "err" ? "text-sm text-danger" : "text-sm text-success"}>{msg.text}</p>}
       {ENT.map(([k, l]) => (
         <div key={k} className="space-y-1 rounded-xl border p-3">
           <Label>{l}</Label><input type="file" aria-label={`فایل ${l}`} accept=".xlsx,.csv" onChange={(e) => e.target.files?.[0] && upload(k, e.target.files[0])} />
-          {res[k] && <p className="text-xs">ایجاد {res[k].created} · به‌روزرسانی {res[k].updated} · ردشده {res[k].skipped}{res[k].errors?.slice(0, 5).map((x: any, i: number) => <span key={i} className="block text-red-600">ردیف {x.row}: {x.error}</span>)}</p>}
+          {res[k] && <p className="text-xs">ایجاد {res[k].created} · به‌روزرسانی {res[k].updated} · ردشده {res[k].skipped}{res[k].errors?.slice(0, 5).map((x: any, i: number) => <span key={i} className="block text-danger">ردیف {x.row}: {x.error}</span>)}</p>}
         </div>))}
       <div className="flex gap-2"><Button variant="ghost" onClick={recover}>بازیابی شناسهٔ همگام‌سازی از توضیحات</Button><Button onClick={() => report.refetch()}>گزارش تطبیق</Button></div>
       {r && <div className="space-y-2 rounded-xl border p-3 text-sm">
         <Badge tone={r.ok ? "green" : "red"}>{r.ok ? "بدون اختلاف" : `${r.differences.length} اختلاف`}</Badge>
         <p>{Object.entries(r.counts).map(([k, v]) => `${k}: ${v}`).join(" · ")}</p>
         <table className="w-full text-xs"><tbody>{Object.entries(r.open_deals).map(([k, v]: any) => <tr key={k}><td>{k}</td><td>{v.count}</td><td>{Number(v.amount).toLocaleString("fa-IR")}</td></tr>)}</tbody></table>
-        {r.differences.map((d: any, i: number) => <pre key={i} dir="ltr" className="text-xs text-red-600">{JSON.stringify(d)}</pre>)}
+        {r.differences.map((d: any, i: number) => <pre key={i} dir="ltr" className="text-xs text-danger">{JSON.stringify(d)}</pre>)}
       </div>}
     </div>
   );

@@ -22,8 +22,8 @@ export default function ClubSettings() {
     <div className="max-w-5xl space-y-4">
       <h1 className="text-xl font-bold">تنظیمات باشگاه مشتریان</h1>
       <div role="tablist" className="flex flex-wrap gap-1 border-b">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setMsg(null); }}
-        className={`px-3 py-2 text-sm ${tab === k ? "border-b-2 border-brand font-bold text-brand" : "text-stone-600"}`}>{l}</button>)}</div>
-      {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={msg.tone === "err" ? "text-sm text-red-600" : "text-sm text-green-700"}>{msg.text}</p>}
+        className={`px-3 py-2 text-sm ${tab === k ? "border-b-2 border-brand font-bold text-brand" : "text-hint"}`}>{l}</button>)}</div>
+      {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={msg.tone === "err" ? "text-sm text-danger" : "text-sm text-success"}>{msg.text}</p>}
       {p && tab === "program" && <Program p={p} ok={ok} bad={bad} />}
       {p && tab === "tiers" && <Tiers p={p} ok={ok} bad={bad} />}
       {p && tab === "rules" && <Rules p={p} ok={ok} bad={bad} />}
@@ -53,11 +53,11 @@ function Program({ p, ok, bad }: P & { p: any }) {
 function Tiers({ p, ok, bad }: P & { p: any }) {
   const [n, setN] = useState({ name: "", min_spend_rials: "", multiplier: "1.25" });
   async function add() { try { await api("/club/tiers", { method: "POST", json: { name: n.name, min_spend_rials: Number(n.min_spend_rials), multiplier: Number(n.multiplier) } }); setN({ name: "", min_spend_rials: "", multiplier: "1.25" }); ok("سطح افزوده شد"); } catch (e) { bad(e); } }
-  return (<div className="space-y-3"><table className="w-full text-sm"><thead className="text-right text-xs text-stone-500"><tr><th>سطح</th><th>حداقل خرید ۱۲ ماه</th><th>ضریب امتیاز</th></tr></thead>
+  return (<div className="space-y-3"><table className="w-full text-sm"><thead className="text-right text-xs text-hint"><tr><th>سطح</th><th>حداقل خرید ۱۲ ماه</th><th>ضریب امتیاز</th></tr></thead>
     <tbody>{p.tiers.map((t: any) => <tr key={t.id} className="border-t"><td className="py-1"><Badge tone="brand">{t.name}</Badge></td><td>{money(t.min_spend_rials, true)}</td><td>×{faDigits(t.multiplier)}</td></tr>)}</tbody></table>
     <div className="flex gap-2"><Input placeholder="نام سطح" value={n.name} onChange={(e) => setN({ ...n, name: e.target.value })} /><Input placeholder="حداقل خرید (ریال)" value={n.min_spend_rials} onChange={(e) => setN({ ...n, min_spend_rials: e.target.value })} />
       <Input placeholder="ضریب" className="w-20" value={n.multiplier} onChange={(e) => setN({ ...n, multiplier: e.target.value })} /><Button disabled={!n.name} onClick={add}>افزودن</Button></div>
-    <p className="text-xs text-stone-500">ارتقا فوری است؛ کاهش سطح فقط پس از پایان قفل ۱۲ ماهه و هر بار یک پله.</p></div>);
+    <p className="text-xs text-hint">ارتقا فوری است؛ کاهش سطح فقط پس از پایان قفل ۱۲ ماهه و هر بار یک پله.</p></div>);
 }
 
 function Rules({ p, ok, bad }: P & { p: any }) {
@@ -82,7 +82,7 @@ function Campaigns({ ok, bad }: P) {
   async function setStatus(c: any, status: string) { try { await api(`/club/campaigns/${c.id}`, { method: "PUT", json: { name: c.name, audience: c.audience, reward: c.reward, message: c.message, schedule: c.schedule, status } }); re(); } catch (e) { bad(e); } }
   return (<div className="space-y-2">{(q.data ?? []).map((c) => <div key={c.id} className="space-y-1 rounded-xl border p-3 text-sm">
     <div className="flex items-center gap-2"><b>{c.name}</b><Badge tone={c.status === "active" ? "green" : "stone"}>{c.status === "draft" ? "پیش‌نویس" : c.status === "active" ? "فعال" : c.status === "paused" ? "متوقف" : "انجام‌شده"}</Badge></div>
-    <p className="text-xs text-stone-600">{c.message}</p><p className="text-xs text-stone-500">استفاده: {faDigits(c.stats?.redeemed ?? 0)} · درآمد: {money(c.stats?.revenue ?? 0, true)}</p>
+    <p className="text-xs text-hint">{c.message}</p><p className="text-xs text-hint">استفاده: {faDigits(c.stats?.redeemed ?? 0)} · درآمد: {money(c.stats?.revenue ?? 0, true)}</p>
     <div className="flex gap-2"><Button variant="ghost" onClick={() => run(c.id)}>اجرا همین حالا</Button>
       <Button variant="ghost" onClick={() => setStatus(c, c.status === "active" ? "paused" : "active")}>{c.status === "active" ? "توقف" : "فعال‌سازی"}</Button></div></div>)}</div>);
 }

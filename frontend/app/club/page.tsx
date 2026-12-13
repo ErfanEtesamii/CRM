@@ -1,6 +1,7 @@
 "use client";
 // Public member portal (OTP login): card + QR, tier progress, points, wallet, coupons, purchases, referral, profile, rules.
 // Uses its own token (never the staff session).
+import { ListSkeleton } from "@/components/ui";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { faDigits, money } from "@/lib/fa";
@@ -16,7 +17,7 @@ async function call(path: string, init: { method?: string; json?: unknown } = {}
   if (!r.ok) throw Object.assign(new Error(j?.detail?.message || "خطا در ارتباط"), { status: r.status });
   return j;
 }
-const box = "rounded-2xl border bg-white p-4 shadow-sm";
+const box = "rounded-2xl border bg-card p-4 shadow-sm";
 
 export default function Portal() {
   const [authed, setAuthed] = useState<boolean | null>(null);
@@ -33,9 +34,9 @@ function Login({ done }: { done: () => void }) {
     <div className={`${box} space-y-3`}><h1 className="text-lg font-bold">باشگاه مشتریان فرازهنر</h1>
       <input aria-label="شماره موبایل" dir="ltr" inputMode="tel" placeholder="09…" className="w-full rounded border p-2" value={mobile} onChange={(e) => setMobile(e.target.value)} />
       {sent && <input aria-label="کد تأیید" dir="ltr" inputMode="numeric" placeholder="کد پیامک‌شده" className="w-full rounded border p-2" value={code} onChange={(e) => setCode(e.target.value)} />}
-      {err && <p role="alert" className="text-sm text-red-600">{err}</p>}
-      {sent ? <button className="w-full rounded bg-brand p-2 text-white" onClick={login}>ورود</button> : <button className="w-full rounded bg-brand p-2 text-white" disabled={!mobile} onClick={send}>دریافت کد</button>}
-      {sent && <p className="text-xs text-stone-500">اگر عضو باشگاه باشید کد برایتان پیامک می‌شود.</p>}</div>);
+      {err && <p role="alert" className="text-sm text-danger">{err}</p>}
+      {sent ? <button className="w-full rounded bg-accent p-2 text-on-accent" onClick={login}>ورود</button> : <button className="w-full rounded bg-accent p-2 text-on-accent" disabled={!mobile} onClick={send}>دریافت کد</button>}
+      {sent && <p className="text-xs text-hint">اگر عضو باشگاه باشید کد برایتان پیامک می‌شود.</p>}</div>);
 }
 
 function Home({ out }: { out: () => void }) {
@@ -47,30 +48,30 @@ function Home({ out }: { out: () => void }) {
   }
   useEffect(() => { load(); }, []);
   async function save() { try { await call("/profile", { method: "PUT", json: { first_name: prof.first_name || null, last_name: prof.last_name || null, birthday: prof.birthday || null } }); setMsg("ذخیره شد"); load(); } catch (e: any) { setMsg(e.message); } }
-  if (!m) return <p>در حال بارگذاری…</p>;
+  if (!m) return <ListSkeleton rows={5} />;
   const nt = m.next_tier;
   return (<>
     <section className={`${box} flex items-center gap-4`} style={{ borderColor: m.tier.color ?? undefined }}>
-      <div className="flex-1"><div className="text-xs text-stone-500">{m.first_name} {m.last_name}</div><div className="text-xl font-bold">{m.tier.name}</div><div dir="ltr" className="text-right text-sm">{m.member_no}</div></div>
+      <div className="flex-1"><div className="text-xs text-hint">{m.first_name} {m.last_name}</div><div className="text-xl font-bold">{m.tier.name}</div><div dir="ltr" className="text-right text-sm">{m.member_no}</div></div>
       {qr && <img src={qr} alt="QR شماره عضویت" width={96} height={96} />}</section>
     {nt && <section className={box}><p className="text-sm">تا سطح «{nt.name}» {money(nt.remaining_rials, true)} مانده است.</p></section>}
     <section className={`${box} grid grid-cols-2 gap-2 text-sm`}>
       <div>امتیاز قابل استفاده<br /><b className="text-lg">{faDigits(m.points_available)}</b></div><div>در انتظار تأیید<br /><b className="text-lg">{faDigits(m.points_pending)}</b></div>
       <div>انقضا تا ۳۰ روز<br /><b>{faDigits(m.points_expiring_30d)}</b></div><div>کیف پول<br /><b>{money(m.wallet_balance, true)}</b></div></section>
-    <section className={box}><h2 className="mb-1 font-medium">کدهای تخفیف من</h2>{m.coupons.length === 0 ? <p className="text-sm text-stone-500">کد فعالی ندارید.</p> :
+    <section className={box}><h2 className="mb-1 font-medium">کدهای تخفیف من</h2>{m.coupons.length === 0 ? <p className="text-sm text-hint">کد فعالی ندارید.</p> :
       m.coupons.map((c: any) => <div key={c.code} className="flex justify-between border-t py-1 text-sm"><b dir="ltr">{c.code}</b><span>{c.kind === "percent" ? `${faDigits(c.value)}٪` : money(c.value, true)} · تا {jDate(c.expires_at)}</span></div>)}</section>
     <section className={box}><h2 className="mb-1 font-medium">ریز امتیازها</h2>{m.ledger.slice(0, 15).map((r: any, i: number) => <div key={i} className="flex justify-between border-t py-1 text-xs"><span>{r.label} · {jDate(r.at)}</span><span dir="ltr">{r.points > 0 ? "+" : ""}{r.points}</span></div>)}</section>
-    <section className={box}><h2 className="mb-1 font-medium">خریدهای من</h2>{buys.length === 0 ? <p className="text-sm text-stone-500">خریدی ثبت نشده است.</p> :
+    <section className={box}><h2 className="mb-1 font-medium">خریدهای من</h2>{buys.length === 0 ? <p className="text-sm text-hint">خریدی ثبت نشده است.</p> :
       buys.map((b, i) => <div key={i} className="flex justify-between border-t py-1 text-xs"><span>{b.title} · {b.channel}</span><span>{money(b.amount, true)} · {jDate(b.at)}</span></div>)}</section>
-    <section className={box}><h2 className="mb-1 font-medium">دعوت دوستان</h2><p className="text-xs text-stone-600">با لینک زیر هر دوستی که اولین خریدش را انجام دهد، هر دو امتیاز می‌گیرید.</p><p dir="ltr" className="break-all text-xs">{m.referral_link}</p>
+    <section className={box}><h2 className="mb-1 font-medium">دعوت دوستان</h2><p className="text-xs text-hint">با لینک زیر هر دوستی که اولین خریدش را انجام دهد، هر دو امتیاز می‌گیرید.</p><p dir="ltr" className="break-all text-xs">{m.referral_link}</p>
       <button className="mt-1 text-sm text-brand" onClick={() => { try { navigator.clipboard.writeText(m.referral_link); setMsg("کپی شد"); } catch {} }}>کپی لینک</button></section>
     <section className={`${box} space-y-2`}><h2 className="font-medium">پروفایل</h2>
       <input aria-label="نام" className="w-full rounded border p-2 text-sm" placeholder="نام" value={prof.first_name} onChange={(e) => setProf({ ...prof, first_name: e.target.value })} />
       <input aria-label="نام خانوادگی" className="w-full rounded border p-2 text-sm" placeholder="نام خانوادگی" value={prof.last_name} onChange={(e) => setProf({ ...prof, last_name: e.target.value })} />
       <input aria-label="تاریخ تولد" type="date" className="w-full rounded border p-2 text-sm" value={prof.birthday} onChange={(e) => setProf({ ...prof, birthday: e.target.value })} />
-      <button className="rounded bg-brand px-3 py-1 text-sm text-white" onClick={save}>ذخیره</button>{msg && <p role="status" className="text-xs text-green-700">{msg}</p>}</section>
-    <section className={`${box} text-xs text-stone-600`}><h2 className="mb-1 text-sm font-medium">قوانین باشگاه</h2>
+      <button className="rounded bg-accent px-3 py-1 text-sm text-on-accent" onClick={save}>ذخیره</button>{msg && <p role="status" className="text-xs text-success">{msg}</p>}</section>
+    <section className={`${box} text-xs text-hint`}><h2 className="mb-1 text-sm font-medium">قوانین باشگاه</h2>
       <p>هر {money(m.rules.earn_rate, true)} خرید = ۱ امتیاز · ارزش هر امتیاز {money(m.rules.point_value_rials, true)} · حداقل مصرف {faDigits(m.rules.min_redeem_points)} امتیاز · سقف {faDigits(m.rules.max_redeem_percent)}٪ سفارش · فعال‌شدن پس از {faDigits(m.rules.pending_days)} روز · انقضا {faDigits(m.rules.expiry_months)} ماه.</p>
       {m.rules.terms && <p className="mt-1 whitespace-pre-line">{m.rules.terms}</p>}</section>
-    <button className="text-sm text-stone-500" onClick={out}>خروج</button></>);
+    <button className="text-sm text-hint" onClick={out}>خروج</button></>);
 }

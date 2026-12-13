@@ -10,7 +10,7 @@ import { api, ApiError } from "@/lib/api";
 import { faDigits, money, toAsciiDigits } from "@/lib/fa";
 import { jDate, jDateTime, jalaliToIso } from "@/lib/jalali";
 import { AiPanel } from "@/components/ai/ai-panel";
-import { Badge, Button, Card as Box, cn, Empty, Input, Modal, Select } from "@/components/ui";
+import { Badge, Button, Card as Box, cn, Empty, Input, Modal, Select, ListSkeleton, useFlash, useToast } from "@/components/ui";
 import { HealthIcons } from "@/components/pipelines/item-card";
 import PaymentsPanel from "@/components/billing/payments-panel";
 import DealDocuments from "@/components/billing/deal-documents";
@@ -36,7 +36,8 @@ export default function ItemDetail({ id }: { id: string }) {
   const tags = useLookup("tags");
   const sources = useLookup("sources");
   const reasons = useLookup("lost-reasons");
-  const [toast, setToast] = useState<{ text: string; reload?: boolean } | null>(null);
+  const toasts = useToast(); const flash = useFlash();
+  const setToast = (v: { text: string; reload?: boolean } | null) => { if (!v) return; if (v.reload) toasts.error(v.text, { label: "بارگذاری دوباره", run: () => refresh() }); else flash(v.text); };
   const [menu, setMenu] = useState(false);
   const [lostOpen, setLostOpen] = useState(false);
   const [planned, setPlanned] = useState<any[] | null>(null);
@@ -47,7 +48,6 @@ export default function ItemDetail({ id }: { id: string }) {
   const [big, setBig] = useState(false);
   const [asc, setAsc] = useState(false);
   const [moreTimes, setMoreTimes] = useState(false);
-  useEffect(() => { if (toast && !toast.reload) { const t = setTimeout(() => setToast(null), 4000); return () => clearTimeout(t); } }, [toast]);
 
   const refresh = () => { qc.invalidateQueries({ queryKey: ["item", id] }); };
   const it = d.data;
@@ -75,7 +75,7 @@ export default function ItemDetail({ id }: { id: string }) {
   }
 
   if (d.error) return <Empty title="پیدا نشد" hint={(d.error as Error).message} />;
-  if (!it) return <p className="text-sm text-stone-500">در حال بارگذاری…</p>;
+  if (!it) return <ListSkeleton rows={6} />;
   const kind: Kind = it.kind;
   const stages = it.pipeline.stages;
   const curIdx = stages.findIndex((s: any) => s.id === it.stage_id);
@@ -92,12 +92,6 @@ export default function ItemDetail({ id }: { id: string }) {
   return (
     <div className="space-y-4">
       {ui.modals}
-      {toast && (
-        <div role="status" className="fixed bottom-4 left-4 z-50 flex items-center gap-3 rounded-lg bg-stone-900 px-4 py-2 text-sm text-white shadow-lg">
-          {toast.text}
-          {toast.reload && <button className="underline" onClick={() => { setToast(null); refresh(); }}>بارگذاری دوباره</button>}
-        </div>
-      )}
       <AiPanel itemId={id} />
       {/* header */}
       <div className="flex flex-wrap items-start gap-3">
@@ -109,17 +103,17 @@ export default function ItemDetail({ id }: { id: string }) {
             </form>
           ) : (
             <h1 className="flex flex-wrap items-center gap-2 text-xl font-bold">
-              {it.title} <span className="text-sm font-normal text-stone-400">#{faDigits(it.number)}</span>
+              {it.title} <span className="text-sm font-normal text-hint">#{faDigits(it.number)}</span>
               <Badge tone={TONE[it.status]}>{it.status_label}</Badge>
               {it.pinned && <Pin size={14} className="text-brand" aria-label="پین شده" />}
-              {it.can.edit && <button aria-label="ویرایش عنوان" onClick={() => setEditTitle(true)}><Pencil size={14} className="text-stone-400" /></button>}
+              {it.can.edit && <button aria-label="ویرایش عنوان" onClick={() => setEditTitle(true)}><Pencil size={14} className="text-hint" /></button>}
             </h1>
           )}
-          <p className="text-sm text-stone-500">{KIND[kind].one} در کاریز «{it.pipeline.name}»{it.lost_reason ? ` · دلیل شکست: ${it.lost_reason}` : ""}</p>
+          <p className="text-sm text-hint">{KIND[kind].one} در کاریز «{it.pipeline.name}»{it.lost_reason ? ` · دلیل شکست: ${it.lost_reason}` : ""}</p>
         </div>
         <div className="flex items-center gap-2">
           {isOpen && kind === "deal" && <>
-            <Button className="bg-green-600 hover:bg-green-700" disabled={!it.can.won} onClick={() => won()}>موفق شد</Button>
+            <Button className="bg-success-solid hover:bg-success-solid" disabled={!it.can.won} onClick={() => won()}>موفق شد</Button>
             <Button variant="danger" disabled={!it.can.lost} onClick={() => setLostOpen(true)}>ناموفق شد</Button>
           </>}
           {isOpen && kind === "case" && <Button variant="outline" onClick={() => call("/close", { version: it.version })}>بستن کارت</Button>}
@@ -127,7 +121,7 @@ export default function ItemDetail({ id }: { id: string }) {
           <div className="relative">
             <Button variant="ghost" aria-label="منو" onClick={() => setMenu((m) => !m)}><MoreVertical size={18} /></Button>
             {menu && (
-              <div className="absolute left-0 z-20 w-48 rounded-lg border bg-white p-1 text-sm shadow dark:bg-stone-900" onMouseLeave={() => setMenu(false)}>
+              <div className="absolute left-0 z-20 w-48 rounded-lg border bg-card p-1 text-sm shadow " onMouseLeave={() => setMenu(false)}>
                 <MenuBtn onClick={() => { call("/pin"); setMenu(false); }}>{it.pinned ? "برداشتن پین" : "پین"}</MenuBtn>
                 <MenuBtn onClick={() => { setEditTitle(true); setMenu(false); }}>ویرایش</MenuBtn>
                 <MenuBtn onClick={async () => { setMenu(false); try { const r = await api(`/items/${id}/duplicate`, { method: "POST" }); router.push(`${KIND[kind].base}/${r.id}`); } catch (e) { fail(e); } }}>{kind === "deal" ? "کپی معامله" : "کپی کارت"}</MenuBtn>
@@ -145,7 +139,7 @@ export default function ItemDetail({ id }: { id: string }) {
           <button key={s.id} disabled={!isOpen || !it.can.edit} title={s.description || s.name} aria-current={s.id === it.stage_id ? "step" : undefined}
             onClick={() => s.id !== it.stage_id && call("/move", { stage_id: s.id, version: it.version })}
             className={cn("min-w-28 flex-1 px-4 py-2 text-xs [clip-path:polygon(0_0,90%_0,100%_50%,90%_100%,0_100%,10%_50%)]",
-              i < curIdx ? "bg-brand/70 text-white" : i === curIdx ? "bg-brand font-bold text-white" : "bg-stone-200 text-stone-600 hover:bg-stone-300 dark:bg-stone-700 dark:text-stone-200")}>
+              i < curIdx ? "bg-accent/70 text-on-accent" : i === curIdx ? "bg-accent font-bold text-on-accent" : "bg-card2 text-hint hover:bg-ov ")}>
             {s.emoji} {s.name}
           </button>
         ))}
@@ -156,10 +150,10 @@ export default function ItemDetail({ id }: { id: string }) {
         <div className="space-y-4">
           <Box className="space-y-3 text-sm">
             <div>
-              <p className="mb-1 text-stone-500">برچسب‌ها</p>
+              <p className="mb-1 text-hint">برچسب‌ها</p>
               <div className="flex flex-wrap items-center gap-1">
                 {it.tags.map((t: any) => (
-                  <span key={t.id} className="flex items-center gap-1 rounded-full px-2 py-0.5 text-xs text-white" style={{ background: t.color }}>
+                  <span key={t.id} className="flex items-center gap-1 rounded-full px-2 py-0.5 text-xs text-on-solid" style={{ background: t.color }}>
                     {t.name}<button aria-label={`حذف ${t.name}`} onClick={() => patch({ tags: it.tags.filter((x: any) => x.id !== t.id).map((x: any) => x.id) })}><X size={10} /></button>
                   </span>
                 ))}
@@ -182,7 +176,7 @@ export default function ItemDetail({ id }: { id: string }) {
               <Field label="مبلغ">
                 <div className="flex flex-wrap items-center gap-2">
                   <Inline value={it.amount === null ? "—" : money(it.amount)} raw={it.amount ?? ""} onSave={(v) => patch({ amount: Number(toAsciiDigits(String(v)).replace(/[^\d]/g, "")) })} />
-                  {it.amount_differs && <span className="text-amber-600" title={`با جمع محصولات (${money(it.lines_total)}) فرق دارد`}>⚠</span>}
+                  {it.amount_differs && <span className="text-warning" title={`با جمع محصولات (${money(it.lines_total)}) فرق دارد`}>⚠</span>}
                   <Badge tone={PAY_TONE[it.payment_status]}>{it.payment_statuses[it.payment_status]}</Badge>
                 </div>
                 <button className="text-xs text-brand" onClick={() => setLinesOpen(true)}>{faDigits(it.lines_count)} محصول (ویرایش)</button>
@@ -194,7 +188,7 @@ export default function ItemDetail({ id }: { id: string }) {
               </Select>
             </Field>
             <Field label="توضیحات"><Description text={it.description} onSave={(v) => patch({ description: v })} /></Field>
-            <div className="flex items-center gap-2 text-xs text-stone-500"><HealthIcons h={it.health} /> {it.health.no_next && "فعالیت بعدی ندارد"}</div>
+            <div className="flex items-center gap-2 text-xs text-hint"><HealthIcons h={it.health} /> {it.health.no_next && "فعالیت بعدی ندارد"}</div>
           </Box>
           <Box className="space-y-2 text-sm">
             <p className="font-medium">شخص مرتبط</p>
@@ -231,7 +225,7 @@ export default function ItemDetail({ id }: { id: string }) {
             {it.people.map((p: any) => (
               <div key={p.person_id} className="flex items-center justify-between">
                 <Link href={`/people/${p.person_id}`} className="text-brand">{p.name}</Link>
-                <span className="flex items-center gap-2 text-xs text-stone-500">{p.role}<button aria-label="حذف" onClick={() => call(`/people/${p.person_id}`, undefined, "DELETE")}><X size={12} /></button></span>
+                <span className="flex items-center gap-2 text-xs text-hint">{p.role}<button aria-label="حذف" onClick={() => call(`/people/${p.person_id}`, undefined, "DELETE")}><X size={12} /></button></span>
               </div>
             ))}
             <InvolvedAdd onAdd={(pid, role) => call("/people", { person_id: pid, role })} />
@@ -248,13 +242,13 @@ export default function ItemDetail({ id }: { id: string }) {
             <LinkAdd onAdd={(oid) => call("/links", { linked_item_id: oid })} />
           </Box>
           {kind === "deal" && it.person && (
-            <Box className="text-sm"><p className="font-medium">باشگاه مشتریان</p><p className="text-xs text-stone-500">سطح و امتیاز این معامله پس از راه‌اندازی باشگاه (بخش ۹) نمایش داده می‌شود.</p></Box>
+            <Box className="text-sm"><p className="font-medium">باشگاه مشتریان</p><p className="text-xs text-hint">سطح و امتیاز این معامله پس از راه‌اندازی باشگاه (بخش ۹) نمایش داده می‌شود.</p></Box>
           )}
           <Box className="space-y-1 text-sm">
             <p className="font-medium">نمایه فرصت</p>
             <p>تاریخ ایجاد: {jDate(it.profile.created_at)}</p>
             <p>عمر: {faDigits(it.profile.age_days)} روز</p>
-            <p className={it.profile.inactive_alert ? "font-bold text-red-600" : ""}>روزهای بدون فعالیت: {faDigits(it.profile.inactive_days)}{it.profile.rotten_days ? ` (شاخص فاسد: ${faDigits(it.profile.rotten_days)})` : ""}</p>
+            <p className={it.profile.inactive_alert ? "font-bold text-danger" : ""}>روزهای بدون فعالیت: {faDigits(it.profile.inactive_days)}{it.profile.rotten_days ? ` (شاخص فاسد: ${faDigits(it.profile.rotten_days)})` : ""}</p>
             <button className="text-xs text-brand" onClick={() => setMoreTimes((m) => !m)}>{moreTimes ? "بستن" : "مشاهده بیشتر"}</button>
             {moreTimes && <StageTimes id={id} />}
           </Box>
@@ -272,7 +266,7 @@ export default function ItemDetail({ id }: { id: string }) {
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <p className="font-medium">تاریخچه</p>
               <div role="tablist" className="flex gap-1 text-sm">
-                {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("rounded-lg px-2 py-1", tab === k ? "bg-brand-soft text-brand" : "text-stone-500")}>{l}</button>)}
+                {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("rounded-lg px-2 py-1", tab === k ? "bg-brand-soft text-brand" : "text-hint")}>{l}</button>)}
               </div>
               <Button variant="ghost" className="mr-auto" onClick={() => setAsc((a) => !a)}>{asc ? "قدیمی‌ترین اول" : "جدیدترین اول"}</Button>
               <Button variant="ghost" onClick={() => setBig(true)}><Maximize2 size={14} /> بزرگ‌تر ببین و فیلتر کن</Button>
@@ -316,18 +310,18 @@ export default function ItemDetail({ id }: { id: string }) {
 }
 
 function MenuBtn({ children, onClick, danger }: { children: React.ReactNode; onClick: () => void; danger?: boolean }) {
-  return <button className={cn("w-full rounded p-2 text-right", danger ? "text-red-600 hover:bg-red-50" : "hover:bg-stone-100")} onClick={onClick}>{children}</button>;
+  return <button className={cn("w-full rounded p-2 text-right", danger ? "text-danger hover:bg-danger-soft" : "hover:bg-ov")} onClick={onClick}>{children}</button>;
 }
 
 function Field({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
-  return <div><p className="mb-1 flex items-center gap-1 text-stone-500">{label}</p>{children}</div>;
+  return <div><p className="mb-1 flex items-center gap-1 text-hint">{label}</p>{children}</div>;
 }
 
 function Inline({ value, raw, onSave, placeholder }: { value: string; raw: any; onSave: (v: string) => Promise<boolean> | void; placeholder?: string }) {
   const [edit, setEdit] = useState(false);
   const [v, setV] = useState(String(raw ?? ""));
   useEffect(() => setV(String(raw ?? "")), [raw]);
-  if (!edit) return <button className="text-right hover:text-brand" onClick={() => setEdit(true)}>{value || "—"} <Pencil size={11} className="inline text-stone-400" aria-hidden /></button>;
+  if (!edit) return <button className="text-right hover:text-brand" onClick={() => setEdit(true)}>{value || "—"} <Pencil size={11} className="inline text-hint" aria-hidden /></button>;
   return (
     <form className="flex gap-1" onSubmit={async (e) => { e.preventDefault(); await onSave(v); setEdit(false); }}>
       <Input value={v} onChange={(e) => setV(e.target.value)} autoFocus placeholder={placeholder} className="py-1" />
@@ -374,8 +368,8 @@ function PersonPicker({ onPick, path = "/people/query", placeholder = "+ وصل 
     <div className="relative">
       <Input placeholder={placeholder} value={q} onChange={(e) => setQ(e.target.value)} className="py-1" aria-label={placeholder} />
       {hits.length > 0 && (
-        <ul className="absolute z-10 mt-1 w-full rounded-lg border bg-white shadow dark:bg-stone-900">
-          {hits.map((h) => <li key={h.id}><button className="w-full p-2 text-right hover:bg-stone-100" onClick={() => { onPick(h.id); setQ(""); }}>{h.title}</button></li>)}
+        <ul className="absolute z-10 mt-1 w-full rounded-lg border bg-card shadow ">
+          {hits.map((h) => <li key={h.id}><button className="w-full p-2 text-right hover:bg-ov" onClick={() => { onPick(h.id); setQ(""); }}>{h.title}</button></li>)}
         </ul>
       )}
     </div>
@@ -413,8 +407,8 @@ function LinkAdd({ onAdd }: { onAdd: (id: string) => void }) {
     <div className="relative">
       <Input placeholder="+ وصل کردن معامله یا کارت (عنوان یا شماره)" value={q} onChange={(e) => setQ(e.target.value)} className="py-1" aria-label="وصل کردن مورد" />
       {hits.length > 0 && (
-        <ul className="absolute z-10 mt-1 w-full rounded-lg border bg-white shadow dark:bg-stone-900">
-          {hits.map((h) => <li key={h.id}><button className="w-full p-2 text-right hover:bg-stone-100" onClick={() => { onAdd(h.id); setQ(""); }}>{KIND[h.kind as Kind].one}: {h.title} #{faDigits(h.number)}</button></li>)}
+        <ul className="absolute z-10 mt-1 w-full rounded-lg border bg-card shadow ">
+          {hits.map((h) => <li key={h.id}><button className="w-full p-2 text-right hover:bg-ov" onClick={() => { onAdd(h.id); setQ(""); }}>{KIND[h.kind as Kind].one}: {h.title} #{faDigits(h.number)}</button></li>)}
         </ul>
       )}
     </div>
@@ -477,25 +471,25 @@ function Timeline({ items, ui, onChange }: { items: any[]; ui?: ActivityUI; onCh
           const a = e.a;
           return (
             <li key={`a${a.id}`} className="flex gap-3 text-sm" data-testid="timeline-activity">
-              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-green-50" aria-hidden><TypeIcon icon={a.type?.icon} color={a.type?.color} size={14} /></span>
+              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-success-soft" aria-hidden><TypeIcon icon={a.type?.icon} color={a.type?.color} size={14} /></span>
               <div className="flex-1">
                 <button className="text-right font-medium hover:text-brand" onClick={() => ui?.openDetail(a.id)}>{a.title}</button>
-                {a.result && <p className="text-stone-600">{a.result}</p>}
-                <p className="text-xs text-stone-400">{jDateTime(a.done_at)} · {a.owner.name} · {a.type?.name}{a.comments ? ` · ${faDigits(a.comments)} نظر` : ""}</p>
+                {a.result && <p className="text-hint">{a.result}</p>}
+                <p className="text-xs text-hint">{jDateTime(a.done_at)} · {a.owner.name} · {a.type?.name}{a.comments ? ` · ${faDigits(a.comments)} نظر` : ""}</p>
               </div>
             </li>
           );
         }
         if (e.type === "note") return <NoteItem key={`n${e.n.id}`} n={e.n} onChange={onChange} />;
         if (e.type === "file") return (
-          <li key={`f${e.f.id}`} className="text-sm"><a className="text-brand" href="#" onClick={async (ev) => { ev.preventDefault(); const { download } = await import("@/lib/api"); download(`/attachments/${e.f.id}`, e.f.name); }}>📎 {e.f.name}</a> <span className="text-xs text-stone-400">{jDateTime(e.at)}</span></li>
+          <li key={`f${e.f.id}`} className="text-sm"><a className="text-brand" href="#" onClick={async (ev) => { ev.preventDefault(); const { download } = await import("@/lib/api"); download(`/attachments/${e.f.id}`, e.f.name); }}>📎 {e.f.name}</a> <span className="text-xs text-hint">{jDateTime(e.at)}</span></li>
         );
         return (
           <li key={i} className="flex gap-3 text-sm">
-            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-stone-100 text-xs font-bold text-stone-600 dark:bg-stone-800" aria-hidden>{(e.actor || "س")[0]}</span>
+            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ov text-xs font-bold text-hint " aria-hidden>{(e.actor || "س")[0]}</span>
             <div>
               <p>{e.text}</p>
-              <p className="text-xs text-stone-400">{jDateTime(e.at)} · {e.type === "stage" ? "جابه‌جایی مرحله" : "تغییر"}</p>
+              <p className="text-xs text-hint">{jDateTime(e.at)} · {e.type === "stage" ? "جابه‌جایی مرحله" : "تغییر"}</p>
             </div>
           </li>
         );
@@ -507,16 +501,16 @@ function Timeline({ items, ui, onChange }: { items: any[]; ui?: ActivityUI; onCh
 function NoteItem({ n, onChange }: { n: any; onChange?: () => void }) {
   const [c, setC] = useState("");
   return (
-    <li className={cn("rounded-lg border p-2 text-sm", n.pinned ? "border-amber-300 bg-amber-50" : "border-stone-200")} data-testid="timeline-note">
-      <div className="flex items-center gap-2 text-xs text-stone-500">
-        <span className="font-medium text-stone-700">{n.author}</span><span>{jDateTime(n.created_at)}</span>
-        <button className="mr-auto" aria-label={n.pinned ? "برداشتن سنجاق" : "سنجاق کردن"} onClick={async () => { await api(`/notes/${n.id}`, { method: "PATCH", json: { pinned: !n.pinned } }); onChange?.(); }}><Pin size={12} className={n.pinned ? "text-amber-600" : ""} /></button>
+    <li className={cn("rounded-lg border p-2 text-sm", n.pinned ? "border-warning bg-warning-soft" : "border-line")} data-testid="timeline-note">
+      <div className="flex items-center gap-2 text-xs text-hint">
+        <span className="font-medium text-hint">{n.author}</span><span>{jDateTime(n.created_at)}</span>
+        <button className="mr-auto" aria-label={n.pinned ? "برداشتن سنجاق" : "سنجاق کردن"} onClick={async () => { await api(`/notes/${n.id}`, { method: "PATCH", json: { pinned: !n.pinned } }); onChange?.(); }}><Pin size={12} className={n.pinned ? "text-warning" : ""} /></button>
         {n.can_edit && <button aria-label="حذف یادداشت" onClick={async () => { if (confirm("یادداشت حذف شود؟")) { await api(`/notes/${n.id}`, { method: "DELETE" }); onChange?.(); } }}><X size={12} /></button>}
       </div>
       <p className="mt-1 whitespace-pre-wrap">{n.body}</p>
       {n.attachments.map((f: any) => <p key={f.id} className="text-xs">📎 {f.name}</p>)}
       <div className="mt-1 flex items-center gap-2"><Reactions target="note" id={n.id} list={n.reactions} onChange={() => onChange?.()} /></div>
-      {n.comments.map((x: any) => <p key={x.id} className="mt-1 rounded bg-stone-50 p-1 text-xs"><b>{x.author}:</b> {x.body}</p>)}
+      {n.comments.map((x: any) => <p key={x.id} className="mt-1 rounded bg-card p-1 text-xs"><b>{x.author}:</b> {x.body}</p>)}
       <form className="mt-1 flex gap-1" onSubmit={async (ev) => { ev.preventDefault(); if (!c.trim()) return; await api("/comments", { method: "POST", json: { parent_type: "note", parent_id: n.id, body: c } }); setC(""); onChange?.(); }}>
         <Input value={c} onChange={(ev) => setC(ev.target.value)} placeholder="نظر…" aria-label="نظر روی یادداشت" className="py-1 text-xs" />
       </form>
@@ -537,9 +531,9 @@ function Composer({ it, ui, onNote }: { it: any; ui: ActivityUI; onNote: () => v
   return (
     <Box>
       <div role="tablist" className="mb-3 flex gap-1 text-sm">
-        <button role="tab" aria-selected={tab === "activity"} onClick={() => setTab("activity")} className={cn("rounded-lg px-3 py-1.5", tab === "activity" ? "bg-brand-soft text-brand" : "text-stone-500")}>افزودن فعالیت جدید</button>
-        <button role="tab" aria-selected={tab === "note"} onClick={() => setTab("note")} className={cn("rounded-lg px-3 py-1.5", tab === "note" ? "bg-brand-soft text-brand" : "text-stone-500")}>افزودن یادداشت</button>
-        {it.kind === "deal" && <button role="tab" aria-selected={tab === "invoice"} onClick={() => setTab("invoice")} className={cn("rounded-lg px-3 py-1.5", tab === "invoice" ? "bg-brand-soft text-brand" : "text-stone-500")}>ایجاد فاکتور یا پیش‌فاکتور</button>}
+        <button role="tab" aria-selected={tab === "activity"} onClick={() => setTab("activity")} className={cn("rounded-lg px-3 py-1.5", tab === "activity" ? "bg-brand-soft text-brand" : "text-hint")}>افزودن فعالیت جدید</button>
+        <button role="tab" aria-selected={tab === "note"} onClick={() => setTab("note")} className={cn("rounded-lg px-3 py-1.5", tab === "note" ? "bg-brand-soft text-brand" : "text-hint")}>افزودن یادداشت</button>
+        {it.kind === "deal" && <button role="tab" aria-selected={tab === "invoice"} onClick={() => setTab("invoice")} className={cn("rounded-lg px-3 py-1.5", tab === "invoice" ? "bg-brand-soft text-brand" : "text-hint")}>ایجاد فاکتور یا پیش‌فاکتور</button>}
       </div>
       {tab === "activity" && <ActivityForm key={key} links={links} compact onSaved={(r) => { setKey((k) => k + 1); ui.flash("فعالیت ثبت شد"); onNote(); ui.refresh(r); }} />}
       {tab === "note" && (
@@ -622,7 +616,7 @@ function MovePipeline({ kind, convert, current, onClose, onPick }: { kind: Kind;
             <option value="">مرحله اول</option>{p.stages.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </Select>
         )}
-        {convert && <p className="text-stone-500">معامله در مرحله اول این کاریز با همان شخص، شرکت، مسئول و برچسب‌ها ساخته می‌شود و این کارت بسته می‌شود.</p>}
+        {convert && <p className="text-hint">معامله در مرحله اول این کاریز با همان شخص، شرکت، مسئول و برچسب‌ها ساخته می‌شود و این کارت بسته می‌شود.</p>}
         <div className="flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>انصراف</Button><Button disabled={!pid} onClick={() => onPick(pid, sid || undefined)}>{convert ? "تبدیل" : "انتقال"}</Button></div>
       </div>
     </Modal>

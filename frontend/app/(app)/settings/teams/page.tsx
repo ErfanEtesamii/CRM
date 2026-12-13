@@ -26,7 +26,7 @@ export default function TeamsPage() {
         {(teams.data ?? []).map((t: any) => (
           <Card key={t.id}>
             <div className="flex justify-between"><h2 className="font-bold">{t.name}</h2><Button variant="ghost" onClick={() => setEdit(t)}>ویرایش</Button></div>
-            <p className="text-sm text-stone-500">{t.description}</p>
+            <p className="text-sm text-hint">{t.description}</p>
             <p className="mt-2 text-sm">مدیر: {name(t.manager_user_id)}</p>
             <ul className="mt-2 text-sm">{t.members.map((m: any) => <li key={m.user_id}>{name(m.user_id)} — وزن {faDigits(m.weight)}</li>)}</ul>
           </Card>

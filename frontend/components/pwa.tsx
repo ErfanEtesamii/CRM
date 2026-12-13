@@ -13,9 +13,9 @@ export default function Pwa() {
   if (!evt) return null;
   const close = () => { try { localStorage.setItem("pwa.dismissed", String(Date.now())); } catch { /* */ } setEvt(null); };
   return (
-    <div role="dialog" aria-label="نصب برنامه" className="fixed bottom-4 right-4 z-50 flex items-center gap-3 rounded-xl bg-stone-900 px-4 py-3 text-sm text-white shadow-lg print:hidden">
+    <div role="dialog" aria-label="نصب برنامه" className="fixed bottom-20 right-4 z-50 flex items-center gap-3 rounded-xl border border-line bg-card2 lg:bottom-4 px-4 py-3 text-sm text-text shadow-lg print:hidden">
       <span>فراز CRM را روی گوشی یا رایانه نصب کنید.</span>
-      <button className="rounded bg-brand px-3 py-1" onClick={async () => { evt.prompt(); await evt.userChoice.catch(() => {}); setEvt(null); }}>نصب</button>
+      <button className="min-h-9 rounded-md bg-accent px-3 font-bold text-on-accent" onClick={async () => { evt.prompt(); await evt.userChoice.catch(() => {}); setEvt(null); }}>نصب</button>
       <button aria-label="بستن" onClick={close}>✕</button>
     </div>);
 }

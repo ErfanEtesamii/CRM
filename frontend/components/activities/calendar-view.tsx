@@ -66,15 +66,15 @@ function Month({ cursor, byDay, ui, onDrop }: { cursor: string; byDay: Record<st
   const month = jParts(monthStart(cursor)).m;
   const today = todayIso();
   return (
-    <div className="grid grid-cols-7 overflow-hidden rounded-lg border border-stone-200 text-xs">
-      {WEEKDAYS.map((w) => <div key={w} className="border-b bg-stone-50 p-1 text-center font-medium">{w}</div>)}
+    <div className="grid grid-cols-7 overflow-hidden rounded-lg border border-line text-xs">
+      {WEEKDAYS.map((w) => <div key={w} className="border-b bg-card p-1 text-center font-medium">{w}</div>)}
       {grid.map((d) => (
         <div key={d} data-testid="cal-day" data-date={d} onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => { e.preventDefault(); const id = e.dataTransfer.getData("text/activity"); if (id) onDrop(id, d); }}
-          className={cn("min-h-24 border-b border-l p-1", jParts(d).m !== month && "bg-stone-50 text-stone-400", d === today && "bg-brand-soft/40")}>
+          className={cn("min-h-24 border-b border-l p-1", jParts(d).m !== month && "bg-card text-hint", d === today && "bg-brand-soft")}>
           <p className="mb-1 font-medium">{faDigits(jParts(d).d)}</p>
           {(byDay[d] ?? []).slice(0, 4).map((a) => <Chip key={a.id} a={a} ui={ui} />)}
-          {(byDay[d]?.length ?? 0) > 4 && <p className="text-stone-400">+{faDigits(byDay[d].length - 4)}</p>}
+          {(byDay[d]?.length ?? 0) > 4 && <p className="text-hint">+{faDigits(byDay[d].length - 4)}</p>}
         </div>
       ))}
     </div>
@@ -85,7 +85,7 @@ function Chip({ a, ui }: { a: Activity; ui: ActivityUI }) {
   return (
     <button draggable={a.can_edit && !a.done} onDragStart={(e) => e.dataTransfer.setData("text/activity", a.id)} onClick={() => ui.openDetail(a.id)}
       data-testid="cal-item" data-id={a.id}
-      className={cn("mb-0.5 flex w-full items-center gap-1 truncate rounded px-1 py-0.5 text-right", a.done ? "bg-stone-100 text-stone-400 line-through" : a.overdue ? "bg-red-100 text-red-800" : "bg-sky-100 text-sky-900")}>
+      className={cn("mb-0.5 flex w-full items-center gap-1 truncate rounded px-1 py-0.5 text-right", a.done ? "bg-ov text-hint line-through" : a.overdue ? "bg-danger-soft text-danger" : "bg-info-soft text-info")}>
       <TypeIcon icon={a.type?.icon} color={a.type?.color} size={11} />
       <span className="truncate">{a.due_time ? faDigits(a.due_time) + " " : ""}{a.title}</span>
     </button>
@@ -120,11 +120,11 @@ function TimeGrid({ days, byDay, ui, onDrop }: { days: string[]; byDay: Record<s
     window.addEventListener("pointerup", onUp);
   }
   return (
-    <div className="overflow-x-auto rounded-lg border border-stone-200">
+    <div className="overflow-x-auto rounded-lg border border-line">
       <div className="grid min-w-[44rem]" style={{ gridTemplateColumns: `3rem repeat(${days.length}, 1fr)` }}>
-        <div className="border-b bg-stone-50" />
+        <div className="border-b bg-card" />
         {days.map((d) => (
-          <div key={d} className={cn("border-b border-r bg-stone-50 p-1 text-center text-xs font-medium", d === today && "text-brand")}>
+          <div key={d} className={cn("border-b border-r bg-card p-1 text-center text-xs font-medium", d === today && "text-brand")}>
             {dayLabel(d)}
             <div data-testid="cal-day" data-date={d} className="mt-1 min-h-6 space-y-0.5 text-right font-normal" onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => { e.preventDefault(); const id = e.dataTransfer.getData("text/activity"); if (id) onDrop(id, d, null); }}>
@@ -133,12 +133,12 @@ function TimeGrid({ days, byDay, ui, onDrop }: { days: string[]; byDay: Record<s
           </div>
         ))}
         <div className="relative" style={{ height: HOURS.length * HOUR_PX }}>
-          {HOURS.map((h, i) => <div key={h} className="absolute w-full pr-1 text-[10px] text-stone-400" style={{ top: i * HOUR_PX }}>{faDigits(h)}:۰۰</div>)}
+          {HOURS.map((h, i) => <div key={h} className="absolute w-full pr-1 text-[10px] text-hint" style={{ top: i * HOUR_PX }}>{faDigits(h)}:۰۰</div>)}
         </div>
         {days.map((d) => (
           <div key={d} className="relative border-r" style={{ height: HOURS.length * HOUR_PX }}>
             {HOURS.map((h, i) => (
-              <div key={h} data-testid="cal-slot" data-date={d} data-hour={h} className="absolute w-full border-t border-stone-100" style={{ top: i * HOUR_PX, height: HOUR_PX }}
+              <div key={h} data-testid="cal-slot" data-date={d} data-hour={h} className="absolute w-full border-t border-line" style={{ top: i * HOUR_PX, height: HOUR_PX }}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => { e.preventDefault(); const id = e.dataTransfer.getData("text/activity"); if (id) onDrop(id, d, `${String(h).padStart(2, "0")}:00`); }} />
             ))}
@@ -149,10 +149,10 @@ function TimeGrid({ days, byDay, ui, onDrop }: { days: string[]; byDay: Record<s
               return (
                 <div key={a.id} draggable={a.can_edit && !a.done} onDragStart={(e) => e.dataTransfer.setData("text/activity", a.id)}
                   data-testid="cal-item" data-id={a.id}
-                  className={cn("absolute right-0.5 left-0.5 overflow-hidden rounded px-1 text-[11px]", a.done ? "bg-stone-100 text-stone-400 line-through" : a.overdue ? "bg-red-100 text-red-800" : "bg-sky-100 text-sky-900")}
+                  className={cn("absolute right-0.5 left-0.5 overflow-hidden rounded px-1 text-[11px]", a.done ? "bg-ov text-hint line-through" : a.overdue ? "bg-danger-soft text-danger" : "bg-info-soft text-info")}
                   style={{ top, height: Math.max((dur / 60) * HOUR_PX, 18) }}>
                   <button className="w-full truncate text-right" onClick={() => ui.openDetail(a.id)}>{faDigits(a.due_time!)} {a.title}</button>
-                  {a.can_edit && !a.done && <span role="separator" aria-label="تغییر مدت" onPointerDown={(e) => startResize(e, a)} className="absolute inset-x-0 bottom-0 h-1.5 cursor-ns-resize bg-sky-300/60" />}
+                  {a.can_edit && !a.done && <span role="separator" aria-label="تغییر مدت" onPointerDown={(e) => startResize(e, a)} className="absolute inset-x-0 bottom-0 h-1.5 cursor-ns-resize bg-info-soft" />}
                 </div>
               );
             })}

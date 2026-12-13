@@ -37,12 +37,12 @@ export default function AuditPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium">{r.sentence}</span>
                 <Badge tone="brand">{r.source_badge}</Badge>
-                <span className="mr-auto text-xs text-stone-400" title={jDateTime(r.created_at)}>{ago(r.created_at)}</span>
+                <span className="mr-auto text-xs text-hint" title={jDateTime(r.created_at)}>{ago(r.created_at)}</span>
               </div>
               {(r.changes.length > 1 || (r.changes.length > 0 && r.action !== "update")) && (
-                <ul className="mt-2 space-y-1 text-stone-600">
+                <ul className="mt-2 space-y-1 text-hint">
                   {r.changes.map((c: any, i: number) => (
-                    <li key={i}>{c.label}: <del className="text-red-600">{c.old_display}</del> ← <ins className="text-green-700 no-underline">{c.new_display}</ins></li>
+                    <li key={i}>{c.label}: <del className="text-danger">{c.old_display}</del> ← <ins className="text-success no-underline">{c.new_display}</ins></li>
                   ))}
                 </ul>
               )}

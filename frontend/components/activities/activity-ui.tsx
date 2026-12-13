@@ -9,7 +9,7 @@ import { api, ApiError } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { jDate, jDateTime } from "@/lib/jalali";
 import { isoToJ, timeText, useActivityTypes, type Activity } from "@/lib/activities";
-import { Badge, Button, cn, Input, Modal, Select } from "@/components/ui";
+import { Badge, Button, cn, Input, Modal, Select, useFlash } from "@/components/ui";
 import ActivityForm, { type Links } from "./activity-form";
 import TypeIcon from "./type-icon";
 
@@ -20,7 +20,7 @@ export function useActivityUI(onChanged?: () => void) {
   const [detail, setDetail] = useState<string | null>(null);
   const [completing, setCompleting] = useState<Activity | null>(null);
   const [nextFor, setNextFor] = useState<any[]>([]);
-  const [toast, setToast] = useState("");
+  const flash = useFlash();
 
   const changed = () => {
     qc.invalidateQueries({ queryKey: ["activities"] });
@@ -31,7 +31,6 @@ export function useActivityUI(onChanged?: () => void) {
     if (detail) qc.invalidateQueries({ queryKey: ["activity", detail] });
     onChanged?.();
   };
-  const flash = (t: string) => { setToast(t); setTimeout(() => setToast(""), 3500); };
 
   async function complete(a: Activity, result?: string, outcome?: string) {
     const t = types.data?.types.find((x) => x.id === a.type?.id);
@@ -50,7 +49,6 @@ export function useActivityUI(onChanged?: () => void) {
 
   const modals: ReactNode = (
     <>
-      {toast && <div role="status" className="fixed bottom-4 left-4 z-[60] rounded-lg bg-stone-900 px-4 py-2 text-sm text-white shadow-lg">{toast}</div>}
       {form && (
         <Wide title={form.activity ? "ویرایش فعالیت" : "افزودن فعالیت جدید"} onClose={() => setForm(null)}>
           <ActivityForm activity={form.activity} links={form.links} onCancel={() => setForm(null)}
@@ -87,8 +85,8 @@ export type ActivityUI = ReturnType<typeof useActivityUI>;
 
 function Wide({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4" onClick={onClose}>
-      <div role="dialog" aria-label={title} className="my-8 w-full max-w-4xl rounded-xl bg-white p-5 shadow-xl dark:bg-stone-900" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-scrim p-4" onClick={onClose}>
+      <div role="dialog" aria-label={title} className="my-8 w-full max-w-4xl rounded-xl bg-card p-5 shadow-xl " onClick={(e) => e.stopPropagation()}>
         <h2 className="mb-4 text-lg font-bold">{title}</h2>
         {children}
       </div>
@@ -107,7 +105,7 @@ function CompleteDialog({ a, onClose, onDone, outcomes }: { a: Activity | null; 
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="پیامد">
             {outcomes.map((o) => (
               <button key={o.value} type="button" role="radio" aria-checked={outcome === o.value} onClick={() => setOutcome(o.value)}
-                className={cn("rounded-full border px-3 py-1 text-sm", outcome === o.value ? "border-brand bg-brand-soft text-brand" : "border-stone-300")}>{o.label}</button>
+                className={cn("rounded-full border px-3 py-1 text-sm", outcome === o.value ? "border-brand bg-brand-soft text-brand" : "border-line")}>{o.label}</button>
             ))}
           </div>
         )}
@@ -128,23 +126,23 @@ function Detail({ id, onClose, ui }: { id: string; onClose: () => void; ui: { co
   const reload = () => qc.invalidateQueries({ queryKey: ["activity", id] });
   return (
     <Modal open onClose={onClose} title="جزئیات فعالیت">
-      {!a ? <p className="text-sm text-stone-500">{d.error ? (d.error as Error).message : "در حال بارگذاری…"}</p> : (
+      {!a ? <p className="text-sm text-hint">{d.error ? (d.error as Error).message : "در حال بارگذاری…"}</p> : (
         <div className="max-h-[70vh] space-y-3 overflow-y-auto text-sm">
           <div className="flex items-start gap-2">
             <TypeIcon icon={a.type?.icon} color={a.type?.color} size={20} />
             <div className="flex-1">
-              <p className={cn("font-bold", a.done && "line-through text-stone-400")}>{a.title}</p>
-              <p className="text-xs text-stone-500">{a.type?.name} · {jDate(a.due_date)} · {timeText(a)} · {faDigits(a.duration_min)} دقیقه · مسئول: {a.owner.name}</p>
-              {a.recurrence_text && <p className="flex items-center gap-1 text-xs text-stone-500"><Repeat size={12} /> {a.recurrence_text}</p>}
+              <p className={cn("font-bold", a.done && "line-through text-hint")}>{a.title}</p>
+              <p className="text-xs text-hint">{a.type?.name} · {jDate(a.due_date)} · {timeText(a)} · {faDigits(a.duration_min)} دقیقه · مسئول: {a.owner.name}</p>
+              {a.recurrence_text && <p className="flex items-center gap-1 text-xs text-hint"><Repeat size={12} /> {a.recurrence_text}</p>}
             </div>
             {a.overdue && <Badge tone="red">تاریخ گذشته</Badge>}
             {a.chronic_delay && <Badge tone="amber">{faDigits(a.postponed_count)} بار تعویق</Badge>}
           </div>
           <LinksLine a={a} />
-          {a.description && <p className="whitespace-pre-wrap rounded bg-stone-50 p-2">{a.description}</p>}
-          {a.done && <p className="rounded bg-green-50 p-2 text-green-900">نتیجه: {a.result || "—"} {a.outcome && `· ${types.data?.outcomes?.[a.outcome] ?? ""}`} <span className="text-xs">({jDateTime(a.done_at)})</span></p>}
-          {a.reminders?.length > 0 && <p className="flex items-center gap-1 text-xs text-stone-500"><AlarmClock size={12} /> یادآور: {a.reminders.map((r: any) => `${faDigits(r.offset_min)} دقیقه قبل${r.sent ? " (ارسال شد)" : ""}`).join("، ")}</p>}
-          <p className="text-xs text-stone-400">ایجاد: {a.created_by} · {jDateTime(a.created_at)} · منبع: {a.source_label}</p>
+          {a.description && <p className="whitespace-pre-wrap rounded bg-card p-2">{a.description}</p>}
+          {a.done && <p className="rounded bg-success-soft p-2 text-success">نتیجه: {a.result || "—"} {a.outcome && `· ${types.data?.outcomes?.[a.outcome] ?? ""}`} <span className="text-xs">({jDateTime(a.done_at)})</span></p>}
+          {a.reminders?.length > 0 && <p className="flex items-center gap-1 text-xs text-hint"><AlarmClock size={12} /> یادآور: {a.reminders.map((r: any) => `${faDigits(r.offset_min)} دقیقه قبل${r.sent ? " (ارسال شد)" : ""}`).join("، ")}</p>}
+          <p className="text-xs text-hint">ایجاد: {a.created_by} · {jDateTime(a.created_at)} · منبع: {a.source_label}</p>
           {a.can_edit && (
             <div className="flex flex-wrap gap-2">
               {!a.done ? <Button onClick={() => { onClose(); ui.complete(a); }}><Check size={14} /> انجام شد</Button>
@@ -156,7 +154,7 @@ function Detail({ id, onClose, ui }: { id: string; onClose: () => void; ui: { co
                 </Select>
               )}
               <Button variant="outline" onClick={() => ui.edit(a)}><Pencil size={14} /> ویرایش</Button>
-              <Button variant="ghost" className="text-red-600" onClick={async () => {
+              <Button variant="ghost" className="text-danger" onClick={async () => {
                 const scope = a.recurring && confirm("کل سری تکرار متوقف شود؟ (انصراف = فقط همین)") ? "following" : "this";
                 if (!confirm(`«${a.title}» حذف شود؟`)) return;
                 const r = await ui.act(`/activities/${id}?scope=${scope}`, undefined, "DELETE");
@@ -167,7 +165,7 @@ function Detail({ id, onClose, ui }: { id: string; onClose: () => void; ui: { co
           <Reactions target="activity" id={id} list={a.reactions} onChange={reload} />
           <div>
             <p className="mb-1 flex items-center gap-1 font-medium"><MessageSquare size={14} /> نظرها</p>
-            {a.comments_list.map((c: any) => <p key={c.id} className="mb-1 rounded bg-stone-50 p-2"><b>{c.author}:</b> {c.body} <span className="text-xs text-stone-400">{jDateTime(c.created_at)}</span></p>)}
+            {a.comments_list.map((c: any) => <p key={c.id} className="mb-1 rounded bg-card p-2"><b>{c.author}:</b> {c.body} <span className="text-xs text-hint">{jDateTime(c.created_at)}</span></p>)}
             <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); if (!comment.trim()) return; await api("/comments", { method: "POST", json: { parent_type: "activity", parent_id: id, body: comment } }); setComment(""); reload(); }}>
               <Input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="نظر بنویسید…" aria-label="نظر" />
               <Button type="submit">ارسال</Button>
@@ -187,7 +185,7 @@ export function Reactions({ target, id, list, onChange }: { target: "activity" |
       {all.map((e) => (
         <button key={e} type="button" aria-pressed={!!by[e]?.mine} aria-label={`واکنش ${e}`}
           onClick={async () => { await api("/reactions", { method: "POST", json: { target_type: target, target_id: id, emoji: e } }); onChange(); }}
-          className={cn("rounded-full border px-2 py-0.5 text-xs", by[e]?.mine ? "border-brand bg-brand-soft" : "border-stone-200")}>
+          className={cn("rounded-full border px-2 py-0.5 text-xs", by[e]?.mine ? "border-brand bg-brand-soft" : "border-line")}>
           {e} {by[e] ? faDigits(by[e].count) : ""}
         </button>
       ))}
@@ -203,22 +201,22 @@ export function LinksLine({ a }: { a: Activity }) {
   if (a.deal) parts.push(<Link key="d" href={`/deals/${a.deal.id}`} className="hover:text-brand">معامله: {a.deal.title}</Link>);
   if (a.case) parts.push(<Link key="k" href={`/cases/${a.case.id}`} className="hover:text-brand">کارت: {a.case.title}</Link>);
   if (!parts.length) return null;
-  return <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">{parts}</p>;
+  return <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-hint">{parts}</p>;
 }
 
 /** One activity line used in lists, My day and the item page. */
 export function ActivityLine({ a, ui, showDate = true }: { a: Activity; ui: ActivityUI; showDate?: boolean }) {
   return (
-    <div data-testid="activity-line" data-id={a.id} className={cn("flex items-start gap-2 rounded-lg border p-2 text-sm", a.overdue ? "border-red-200 bg-red-50/50" : "border-stone-200")}>
+    <div data-testid="activity-line" data-id={a.id} className={cn("flex items-start gap-2 rounded-lg border p-2 text-sm", a.overdue ? "border-danger bg-danger-soft" : "border-line")}>
       <input type="checkbox" checked={a.done} disabled={!a.can_edit || a.done} aria-label={`انجام ${a.title}`} className="mt-1"
         onChange={() => ui.complete(a)} />
       <TypeIcon icon={a.type?.icon} color={a.type?.color} label={a.type?.name} />
       <div className="min-w-0 flex-1">
-        <button className={cn("text-right font-medium hover:text-brand", a.done && "text-stone-400 line-through")} onClick={() => ui.openDetail(a.id)}>{a.title}</button>
+        <button className={cn("text-right font-medium hover:text-brand", a.done && "text-hint line-through")} onClick={() => ui.openDetail(a.id)}>{a.title}</button>
         <LinksLine a={a} />
       </div>
-      <div className="flex shrink-0 flex-col items-end gap-0.5 text-xs text-stone-500">
-        <span className={cn("flex items-center gap-1", a.overdue && "font-bold text-red-600")}><Clock size={11} />{showDate && `${isoToJ(a.due_date)} `}{timeText(a)}</span>
+      <div className="flex shrink-0 flex-col items-end gap-0.5 text-xs text-hint">
+        <span className={cn("flex items-center gap-1", a.overdue && "font-bold text-danger")}><Clock size={11} />{showDate && `${isoToJ(a.due_date)} `}{timeText(a)}</span>
         <span className="flex items-center gap-1">
           {a.recurring && <Repeat size={11} aria-label="تکرارشونده" />}
           {a.chronic_delay && <Badge tone="amber">{faDigits(a.postponed_count)} تعویق</Badge>}

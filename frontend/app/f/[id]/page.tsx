@@ -1,6 +1,7 @@
 "use client";
 // Public web form (SPEC 12.1): honeypot + minimum-time anti-spam, UTM capture, offline queue (kept in localStorage, synced
 // with the same client_id so a retry never creates a duplicate) and iframe-height messages for the embed snippet.
+import { ListSkeleton } from "@/components/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { pcall } from "@/lib/public";
@@ -39,7 +40,7 @@ export default function PublicForm() {
   }, [id]);
 
   if (err) return <main className="p-8 text-center text-sm">{err}</main>;
-  if (!def) return <main className="p-8 text-center text-sm text-stone-500">در حال بارگذاری…</main>;
+  if (!def) return <main className="mx-auto max-w-md p-8"><ListSkeleton rows={4} /></main>;
   if (state === "done" || state === "queued") return (
     <main className="mx-auto max-w-md p-8 text-center" data-testid="form-done">
       <p className="text-lg font-bold">{state === "done" ? def.success_message : "اینترنت قطع است؛ اطلاعات شما ذخیره شد و پس از اتصال خودکار ارسال می‌شود."}</p>
@@ -64,19 +65,19 @@ export default function PublicForm() {
   return (
     <main ref={root} className="mx-auto max-w-lg p-4" data-testid="public-form">
       <h1 className="mb-3 text-xl font-bold">{def.name}</h1>
-      {pending > 0 && <p className="mb-2 rounded bg-amber-50 p-2 text-xs text-amber-800">{pending} مورد منتظر ارسال است (پس از اتصال اینترنت خودکار می‌رود).</p>}
+      {pending > 0 && <p className="mb-2 rounded bg-warning-soft p-2 text-xs text-warning">{pending} مورد منتظر ارسال است (پس از اتصال اینترنت خودکار می‌رود).</p>}
       <form onSubmit={submit} className="space-y-3">
         {def.honeypot && <input aria-hidden tabIndex={-1} autoComplete="off" name="website" value={hp} onChange={(e) => setHp(e.target.value)} style={{ position: "absolute", left: "-9999px", width: 1, height: 1 }} />}
         {def.fields.map((f: any) => (
           <div key={f.key}>
-            <label className="mb-1 block text-sm" htmlFor={`f-${f.key}`}>{f.label}{f.required && <span className="text-red-600"> *</span>}</label>
+            <label className="mb-1 block text-sm" htmlFor={`f-${f.key}`}>{f.label}{f.required && <span className="text-danger"> *</span>}</label>
             {f.type === "textarea" ? <textarea id={`f-${f.key}`} rows={4} className="w-full rounded-lg border p-2 text-sm" value={vals[f.key] ?? ""} onChange={(e) => setVals({ ...vals, [f.key]: e.target.value })} />
               : f.type === "select" ? <select id={`f-${f.key}`} className="w-full rounded-lg border p-2 text-sm" value={vals[f.key] ?? ""} onChange={(e) => setVals({ ...vals, [f.key]: e.target.value })}><option value="">انتخاب کنید…</option>{(f.options ?? []).map((o: string) => <option key={o}>{o}</option>)}</select>
               : f.type === "checkbox" ? <input id={`f-${f.key}`} type="checkbox" checked={!!vals[f.key]} onChange={(e) => setVals({ ...vals, [f.key]: e.target.checked })} />
               : <input id={`f-${f.key}`} dir={f.type === "phone" || f.type === "email" ? "ltr" : undefined} inputMode={f.type === "phone" ? "tel" : undefined} type={f.type === "email" ? "email" : "text"} className="w-full rounded-lg border p-2 text-sm" value={vals[f.key] ?? ""} onChange={(e) => setVals({ ...vals, [f.key]: e.target.value })} />}
           </div>))}
-        {err && <p role="alert" className="text-sm text-red-600">{err}</p>}
-        <button disabled={state === "sending"} className="w-full rounded-lg bg-brand px-4 py-2 font-medium text-white disabled:opacity-50">{state === "sending" ? "در حال ارسال…" : "ارسال"}</button>
+        {err && <p role="alert" className="text-sm text-danger">{err}</p>}
+        <button disabled={state === "sending"} className="w-full rounded-lg bg-accent px-4 py-2 font-medium text-on-accent disabled:opacity-50">{state === "sending" ? "در حال ارسال…" : "ارسال"}</button>
       </form>
     </main>);
 }

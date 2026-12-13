@@ -21,12 +21,12 @@ export default function QuickFilter({ kind, value, onChange, onClose, onAdvanced
   };
   const statuses = kind === "deal" ? [["open", "جاری"], ["won", "موفق"], ["lost", "ناموفق"]] : [["open", "باز"], ["closed", "بسته"]];
   return (
-    <aside className="w-72 shrink-0 space-y-3 rounded-xl border border-stone-200 bg-white p-3 text-sm dark:border-stone-700 dark:bg-stone-900" aria-label="فیلتر سریع">
+    <aside className="w-72 shrink-0 space-y-3 rounded-xl border border-line bg-card p-3 text-sm " aria-label="فیلتر سریع">
       <div className="flex items-center justify-between">
         <div className="flex gap-1" role="tablist">
           {([["filters", "فیلترها"], ["owner", "مسئول"]] as const).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-              className={cn("rounded-lg px-3 py-1", tab === k ? "bg-brand-soft text-brand" : "hover:bg-stone-100")}>{l}</button>
+              className={cn("rounded-lg px-3 py-1", tab === k ? "bg-brand-soft text-brand" : "hover:bg-ov")}>{l}</button>
           ))}
         </div>
         <button onClick={onClose} aria-label="بستن"><X size={16} /></button>
@@ -34,40 +34,40 @@ export default function QuickFilter({ kind, value, onChange, onClose, onAdvanced
       {tab === "filters" ? (
         <div className="space-y-3">
           <div>
-            <p className="mb-1 text-stone-500">برچسب</p>
+            <p className="mb-1 text-hint">برچسب</p>
             <div className="flex flex-wrap gap-1">
               {(tags.data ?? []).map((t) => (
                 <button key={t.id} onClick={() => toggle("tag_ids", t.id)}
-                  className={cn("rounded-full border px-2 py-0.5 text-xs", value.tag_ids?.includes(t.id) && "border-transparent text-white")}
+                  className={cn("rounded-full border px-2 py-0.5 text-xs", value.tag_ids?.includes(t.id) && "border-transparent text-on-solid")}
                   style={value.tag_ids?.includes(t.id) ? { background: t.color } : { borderColor: t.color, color: t.color }}>{t.name}</button>
               ))}
             </div>
             <label className="mt-1 flex items-center gap-2"><input type="checkbox" checked={!!value.no_tag} onChange={(e) => set("no_tag", e.target.checked)} /> بدون برچسب</label>
           </div>
           <div>
-            <p className="mb-1 text-stone-500">شیوه آشنایی</p>
+            <p className="mb-1 text-hint">شیوه آشنایی</p>
             <div className="flex flex-wrap gap-1">
               {(sources.data ?? []).filter((s) => !s.archived).map((s) => (
                 <button key={s.id} onClick={() => toggle("source_ids", s.id)}
-                  className={cn("rounded-full border px-2 py-0.5 text-xs", value.source_ids?.includes(s.id) && "bg-brand text-white")}>{s.name}</button>
+                  className={cn("rounded-full border px-2 py-0.5 text-xs", value.source_ids?.includes(s.id) && "bg-accent text-on-accent")}>{s.name}</button>
               ))}
             </div>
           </div>
           <div>
-            <p className="mb-1 text-stone-500">زمان ثبت</p>
+            <p className="mb-1 text-hint">زمان ثبت</p>
             <Select className="w-full" value={value.created_days ? String(value.created_days) : ""} aria-label="زمان ثبت"
               onChange={(e) => set("created_days", e.target.value ? Number(e.target.value) : null)}>
               {CREATED.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </Select>
           </div>
           <div>
-            <p className="mb-1 text-stone-500">نوع</p>
+            <p className="mb-1 text-hint">نوع</p>
             <div className="flex gap-3">
               {statuses.map(([v, l]) => (
                 <label key={v} className="flex items-center gap-1"><input type="checkbox" checked={!!value.status?.includes(v)} onChange={() => toggle("status", v)} /> {l}</label>
               ))}
             </div>
-            <p className="mt-1 text-xs text-stone-400">در نمای کاریز فقط موارد جاری نمایش داده می‌شوند.</p>
+            <p className="mt-1 text-xs text-hint">در نمای کاریز فقط موارد جاری نمایش داده می‌شوند.</p>
           </div>
           <label className="flex items-center gap-2"><input type="checkbox" checked={!!value.no_activity} onChange={(e) => set("no_activity", e.target.checked)} /> {kind === "deal" ? "معاملاتی" : "کارت‌هایی"} که فعالیتی روی آن‌ها نیست</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={!!value.rotten} onChange={(e) => set("rotten", e.target.checked)} /> نمایش {kind === "deal" ? "معاملات" : "کارت‌های"} فاسد شده</label>

@@ -9,7 +9,7 @@ import { api } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { isoToJ, todayIso, useActivityTypes, type Activity } from "@/lib/activities";
 import { useUsers } from "@/lib/pipelines";
-import { Button, Card, cn, Empty, Select } from "@/components/ui";
+import { Button, Card, cn, Empty, Select, ListSkeleton } from "@/components/ui";
 import FilterBuilder from "@/components/filter-builder";
 import { useActivityUI } from "@/components/activities/activity-ui";
 import CalendarView from "@/components/activities/calendar-view";
@@ -81,10 +81,10 @@ function Activities() {
           {view === "list" && <Button variant="ghost" onClick={() => setAdv((a) => !a)}>فیلتر پیشرفته</Button>}
         </div>
         <div className="flex flex-wrap gap-1" aria-label="نوع فعالیت">
-          <button onClick={() => setTypeIds([])} className={cn("rounded-full border px-3 py-1 text-xs", !typeIds.length ? "border-brand bg-brand-soft text-brand" : "border-stone-200")}>همه فعالیت‌ها</button>
+          <button onClick={() => setTypeIds([])} className={cn("rounded-full border px-3 py-1 text-xs", !typeIds.length ? "border-brand bg-brand-soft text-brand" : "border-line")}>همه فعالیت‌ها</button>
           {(types.data?.types ?? []).map((t) => (
             <button key={t.id} aria-pressed={typeIds.includes(t.id)} onClick={() => setTypeIds(typeIds.includes(t.id) ? typeIds.filter((x) => x !== t.id) : [...typeIds, t.id])}
-              className={cn("flex items-center gap-1 rounded-full border px-2 py-1 text-xs", typeIds.includes(t.id) ? "border-brand bg-brand-soft text-brand" : "border-stone-200")}>
+              className={cn("flex items-center gap-1 rounded-full border px-2 py-1 text-xs", typeIds.includes(t.id) ? "border-brand bg-brand-soft text-brand" : "border-line")}>
               <TypeIcon icon={t.icon} color={t.color} size={12} /> {t.name}
             </button>
           ))}
@@ -96,13 +96,13 @@ function Activities() {
         <Card>
           <div role="tablist" aria-label="بازه زمانی" className="mb-3 flex flex-wrap gap-1 border-b pb-2 text-sm">
             {TABS.map(([k, l]) => (
-              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("rounded-lg px-3 py-1.5", tab === k ? "bg-brand-soft font-medium text-brand" : "text-stone-600")}>
+              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("rounded-lg px-3 py-1.5", tab === k ? "bg-brand-soft font-medium text-brand" : "text-hint")}>
                 {l}{(k === "overdue" || k === "today") && q.data ? ` (${faDigits(q.data.counts[k])})` : ""}
               </button>
             ))}
           </div>
           {sel.length > 0 && (
-            <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-stone-50 p-2 text-sm">
+            <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-card p-2 text-sm">
               <span>{faDigits(sel.length)} مورد انتخاب شده</span>
               <Button variant="outline" onClick={() => bulk("done")}>انجام شد</Button>
               <DateField value={bulkDate} onChange={setBulkDate} />
@@ -114,10 +114,10 @@ function Activities() {
               <Button variant="outline" disabled={!bulkOwner} onClick={() => bulk("reassign", { owner_id: bulkOwner })}>تغییر مسئول</Button>
             </div>
           )}
-          {q.isLoading ? <p className="text-sm text-stone-500">در حال بارگذاری…</p> : rows.length === 0 ? <Empty title="فعالیتی نیست" hint="از دکمه «افزودن فعالیت» یک فعالیت تازه بسازید." /> : (
+          {q.isLoading ? <ListSkeleton rows={6} /> : rows.length === 0 ? <Empty title="فعالیتی نیست" hint="از دکمه «افزودن فعالیت» یک فعالیت تازه بسازید." /> : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm" data-testid="activities-table">
-                <thead className="text-xs text-stone-500">
+                <thead className="text-xs text-hint">
                   <tr className="border-b text-right">
                     <th className="w-8 p-2"><input type="checkbox" aria-label="انتخاب همه" checked={sel.length === rows.length} onChange={(e) => setSel(e.target.checked ? rows.map((r) => r.id) : [])} /></th>
                     <th className="w-8" /><th className="p-2">عنوان</th><th className="p-2">اطلاعات</th><th className="p-2">زمان</th><th className="p-2">شخص</th><th className="p-2">موبایل</th>
@@ -126,12 +126,12 @@ function Activities() {
                 </thead>
                 <tbody>
                   {rows.map((a) => (
-                    <tr key={a.id} data-testid="activity-row" className={cn("border-b hover:bg-stone-50", a.overdue && "bg-red-50/50")}>
+                    <tr key={a.id} data-testid="activity-row" className={cn("border-b hover:bg-ov", a.overdue && "bg-danger-soft")}>
                       <td className="p-2"><input type="checkbox" aria-label={`انتخاب ${a.title}`} checked={sel.includes(a.id)} onChange={(e) => setSel(e.target.checked ? [...sel, a.id] : sel.filter((x) => x !== a.id))} /></td>
                       <td><input type="checkbox" aria-label={`انجام ${a.title}`} checked={a.done} disabled={a.done || !a.can_edit} onChange={() => ui.complete(a)} /></td>
-                      <td className="p-2"><button onClick={() => ui.openDetail(a.id)} className={cn("flex items-center gap-1 text-right font-medium hover:text-brand", a.done && "text-stone-400 line-through")}><TypeIcon icon={a.type?.icon} color={a.type?.color} label={a.type?.name} />{a.title}</button></td>
-                      <td className="p-2 text-xs text-stone-500">{a.has_description && "📝"} {a.comments > 0 && `💬${faDigits(a.comments)}`} {a.recurring && "🔁"} {a.chronic_delay && `⏳${faDigits(a.postponed_count)}`}</td>
-                      <td className={cn("whitespace-nowrap p-2", a.overdue && "font-bold text-red-600")}>{isoToJ(a.due_date)} {a.due_time ? faDigits(a.due_time) : ""}</td>
+                      <td className="p-2"><button onClick={() => ui.openDetail(a.id)} className={cn("flex items-center gap-1 text-right font-medium hover:text-brand", a.done && "text-hint line-through")}><TypeIcon icon={a.type?.icon} color={a.type?.color} label={a.type?.name} />{a.title}</button></td>
+                      <td className="p-2 text-xs text-hint">{a.has_description && "📝"} {a.comments > 0 && `💬${faDigits(a.comments)}`} {a.recurring && "🔁"} {a.chronic_delay && `⏳${faDigits(a.postponed_count)}`}</td>
+                      <td className={cn("whitespace-nowrap p-2", a.overdue && "font-bold text-danger")}>{isoToJ(a.due_date)} {a.due_time ? faDigits(a.due_time) : ""}</td>
                       <td className="p-2">{a.person?.name ?? "—"}</td>
                       <td className="ltr p-2 text-right">{a.person?.mobile ? <a className="text-brand" href={`tel:${a.person.mobile}`}>{faDigits(a.person.mobile)}</a> : "—"}</td>
                       <td className="p-2">{a.company?.name ?? "—"}</td>

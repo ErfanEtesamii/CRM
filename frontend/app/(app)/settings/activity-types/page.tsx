@@ -26,7 +26,7 @@ export default function ActivityTypesPage() {
       {msg && <p role="status" className="text-sm text-brand">{msg}</p>}
       <Card>
         <table className="w-full text-sm">
-          <thead className="text-xs text-stone-500"><tr className="text-right"><th className="p-1">آیکن</th><th className="p-1">نام</th><th className="p-1">مدت پیش‌فرض</th><th className="p-1">ارتباط با مشتری</th><th className="p-1">نمایش در فرم</th><th className="p-1">فعال</th></tr></thead>
+          <thead className="text-xs text-hint"><tr className="text-right"><th className="p-1">آیکن</th><th className="p-1">نام</th><th className="p-1">مدت پیش‌فرض</th><th className="p-1">ارتباط با مشتری</th><th className="p-1">نمایش در فرم</th><th className="p-1">فعال</th></tr></thead>
           <tbody>
             {(types.data?.types ?? []).map((t: any) => (
               <tr key={t.id} className="border-t">
@@ -40,7 +40,7 @@ export default function ActivityTypesPage() {
             ))}
           </tbody>
         </table>
-        <p className="mt-2 text-xs text-stone-500">«ارتباط با مشتری» یعنی انجام این فعالیت، پیگیری دوره‌ای شخص را از نو تنظیم می‌کند و معامله را از حالت فاسد خارج می‌کند.</p>
+        <p className="mt-2 text-xs text-hint">«ارتباط با مشتری» یعنی انجام این فعالیت، پیگیری دوره‌ای شخص را از نو تنظیم می‌کند و معامله را از حالت فاسد خارج می‌کند.</p>
         <form className="mt-3 flex flex-wrap gap-2" onSubmit={async (e) => { e.preventDefault(); try { await api("/activity-types", { method: "POST", json: nt }); setNt({ name: "", icon: "task", color: "#64748b" }); reload(); } catch (er) { setMsg((er as ApiError).message); } }}>
           <Input value={nt.name} onChange={(e) => setNt({ ...nt, name: e.target.value })} placeholder="نوع جدید" aria-label="نام نوع جدید" className="w-48" />
           <Select value={nt.icon} onChange={(e) => setNt({ ...nt, icon: e.target.value })} aria-label="آیکن نوع جدید">{ICON_NAMES.map((i) => <option key={i}>{i}</option>)}</Select>
@@ -52,7 +52,7 @@ export default function ActivityTypesPage() {
         <h2 className="mb-2 font-bold">یادداشت‌های آماده</h2>
         <ul className="mb-3 space-y-1 text-sm">
           {(canned.data ?? []).map((c) => (
-            <li key={c.id} className="flex items-center gap-2"><b>{c.title}:</b> <span className="flex-1 text-stone-600">{c.body}</span>
+            <li key={c.id} className="flex items-center gap-2"><b>{c.title}:</b> <span className="flex-1 text-hint">{c.body}</span>
               <button aria-label={`حذف ${c.title}`} onClick={async () => { await api(`/canned-notes/${c.id}`, { method: "DELETE" }); reload(); }}><Trash2 size={14} /></button></li>
           ))}
         </ul>

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, X } from "lucide-react";
 import { api } from "@/lib/api";
-import { Button, Input, Select } from "@/components/ui";
+import { Button, Input, Select, ListSkeleton } from "@/components/ui";
 import { jalaliToIso } from "@/lib/jalali";
 import { toAsciiDigits } from "@/lib/fa";
 
@@ -21,7 +21,7 @@ export default function FilterBuilder({ entity, value, onChange }: { entity: str
     if (!leaves) return setChips([]);
     api(`/filters/${entity}/describe`, { method: "POST", json: { filter: value } }).then((r) => setChips(r.chips)).catch(() => {});
   }, [value, entity]);
-  if (!reg.data) return <p className="text-sm text-stone-400">در حال بارگذاری…</p>;
+  if (!reg.data) return <ListSkeleton rows={6} />;
   return (
     <div className="space-y-2">
       <GroupEditor group={value} onChange={onChange} reg={reg.data} root />
@@ -46,7 +46,7 @@ function GroupEditor({ group, onChange, reg, root }: { group: Group; onChange: (
       {group.items.map((n, i) => (
         <div key={i}>
           {i > 0 && (
-            <button className="my-1 rounded bg-stone-200 px-2 text-xs" onClick={() => onChange({ ...group, op: group.op === "and" ? "or" : "and" })}>
+            <button className="my-1 rounded bg-card2 px-2 text-xs" onClick={() => onChange({ ...group, op: group.op === "and" ? "or" : "and" })}>
               {group.op === "and" ? "و" : "یا"}
             </button>
           )}

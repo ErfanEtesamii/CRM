@@ -8,7 +8,7 @@ import { api, ApiError } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
 import { jalaliToIso } from "@/lib/jalali";
 import { toAsciiDigits } from "@/lib/fa";
-import { Button, Input, Modal } from "@/components/ui";
+import { Button, Input, Modal, ListSkeleton } from "@/components/ui";
 import ItemCard from "@/components/pipelines/item-card";
 import { cleanQuick, type Card, type Quick } from "@/lib/pipelines";
 
@@ -48,7 +48,7 @@ export default function ForecastView({ pipelineId, quick, filter, refreshKey, on
     } catch (err) { onToast((err as ApiError).message); }
   }
   const drag = (c: Card) => (e: React.DragEvent) => e.dataTransfer.setData("application/json", JSON.stringify(c));
-  if (!f.data) return <p className="text-sm text-stone-500">در حال بارگذاری…</p>;
+  if (!f.data) return <ListSkeleton rows={6} />;
   return (
     <div className="flex gap-3">
       <div className="min-w-0 flex-1 space-y-2">
@@ -62,11 +62,11 @@ export default function ForecastView({ pipelineId, quick, filter, refreshKey, on
         </div>
         <div className="flex gap-3 overflow-x-auto pb-4">
           {f.data.columns.map((m: any) => (
-            <section key={m.start} className="w-60 shrink-0 rounded-xl bg-stone-100 dark:bg-stone-800/60" aria-label={m.label} data-testid="forecast-month"
+            <section key={m.start} className="w-60 shrink-0 rounded-xl bg-ov " aria-label={m.label} data-testid="forecast-month"
               onDragOver={(e) => e.preventDefault()} onDrop={(e) => dropOn(m, e)}>
-              <header className="rounded-t-xl bg-white p-2 text-sm dark:bg-stone-900">
+              <header className="rounded-t-xl bg-card p-2 text-sm ">
                 <p className="font-medium">{m.label}</p>
-                <p className="text-xs text-stone-500">{faDigits(m.count)} معامله · {money(m.raw)}</p>
+                <p className="text-xs text-hint">{faDigits(m.count)} معامله · {money(m.raw)}</p>
                 {f.data.use_probability && <p className="flex items-center gap-1 text-xs text-brand" title="جمع وزنی: مبلغ × احتمال موفقیت"><Scale size={12} aria-hidden /> {money(m.weighted)}</p>}
               </header>
               <div className="flex flex-col gap-2 p-2">
@@ -76,9 +76,9 @@ export default function ForecastView({ pipelineId, quick, filter, refreshKey, on
           ))}
         </div>
       </div>
-      <aside className="w-64 shrink-0 space-y-2 rounded-xl border bg-white p-2 dark:bg-stone-900" aria-label="بدون تاریخ احتمالی بستن">
+      <aside className="w-64 shrink-0 space-y-2 rounded-xl border bg-card p-2 " aria-label="بدون تاریخ احتمالی بستن">
         <p className="text-sm font-medium">معاملات باز بدون تاریخ احتمالی بستن</p>
-        <p className="text-xs text-stone-500">{faDigits(f.data.no_date.count)} معامله · {money(f.data.no_date.raw)}</p>
+        <p className="text-xs text-hint">{faDigits(f.data.no_date.count)} معامله · {money(f.data.no_date.raw)}</p>
         {f.data.no_date.count > 0 && <Button variant="outline" className="w-full" onClick={() => setBulkOpen(true)}>تعیین تاریخ برای تمام معاملات باز</Button>}
         <div className="flex max-h-[60vh] flex-col gap-2 overflow-y-auto">
           {f.data.no_date.items.map((c: Card) => <ItemCard key={c.id} c={c} draggable onDragStart={drag(c)} progress />)}
@@ -94,7 +94,7 @@ export default function ForecastView({ pipelineId, quick, filter, refreshKey, on
         <div className="mt-4 flex justify-end"><Button onClick={() => setGuide(false)}>متوجه شدم</Button></div>
       </Modal>
       <Modal open={bulkOpen} onClose={() => setBulkOpen(false)} title="تعیین تاریخ برای تمام معاملات باز">
-        <p className="mb-2 text-sm text-stone-500">تاریخ احتمالی بستن همه معاملات باز بدون تاریخ (که شما می‌بینید) روی این تاریخ تنظیم می‌شود.</p>
+        <p className="mb-2 text-sm text-hint">تاریخ احتمالی بستن همه معاملات باز بدون تاریخ (که شما می‌بینید) روی این تاریخ تنظیم می‌شود.</p>
         <Input placeholder="۱۴۰۵/۱۰/۳۰" value={bulkDate} onChange={(e) => setBulkDate(e.target.value)} aria-label="تاریخ شمسی" dir="ltr" />
         <div className="mt-4 flex justify-end gap-2"><Button variant="ghost" onClick={() => setBulkOpen(false)}>انصراف</Button><Button onClick={setAll} disabled={!bulkDate}>ثبت</Button></div>
       </Modal>

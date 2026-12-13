@@ -84,7 +84,7 @@ function PeopleList() {
 
   const cell = (it: any, c: string) => {
     switch (c) {
-      case "title": return <Link className="font-medium text-brand hover:underline" href={`${base}/${it.id}`}>{it.title}{it.vip && <Star size={12} className="mr-1 inline text-amber-500" aria-label="VIP" />}</Link>;
+      case "title": return <Link className="font-medium text-brand hover:underline" href={`${base}/${it.id}`}>{it.title}{it.vip && <Star size={12} className="mr-1 inline text-warning" aria-label="VIP" />}</Link>;
       case "mobile": return <span dir="ltr">{faDigits(it.mobile)}</span>;
       case "companies": return (it.companies ?? []).map((c: any) => c.name).join("، ");
       case "groups": return <div className="flex flex-wrap gap-1">{(it.groups ?? []).map((g: any) => <Badge key={g.id}>{g.name}</Badge>)}</div>;
@@ -100,10 +100,10 @@ function PeopleList() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" className="flex rounded-lg border bg-white p-0.5 dark:bg-stone-900">
+        <div role="tablist" className="flex rounded-lg border bg-card p-0.5 ">
           {(["person", "company"] as Entity[]).map((e) => (
             <button key={e} role="tab" aria-selected={entity === e} onClick={() => router.push(e === "person" ? "/people" : "/people?tab=companies")}
-              className={`rounded-md px-4 py-1.5 text-sm ${entity === e ? "bg-brand text-white" : ""}`}>{e === "person" ? "اشخاص" : "شرکت‌ها"}</button>
+              className={`rounded-md px-4 py-1.5 text-sm ${entity === e ? "bg-accent text-on-accent" : ""}`}>{e === "person" ? "اشخاص" : "شرکت‌ها"}</button>
           ))}
         </div>
         <Input className="w-64" placeholder="جستجو با نام، موبایل، کد…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} aria-label="جستجو در فهرست" />
@@ -144,13 +144,13 @@ function PeopleList() {
           <Button variant="danger" onClick={() => confirm("موارد انتخاب‌شده حذف شوند؟") && runBulk("delete")}>حذف</Button>
         </Card>
       )}
-      {msg && <p role="status" className="text-sm text-stone-600">{msg}</p>}
+      {msg && <p role="status" className="text-sm text-hint">{msg}</p>}
       <Card className="overflow-x-auto p-0">
         {items.length === 0 && !list.isLoading ? (
           <Empty title={entity === "person" ? "هنوز شخصی اینجا نیست" : "هنوز شرکتی اینجا نیست"} hint="با دکمه بالا اضافه کنید یا از «تنظیمات › ورود اطلاعات» فایل اکسل بارگذاری کنید." />
         ) : (
           <table className="w-full text-sm">
-            <thead className="bg-stone-50 text-stone-500 dark:bg-stone-800">
+            <thead className="bg-card text-hint ">
               <tr>
                 <th className="w-8 p-3"><input type="checkbox" aria-label="انتخاب همه" checked={visibleIds.length > 0 && visibleIds.every((i: string) => sel.includes(i))}
                   onChange={(e) => setSel(e.target.checked ? Array.from(new Set([...sel, ...visibleIds])) : sel.filter((s) => !visibleIds.includes(s)))} /></th>
@@ -159,9 +159,9 @@ function PeopleList() {
             </thead>
             <tbody>
               {items.map((it: any, i: number) => it.masked ? (
-                <tr key={`m${i}`} className="border-t text-stone-400"><td /><td className="p-3" colSpan={cols.length}>{it.title} <Badge>پنهان</Badge></td></tr>
+                <tr key={`m${i}`} className="border-t text-hint"><td /><td className="p-3" colSpan={cols.length}>{it.title} <Badge>پنهان</Badge></td></tr>
               ) : (
-                <tr key={it.id} className="border-t hover:bg-stone-50 dark:hover:bg-stone-800/50">
+                <tr key={it.id} className="border-t hover:bg-ov ">
                   <td className="p-3"><input type="checkbox" aria-label={`انتخاب ${it.title}`} checked={sel.includes(it.id)}
                     onChange={(e) => setSel(e.target.checked ? [...sel, it.id] : sel.filter((s) => s !== it.id))} /></td>
                   {cols.map((c) => <td key={c} className="p-3">{cell(it, c)}</td>)}
@@ -171,7 +171,7 @@ function PeopleList() {
           </table>
         )}
       </Card>
-      <div className="flex items-center justify-between text-sm text-stone-600">
+      <div className="flex items-center justify-between text-sm text-hint">
         <span>{faDigits(list.data?.total ?? 0)} مورد</span>
         <div className="flex items-center gap-2">
           <Button variant="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>قبلی</Button>
