@@ -6,6 +6,7 @@ import { api, ApiError, download } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { jDate } from "@/lib/jalali";
 import { Badge, Button, Card, Label, Select } from "@/components/ui";
+import { ToggleChip } from "@/components/ui/toggle-chip";
 import { PageHeader } from "@/components/ui/page-header";
 
 export default function ExportPage() {
@@ -29,9 +30,7 @@ export default function ExportPage() {
             <option value="person">اشخاص</option><option value="company">شرکت‌ها</option></Select></div>
         <div className="flex flex-wrap gap-2">
           {(cols.data ?? []).map((c: any) => (
-            <label key={c.key} className="flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-ov px-3 py-1.5 text-xs transition hover:bg-brand-soft hover:text-brand">
-              <input type="checkbox" checked={chosen.includes(c.key)} onChange={(e) => setPicked(e.target.checked ? [...chosen, c.key] : chosen.filter((x: string) => x !== c.key))} /> {c.label}
-            </label>
+            <ToggleChip key={c.key} checked={chosen.includes(c.key)} onChange={(v) => setPicked(v ? [...chosen, c.key] : chosen.filter((x: string) => x !== c.key))}>{c.label}</ToggleChip>
           ))}
         </div>
         <p className="rounded-xl bg-ov p-3 text-xs leading-6 text-hint">فقط رکوردهایی که اجازه دیدنشان را دارید در فایل می‌آیند. برای خروجی از یک فیلتر، از دکمه «خروجی اکسل» در صفحه اشخاص استفاده کنید.</p>

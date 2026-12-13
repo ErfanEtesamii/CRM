@@ -8,6 +8,7 @@ import { toAsciiDigits } from "@/lib/fa";
 import { useSmsLines, useSmsMeta, useSmsTemplates } from "@/lib/sms";
 import { useUsers } from "@/lib/pipelines";
 import { Badge, Button, Input, Label, Num, Select, Switch, ListSkeleton } from "@/components/ui";
+import { ToggleChip } from "@/components/ui/toggle-chip";
 import { PageHeader } from "@/components/ui/page-header";
 import { SegTabs } from "@/components/ui/seg-tabs";
 import { Inbox, Megaphone, MessageSquareText, Smartphone, type LucideIcon } from "lucide-react";
@@ -145,7 +146,7 @@ function Rules({ ok, bad }: P) {
           <div><Label>متن</Label><Input aria-label="متن شرط" value={f.match_text} onChange={(e) => setF({ ...f, match_text: e.target.value })} /></div>
           <div><Label>پیش‌شماره فرستنده</Label><Input dir="ltr" aria-label="پیش‌شماره" placeholder="0912, 0935" value={f.prefixes} onChange={(e) => setF({ ...f, prefixes: e.target.value })} /></div>
         </div>
-        <label className="text-sm"><input type="checkbox" checked={f.must_contact} onChange={(e) => setF({ ...f, must_contact: e.target.checked })} /> فقط اگر فرستنده در مخاطبان باشد</label>
+        <ToggleChip checked={f.must_contact} onChange={(v) => setF({ ...f, must_contact: v })}>فقط اگر فرستنده در مخاطبان باشد</ToggleChip>
         {f.actions.map((a: any, i: number) => <div key={i} className="flex flex-wrap items-center gap-2 rounded bg-card p-2 text-sm">
           <b>{ACTIONS[a.kind]}</b>
           {a.kind === "auto_reply" && <Select aria-label="قالب پاسخ" value={a.template_id ?? ""} onChange={(e) => setAct(i, { template_id: e.target.value })}><option value="">قالب…</option>{(tpls.data?.items ?? []).map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}</Select>}
@@ -173,7 +174,7 @@ function Bulk({ ok, bad }: P) {
   async function save() {
     try { await api("/sms/settings", { method: "PUT", json: { ...f, bulk_approval_threshold: Number(toAsciiDigits(String(f.bulk_approval_threshold))) || 1, max_attempts: Number(toAsciiDigits(String(f.max_attempts))) || 3 } }); qc.invalidateQueries({ queryKey: ["sms-settings"] }); ok("تنظیمات ذخیره شد"); } catch (e) { bad(e); }
   }
-  const who = (k: string, label: string) => <div><Label>{label}</Label><div className="flex flex-wrap gap-2">{(users.data ?? []).map((u: any) => <label key={u.id} className="text-sm"><input type="checkbox" checked={f[k].includes(u.id)} onChange={() => toggle(k, u.id)} /> {u.full_name ?? u.name ?? u.email}</label>)}</div></div>;
+  const who = (k: string, label: string) => <div><Label>{label}</Label><div className="flex flex-wrap gap-2">{(users.data ?? []).map((u: any) => <ToggleChip key={u.id} checked={f[k].includes(u.id)} onChange={() => toggle(k, u.id)}>{u.full_name ?? u.name ?? u.email}</ToggleChip>)}</div></div>;
   return (
     <div className="space-y-3 rounded-2xl border border-line bg-card p-5 shadow-sm">
       <div className="grid gap-3 md:grid-cols-4">

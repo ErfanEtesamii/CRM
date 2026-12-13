@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { Bot, Send, Trash2 } from "lucide-react";
 import { Badge, Button, Card, Empty, Input, Label, Select } from "@/components/ui";
+import { ToggleChip } from "@/components/ui/toggle-chip";
 import { PageHeader } from "@/components/ui/page-header";
 
 export default function BotsSettings() {
@@ -52,8 +53,8 @@ export default function BotsSettings() {
         <div><Label>پیام‌رسان</Label><Select aria-label="پیام‌رسان" className="w-full" value={n.transport} onChange={(e) => setN({ ...n, transport: e.target.value })}><option value="telegram">تلگرام</option><option value="bale">بله</option></Select></div>
         <div><Label>شناسه چت</Label><Input dir="ltr" aria-label="شناسه چت" value={n.chat_id} onChange={(e) => setN({ ...n, chat_id: e.target.value })} /></div>
         <div><Button onClick={add} disabled={!n.name.trim() || !n.chat_id.trim()}>افزودن</Button></div>
-        <div className="flex flex-wrap gap-x-4 gap-y-2">{Object.entries(topics).map(([k, l]) => (
-          <label key={k} className="flex items-center gap-1 text-sm"><input type="checkbox" checked={n.topics.includes(k)} onChange={(e) => setN({ ...n, topics: e.target.checked ? [...n.topics, k] : n.topics.filter((x) => x !== k) })} />{l}</label>))}</div>
+        <div className="flex flex-wrap gap-2">{Object.entries(topics).map(([k, l]) => (
+          <ToggleChip key={k} checked={n.topics.includes(k)} onChange={(v) => setN({ ...n, topics: v ? [...n.topics, k] : n.topics.filter((x) => x !== k) })}>{l}</ToggleChip>))}</div>
       </Card>
       </div>
     </div>

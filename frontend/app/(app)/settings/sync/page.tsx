@@ -6,10 +6,10 @@ import { api, ApiError } from "@/lib/api";
 import { Badge, Button, Input, Label, Num, Select } from "@/components/ui";
 import { PageHeader } from "@/components/ui/page-header";
 import { SegTabs } from "@/components/ui/seg-tabs";
-import { AlertTriangle, Link2, Plug, Radar, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Link2, Pause, Play, Plug, Radar, SlidersHorizontal, type LucideIcon } from "lucide-react";
 
 const ICONS: Record<string, LucideIcon> = { dash: Radar, failed: AlertTriangle, map: Link2, settings: SlidersHorizontal, compat: Plug };
-const LIGHT_COLOR: Record<string, string> = { green: "var(--green-deco)", red: "var(--red-solid)", gray: "var(--hint)" };
+const LIGHT_COLOR: Record<string, string> = { green: "var(--green-deco)", red: "var(--red-solid)", gray: "color-mix(in srgb, var(--hint) 40%, transparent)" };
 const TABS = [["dash", "منابع"], ["failed", "سفارش‌های ناموفق"], ["map", "نگاشت محصول"], ["settings", "تنظیم منابع"], ["compat", "سازگاری با دیدار"]] as const;
 const LIGHT: Record<string, "green" | "red" | "stone"> = { green: "green", red: "red", gray: "stone" };
 
@@ -42,12 +42,12 @@ function Dash({ ok, bad }: P) {
   return (
     <div className="grid gap-3 md:grid-cols-2">
       {(q.data ?? []).map((s) => (
-        <div key={s.id} className="relative space-y-3 overflow-hidden rounded-2xl border border-line bg-card p-4 pt-5 shadow-sm transition hover:shadow-md"><span className="absolute inset-x-0 top-0 h-1.5" style={{ background: LIGHT_COLOR[s.light] ?? "var(--hint)" }} aria-hidden />
+        <div key={s.id} className="relative space-y-3 overflow-hidden rounded-2xl border border-line bg-card p-4 pt-5 shadow-sm transition hover:shadow-md"><span className="absolute inset-x-0 top-0 h-1.5" style={{ background: LIGHT_COLOR[s.light] ?? "color-mix(in srgb, var(--hint) 40%, transparent)" }} aria-hidden />
           <div className="flex items-center gap-2"><span className="font-bold">{s.name}</span><Badge tone={LIGHT[s.light]}>{s.light === "green" ? "فعال" : s.light === "red" ? "دچار خطا" : "غیرفعال"}</Badge></div>
           <div className="grid grid-cols-2 gap-2 text-center text-xs text-hint"><div className="rounded-xl bg-ov p-2">سفارش امروز<b className="block text-lg text-text"><Num>{s.orders_today}</Num></b></div><div className="rounded-xl bg-ov p-2">ناموفق<b className={`block text-lg ${s.failed ? "text-danger" : "text-text"}`}><Num>{s.failed}</Num></b></div></div>
           <div className="text-xs text-hint">آخرین موفقیت: {fmt(s.last_success_at)}</div>
           {s.last_error && <p className="rounded-lg bg-danger-soft p-2 text-xs text-danger">{s.last_error} ({s.consecutive_failures} بار پیاپی)</p>}
-          <div className="flex gap-2"><Button variant="ghost" onClick={() => run(s.id)}>اجرای همین حالا</Button><Button variant="ghost" onClick={() => toggle(s.id)}>{s.active ? "توقف" : "فعال‌سازی"}</Button></div>
+          <div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => run(s.id)}><Play size={14} aria-hidden /> اجرای همین حالا</Button><Button variant={s.active ? "outline" : "primary"} size="sm" onClick={() => toggle(s.id)}>{s.active ? <><Pause size={14} aria-hidden /> توقف</> : "فعال‌سازی"}</Button></div>
         </div>))}
     </div>
   );
@@ -65,10 +65,10 @@ function Failed({ ok, bad }: P) {
       {(q.data ?? []).map((o) => (
         <div key={o.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-card p-4 shadow-sm">
           <span dir="ltr" className="font-mono text-sm">{o.external_ref}</span><span className="flex-1 text-xs text-danger">{o.error}</span>
-          <Button variant="ghost" onClick={() => act(o.id, "retry")}>تلاش دوباره</Button>
-          <Button variant="ghost" onClick={() => act(o.id, "manual")}>ثبت دستی شد — دیگر تلاش نکن</Button>
-          <Button variant="ghost" onClick={() => act(o.id, "ignored")}>نادیده</Button>
-          <Button variant="ghost" onClick={() => show(o.id)}>JSON خام</Button>
+          <Button variant="outline" size="sm" onClick={() => act(o.id, "retry")}>تلاش دوباره</Button>
+          <Button variant="outline" size="sm" onClick={() => act(o.id, "manual")}>ثبت دستی شد — دیگر تلاش نکن</Button>
+          <Button variant="outline" size="sm" onClick={() => act(o.id, "ignored")}>نادیده</Button>
+          <Button variant="outline" size="sm" onClick={() => show(o.id)}>JSON خام</Button>
         </div>))}
       {q.data?.length === 0 && <p className="rounded-2xl border border-dashed border-line p-8 text-center text-sm text-hint">سفارش ناموفقی نیست؛ همه‌چیز روی خط است.</p>}
       {raw && <pre dir="ltr" className="max-h-80 overflow-auto rounded-xl bg-ov p-3 text-xs">{JSON.stringify(raw.raw, null, 2)}</pre>}
@@ -90,7 +90,7 @@ function MapQueue({ ok, bad }: P) {
         <div key={k(m)} className="space-y-2 rounded-2xl border border-line bg-card p-4 shadow-sm">
           <div><b>{m.title}</b> <span className="text-xs text-hint">({m.source}<span className="mx-1">|</span><span dir="ltr">{m.external_key}</span><span className="mx-1">|</span><Num>{m.orders}</Num> سفارش)</span></div>
           <div className="flex gap-2"><Input aria-label="جستجوی محصول" placeholder="جستجوی محصول CRM" value={term[k(m)] ?? ""} onChange={(e) => setTerm({ ...term, [k(m)]: e.target.value })} /><Button onClick={() => search(m)}>جستجو</Button></div>
-          <div className="flex flex-wrap gap-2">{(found[k(m)] ?? []).slice(0, 8).map((p: any) => <Button key={p.id} variant="ghost" onClick={() => map(m, p.id)}>{p.title}</Button>)}</div>
+          <div className="flex flex-wrap gap-2">{(found[k(m)] ?? []).slice(0, 8).map((p: any) => <Button key={p.id} variant="outline" size="sm" onClick={() => map(m, p.id)}>{p.title}</Button>)}</div>
         </div>))}
       {q.data?.length === 0 && <p className="rounded-2xl border border-dashed border-line p-8 text-center text-sm text-hint">محصول نگاشت‌نشده‌ای نیست.</p>}
     </div>
@@ -116,12 +116,12 @@ function Settings({ ok, bad }: P) {
       <div><Label>فاصلهٔ بررسی (ثانیه)</Label><Input dir="ltr" aria-label="فاصله" value={edit.poll_interval_sec} onChange={(e) => setEdit({ ...edit, poll_interval_sec: e.target.value })} /></div>
       <div><Label>شهر ارسال</Label><Input aria-label="شهر ارسال" value={edit.ship_from_city ?? ""} onChange={(e) => setEdit({ ...edit, ship_from_city: e.target.value })} /></div>
       <div><Label>کمیسیون (٪)</Label><Input dir="ltr" aria-label="کمیسیون" value={edit.commission_percent ?? ""} onChange={(e) => setEdit({ ...edit, commission_percent: e.target.value })} /></div>
-      <div className="flex gap-2 md:col-span-2"><Button onClick={save}>ذخیره</Button><Button variant="ghost" onClick={() => setEdit(null)}>انصراف</Button></div>
+      <div className="flex gap-2 md:col-span-2"><Button onClick={save}>ذخیره</Button><Button variant="outline" size="sm" onClick={() => setEdit(null)}>انصراف</Button></div>
     </div>
   );
   return <div className="space-y-2">{(q.data ?? []).map((s) => (
     <div key={s.id} className="flex items-center gap-3 rounded-2xl border border-line bg-card p-4 shadow-sm"><span className="flex-1 font-bold">{s.name}</span><Badge tone={s.active ? "green" : "stone"}>{s.active ? "فعال" : "غیرفعال"}</Badge>
-      <Button variant="ghost" onClick={() => setEdit({ ...s })}>تنظیمات</Button></div>))}</div>;
+      <Button variant="outline" size="sm" onClick={() => setEdit({ ...s })}>تنظیمات</Button></div>))}</div>;
 }
 
 function Compat({ ok, bad }: P) {
@@ -137,7 +137,7 @@ function Compat({ ok, bad }: P) {
       <p className="text-xs text-hint">سرویس Order Sync فعلی فقط نشانی پایه را به <span dir="ltr">/api/v1/didar-compat</span> و کلید را به کلید زیر تغییر می‌دهد.</p>
       <div className="flex gap-2"><Input aria-label="نام کلید" placeholder="نام کلید" value={name} onChange={(e) => setName(e.target.value)} /><Button onClick={create} disabled={!name.trim()}>ساخت کلید</Button></div>
       {shown && <p className="rounded-xl bg-warning-soft p-3 text-sm">کلید (فقط همین یک بار): <b dir="ltr" className="font-mono">{shown}</b></p>}
-      {(tokens.data ?? []).map((t) => <div key={t.id} className="flex items-center gap-3 rounded-2xl border border-line bg-card p-3 shadow-sm text-sm"><span className="flex-1">{t.name}</span><Badge tone={t.active ? "green" : "stone"}>{t.active ? "فعال" : "باطل"}</Badge><span className="text-xs">{fmt(t.last_used_at)}</span>{t.active && <Button variant="ghost" onClick={() => revoke(t.id)}>ابطال</Button>}</div>)}
+      {(tokens.data ?? []).map((t) => <div key={t.id} className="flex items-center gap-3 rounded-2xl border border-line bg-card p-3 shadow-sm text-sm"><span className="flex-1">{t.name}</span><Badge tone={t.active ? "green" : "stone"}>{t.active ? "فعال" : "باطل"}</Badge><span className="text-xs">{fmt(t.last_used_at)}</span>{t.active && <Button variant="outline" size="sm" onClick={() => revoke(t.id)}>ابطال</Button>}</div>)}
       <h2 className="pt-3 text-base font-extrabold">آخرین فراخوانی‌ها</h2>
       <ul className="space-y-1 text-xs">{(log.data ?? []).slice(0, 30).map((l, i) => <li key={i} dir="ltr">{fmt(l.at)} {l.path} → {l.status}</li>)}</ul>
     </div>
