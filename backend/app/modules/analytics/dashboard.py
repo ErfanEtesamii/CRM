@@ -22,13 +22,16 @@ WIDGETS = [
     ("best_sources", "بهترین شیوه‌های آشنایی", "sales_sources", "سهم و نرخ تبدیل هر شیوه‌ی آشنایی."),
     ("lost", "معاملات ناموفق", "lost", "معاملاتی که در بازه ناموفق شده‌اند."),
     ("loss_reasons", "دلایل اصلی شکست", "sales_loss", "پرتکرارترین دلایل شکست."),
-    ("unhappy", "مشتریان ناراضی از کارکنان", "incoming", "از نظرسنجی‌ها (ماژول ۱۲)؛ تا فعال‌شدن نظرسنجی خالی است."),
+    ("unhappy", "مشتریان ناراضی از کارکنان", "incoming", "تعداد پاسخ‌های نظرسنجی با امتیاز ۲ یا کمتر به همکار، به تفکیک همکار."),
     ("health", "وضعیت سلامت معاملات باز", "by_stage", "تعداد معاملات باز به تفکیک رنگ سلامت."),
     ("overdue", "فعالیت‌های عقب‌افتاده", "activities", "فعالیت‌های انجام‌نشده‌ی گذشته به تفکیک کاربر."),
     ("club", "شاخص‌های باشگاه", "club", "امتیاز صادرشده، مصرف‌شده و منقضی و اعضای جدید در بازه."),
     ("channels", "درآمد خالص کانال‌ها", "channels", "فروش هر کانال پس از کسر کمیسیون."),
     ("goals", "پیشرفت اهداف", "goals", "درصد تحقق هدف‌های فعال و خط پیمایش مورد انتظار."),
 ]
+
+
+from app.modules.surveys.service import unhappy_by_staff  # noqa: E402
 
 
 async def build(session, f: M.Filters, user=None) -> dict:
@@ -79,7 +82,7 @@ async def build(session, f: M.Filters, user=None) -> dict:
         "best_sources": [{"source": s["source"], "share": s["won"] / tot_won, "conversion": s["conversion"], "won": s["won"]} for s in srcs[:5]],
         "lost": M.total(lost, ctx),
         "loss_reasons": [{"reason": r["reason"], "count": r["count"]} for r in (await M.loss_reasons(session, f, user))[:5]],
-        "unhappy": {"available": False, "items": []},
+        "unhappy": {"available": True, "items": await unhappy_by_staff(session, f.start, f.end)},
         "health": dict(health),
         "overdue": [{"user": nm["user"].get(u, "؟"), "count": n} for u, n in sorted(od, key=lambda x: -x[1])],
         "club": {"issued": int(club[0]), "redeemed": int(club[1]), "expired": int(club[2]), "new_members": int(club[3])},

@@ -601,6 +601,7 @@ async def issue_coupon(session, *, kind: str = "percent", value: int = 0, member
                expires_at=utcnow() + timedelta(days=valid_days), usage_limit=usage_limit, created_from=created_from)
     session.add(c)
     await session.flush()
+    emit(session, "club.coupon_issued", "coupons", c.id, {"code": c.code, "kind": kind, "member_id": str(member.id) if member else None})
     if push_woo and (channels is None or "website" in channels):
         await push_coupon_to_woo(session, c)
     return c

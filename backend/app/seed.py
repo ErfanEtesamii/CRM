@@ -297,7 +297,49 @@ async def seed_billing(session, owner, javad, sara, reza, maryam):
     owner.settings = {**owner.settings, "billing_seeded": True}
 
 
+async def seed_part11(session, owner, javad, sara):
+    """Part 11 (idempotent): a contact form, a CSAT survey, demo tickets, a warranty batch, AI config (fake provider), a webhook-free sample token."""
+    from sqlalchemy import select as sel
+    from app.modules.forms import service as fsv
+    from app.modules.forms.models import WebForm
+    from app.modules.integrations import settings as modset
+    from app.modules.people import service as people_svc
+    from app.modules.people.models import Person
+    from app.modules.pipelines import service as pipe_svc
+    from app.modules.surveys import service as sv
+    from app.modules.surveys.models import Survey
+    from app.modules.tickets import service as tk
+    from app.modules.tickets.models import TicketMeta
+    from app.modules.warranty import service as wr
+    from app.modules.warranty.models import WarrantyBatch
+    if (await session.execute(sel(WebForm.id).limit(1))).first() is None:
+        pl = await pipe_svc.save_pipeline(session, kind="case", name="سرنخ‌های وب‌سایت", stages_in=[pipe_svc.StageIn(name="جدید"), pipe_svc.StageIn(name="پیگیری شد")])
+        session.add(WebForm(name="تماس با ما (هدیه سازمانی)", target={"kind": "case", "pipeline_id": str(pl.id)}, owner_rule={"mode": "fixed", "user_id": str(javad.id)},
+                            fields=fsv.validate_definition([
+                                {"key": "name", "label": "نام", "type": "text", "maps_to": "person.first_name", "required": True},
+                                {"key": "family", "label": "نام خانوادگی", "type": "text", "maps_to": "person.last_name"},
+                                {"key": "mobile", "label": "شماره موبایل", "type": "phone", "maps_to": "person.mobile", "required": True},
+                                {"key": "need", "label": "نیاز شما", "type": "select", "maps_to": "note", "options": ["هدیه سازمانی", "خرید شخصی", "همکاری"]},
+                                {"key": "msg", "label": "توضیحات", "type": "textarea", "maps_to": "note"}]),
+                            webhook_secret="demo-form-secret", club_join=True, created_by=owner.id))
+    if (await session.execute(sel(Survey.id).limit(1))).first() is None:
+        await sv.ensure_default_csat(session)
+    if (await session.execute(sel(TicketMeta.id).limit(1))).first() is None:
+        people = (await session.execute(sel(Person).where(Person.system_key.is_(None)).limit(3))).scalars().all()
+        for i, (cat, pr, subj) in enumerate([("damaged", "high", "لبه‌ی قاب شکسته رسید"), ("delivery_delay", "medium", "سفارشم هنوز نرسیده"), ("warranty", "low", "سؤال درباره‌ی گارانتی ساعت")]):
+            if i < len(people):
+                it, meta = await tk.create_ticket(session, person_id=people[i].id, subject=subj, body="نمونه‌ی دمو", category=cat, priority=pr, channel="phone",
+                                                  owner_id=sara.id if i % 2 == 0 else javad.id)
+    if (await session.execute(sel(WarrantyBatch.id).limit(1))).first() is None:
+        await wr.create_batch(session, name="دسته‌ی نمونه — ساعت مینا", count=20, months=18)
+    cfg = await modset.get(session, "ai")
+    if not cfg.get("enabled"):
+        await modset.put(session, "ai", {**cfg, "enabled": True, "provider": "fake"})
+
+
 async def seed():
+    if get_settings().environment.lower() == "production":
+        raise RuntimeError("app.seed creates demo users and data and must never run in production; use app.bootstrap")
     set_actor(Actor(type="system", name="راه‌اندازی اولیه"))
     s = get_settings()
     async with sessionmaker()() as session:
@@ -361,6 +403,7 @@ async def seed():
         await seed_cadences(session)
         await seed_sync_sources(session)
         await seed_club(session)
+        await seed_part11(session, owner, javad, sara)
         await seed_analytics(session)
 
         if not owner.settings.get("demo_seeded"):

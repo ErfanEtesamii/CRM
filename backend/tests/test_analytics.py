@@ -374,7 +374,7 @@ async def test_all_reports_respond(sm, make_user, client):
         assert r.status_code == 200, (name, r.text)
         assert {"labels", "series", "table"} <= set(r.json())
     d = await client.get(f"/api/v1/analytics/dashboard?{Q}", headers=h)
-    assert d.status_code == 200 and d.json()["data"]["won"]["count"] == 4 and d.json()["data"]["unhappy"]["available"] is False
+    assert d.status_code == 200 and d.json()["data"]["won"]["count"] == 4 and d.json()["data"]["unhappy"] == {"available": True, "items": []}
     f = await client.post("/api/v1/analytics/favorites", headers=h, json={"name": "ماهانه", "report": "incoming", "filters": {"period": "this_month"}})
     assert f.status_code == 201 and len((await client.get("/api/v1/analytics/favorites", headers=h)).json()) == 1
 

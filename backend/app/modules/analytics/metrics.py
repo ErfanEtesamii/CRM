@@ -170,9 +170,17 @@ def buckets(start: date, end: date, gran: str) -> list[tuple[str, str]]:
 
 # ------------------------------------------------------------------ fetching
 
+def _memo_key(name, f, user):
+    return (name, repr(sorted(vars(f).items(), key=lambda kv: kv[0])), getattr(user, "id", None))
+
+
 async def deals_created(session, f: Filters, user=None):
-    lo, hi = f.range_utc
-    return (await session.execute(select(FactDeal).where(FactDeal.created_at >= lo, FactDeal.created_at < hi, *deal_conditions(f, user)))).scalars().all()
+    # the dashboard asks for the same row sets several times in one request; the memo lives on the (per-request) session
+    memo, key = session.info.setdefault("_metric_memo", {}), _memo_key("created", f, user)
+    if key not in memo:
+        lo, hi = f.range_utc
+        memo[key] = (await session.execute(select(FactDeal).where(FactDeal.created_at >= lo, FactDeal.created_at < hi, *deal_conditions(f, user)))).scalars().all()
+    return memo[key]
 
 
 async def deals_won(session, f: Filters, user=None):

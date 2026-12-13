@@ -219,6 +219,33 @@ async def bot_manager_summary(ctx):
     await _per_tenant(run)
 
 
+async def ticket_sla_tick(ctx):
+    """SPEC 12.3: 80% warning, breach flags and the 3-day auto close of resolved tickets."""
+    from app.modules.tickets.service import sla_tick
+
+    async def run(s):
+        await sla_tick(s)
+    await _per_tenant(run)
+
+
+async def webhook_tick(ctx):
+    """SPEC 12.7: deliver due webhooks (retries with exponential backoff for 24 h)."""
+    from app.modules.integrations.service import delivery_tick
+
+    async def run(s):
+        await delivery_tick(s)
+    await _per_tenant(run)
+
+
+async def integrations_nightly(ctx):
+    from app.modules.integrations.service import purge_deliveries, purge_idempotency
+
+    async def run(s):
+        await purge_idempotency(s)
+        await purge_deliveries(s)
+    await _per_tenant(run)
+
+
 async def startup(ctx):
     setup_logging()
 
@@ -243,5 +270,8 @@ class WorkerSettings:
         cron(analytics_nightly, hour={23}, minute={30}),         # 03:00 Tehran
         cron(bot_morning_digest, hour={5}, minute={0}),          # 08:30 Tehran (UTC+3:30)
         cron(bot_manager_summary, hour={17}, minute={30}),       # 21:00 Tehran
+        cron(ticket_sla_tick, second={25}),
+        cron(webhook_tick, second={5, 15, 25, 35, 45, 55}),
+        cron(integrations_nightly, hour={23}, minute={50}),
         cron(sync_stock, minute={0, 15, 30, 45}, second={40}),
     ]

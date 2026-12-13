@@ -1,5 +1,37 @@
 # CHANGELOG
 
+## [0.12.0] — 2026-12-13 — Part 12: hardening and go-live
+
+### Added
+- Production start-up guard, security headers, 30 MB body limit, `/api/health/live|ready`, secret redaction for `fz_*`, `whsec_`, `sk-` and `?token=`-style query strings.
+- `app.bootstrap` (production first run, no demo data); `app.seed` refuses production.
+- `docker-compose.prod.yml` + Caddy (auto HTTPS), `.env.production.example`, backup/restore scripts (`deploy/`), daily verified backups.
+- PWA (manifest, icons, offline page, install prompt; service worker never caches `/api`), keyboard shortcuts (N, A, G+key, ?).
+- `scripts/loadtest.py` and docs: RUNBOOK, BACKUP_DRILL, SECURITY_REVIEW, LOAD_TEST, API_GUIDE, ADMIN_GUIDE_FA, PARITY.
+- +19 hardening tests (364 total).
+
+### Changed
+- Next.js 15.1.6 → 15.5.29, postcss override (npm audit: 0 vulnerabilities).
+- My day caps the overdue list at 300 and returns `overdue_total`.
+
+### Fixed
+- Full analytics rebuild failed above ~32k ids (PostgreSQL parameter limit) — now chunked.
+- Dashboard reuses the created-deals rows within one request.
+
+## [0.11.0] — 2026-12-13 — Part 11: forms, surveys, tickets, warranty, AI, public API
+
+### Added
+- **Forms (12.1):** builder with field→record mapping, target pipeline/owner, share link, embeddable iframe snippet, webhook intake (Gravity Forms/Porsline/n8n) with secret and mapping; public page `/f/<id>` with honeypot, minimum time, IP rate limit, UTM capture and an **offline queue** that syncs idempotently.
+- **Surveys (12.2):** NPS / CSAT / rate-a-colleague / choice / text, SMS link (single use), club reward, low-score follow-up case, results by colleague, dashboard widget «مشتریان ناراضی».
+- **Tickets (12.3):** support pipeline, SLA in business minutes with 80 % warning and breach alerts, replies (SMS to the customer) and internal notes, kanban/status sync, auto-close, CSAT on close, report (medians, breach rate, CSAT per agent); customer portal `/support` with SMS login, orders and photo attachments.
+- **Warranty (12.4):** serial batches (≤ 5000), printable QR sheet, public activation `/w/<serial>` with OTP, single-activation guarantee under concurrency, expiry, club welcome bonus.
+- **AI assistant (12.6):** summary, next action, SMS/proforma drafts, natural-language report questions, finglish name clean-up; provider interface, usage log, per-user switch; never writes business data.
+- **Public API & webhooks (12.7):** `/api/v1/open/*` with scoped tokens, rate limit, cursor pagination, `?filter=`/`?expand=`, `Idempotency-Key`; signed webhooks with retries, delivery log, replay, auto-disable; sandbox tenant.
+- Migration 0011 (unique sequences) and 0012 (Part 11 tables + 6 permissions for owner/manager), 4 new worker crons, seeded demo data, +60 backend tests (345 total).
+
+### Fixed
+- Duplicate `sequences` rows crashed seeding (`MultipleResultsFound`); now unique per (tenant, key). Docker build uses a pip cache and shorter timeouts for flaky networks.
+
 ## [0.10.0] — 2026-12-13 — Part 10: analytics, reports, goals, RFM
 
 ### Added

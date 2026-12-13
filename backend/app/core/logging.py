@@ -5,6 +5,8 @@ import re
 _PATTERNS = [
     (re.compile(r"(?i)(bearer\s+)[A-Za-z0-9\-._~+/]+=*"), r"\1***"),
     (re.compile(r"(?i)((?:api[_-]?key|token|secret|password|authorization|refresh_token|access_token)[\"']?\s*[:=]\s*[\"']?)[^\s\"',&}]+"), r"\1***"),
+    (re.compile(r"\b(?:fz_(?:live|test)_|whsec_|sk-|xox[bp]-)[A-Za-z0-9_\-]{6,}"), "***key***"),          # CRM API tokens, webhook secrets, vendor keys
+    (re.compile(r"(?i)([?&](?:token|key|secret|code|otp)=)[^&\s]+"), r"\1***"),
     (re.compile(r"eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+"), "***jwt***"),
 ]
 

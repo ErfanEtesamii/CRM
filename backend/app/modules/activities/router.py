@@ -587,12 +587,16 @@ def _item_brief(it: PipelineItem, stage_name=None):
             "next_activity_at": it.next_activity_at.isoformat() if it.next_activity_at else None}
 
 
+OVERDUE_CAP = 300
+
+
 @router.get("/my-day")
 async def my_day(user=Depends(current_user), session: AsyncSession = Depends(db)):
     ln = svc.local_now()
     today = ln.date()
     mine = select(A).where(A.tenant_id == current_tenant_id(), A.deleted_at.is_(None), A.owner_id == user.id)
-    overdue = (await session.execute(mine.where(overdue_clause()).order_by(A.due_date, A.due_time))).scalars().all()
+    overdue_total = (await session.execute(select(func.count()).select_from(A).where(A.tenant_id == current_tenant_id(), A.deleted_at.is_(None), A.owner_id == user.id, overdue_clause()))).scalar_one()
+    overdue = (await session.execute(mine.where(overdue_clause()).order_by(A.due_date, A.due_time).limit(OVERDUE_CAP))).scalars().all()      # a screen of thousands is useless; the full list is in «فعالیت‌ها»
     todays = (await session.execute(mine.where(A.due_date == today).order_by(A.due_time.nulls_first(),
                                                                               A.created_at))).scalars().all()
     # an activity shows once: overdue ones (including today's past hours) stay in the overdue box
@@ -626,6 +630,7 @@ async def my_day(user=Depends(current_user), session: AsyncSession = Depends(db)
     return {
         "date": today.isoformat(), "date_text": jalali.format_jalali_date(today),
         "overdue": [by_id[str(a.id)] for a in overdue],
+        "overdue_total": overdue_total,
         "today": [by_id[str(a.id)] for a in todays],
         "today_by_hour": [{"hour": h or None, "rows": r} for h, r in sorted(hours.items())],
         "no_next": [_item_brief(it, st) for it, st in no_next],

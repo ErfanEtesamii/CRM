@@ -9,6 +9,7 @@ import { Copy, Flag, Maximize2, MoreVertical, Pencil, Phone, Pin, Plus, Scale, X
 import { api, ApiError } from "@/lib/api";
 import { faDigits, money, toAsciiDigits } from "@/lib/fa";
 import { jDate, jDateTime, jalaliToIso } from "@/lib/jalali";
+import { AiPanel } from "@/components/ai/ai-panel";
 import { Badge, Button, Card as Box, cn, Empty, Input, Modal, Select } from "@/components/ui";
 import { HealthIcons } from "@/components/pipelines/item-card";
 import PaymentsPanel from "@/components/billing/payments-panel";
@@ -97,6 +98,7 @@ export default function ItemDetail({ id }: { id: string }) {
           {toast.reload && <button className="underline" onClick={() => { setToast(null); refresh(); }}>بارگذاری دوباره</button>}
         </div>
       )}
+      <AiPanel itemId={id} />
       {/* header */}
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">

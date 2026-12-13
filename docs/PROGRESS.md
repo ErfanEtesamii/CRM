@@ -19,8 +19,8 @@ One part per session. Do not start a part before the previous one is ticked.
 - [x] Part 8 — Module 10: order sync, Didar facade, migration (2026-12-12)
 - [x] Part 9 — Module 8: customer club + portal + Woo coupons
 - [x] Part 10 — Module 11: analytics, reports, goals, RFM
-- [ ] Part 11 — Module 12: forms, surveys, ticketing, warranty, AI, API/webhooks
-- [ ] Part 12 — Hardening and go-live checklist
+- [x] Part 11 — Module 12: forms, surveys, ticketing, warranty, AI, API/webhooks (2026-12-13) — backend 345 tests passing (60 new)
+- [x] Part 12 — Hardening and go-live checklist (2026-12-13) — backend 364 tests passing; load test, backup drill, security review, runbook, API/admin guides, PWA, shortcuts done. Open items that need the real environment are listed in docs/PARITY.md (7-day parallel sync, real SMS gateway, staff trial, Playwright e2e for Parts 11–12).
 
 ## Notes for the next parts
 - Register owned entities with `app.modules.identity.service.register_owned()` so the deactivation wizard transfers them.

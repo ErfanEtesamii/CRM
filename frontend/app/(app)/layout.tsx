@@ -8,6 +8,7 @@ import { api, hasToken, logout } from "@/lib/api";
 import { cn } from "@/components/ui";
 import NotificationBell from "@/components/notification-bell";
 import GlobalSearch from "@/components/global-search";
+import Shortcuts from "@/components/shortcuts";
 
 const NAV = [
   { href: "/", label: "کارهای امروز من", icon: Home },
@@ -22,6 +23,10 @@ const NAV = [
   { href: "/club-admin", label: "باشگاه مشتریان", icon: Contact },
   { href: "/club-admin/in-person", label: "فروش حضوری", icon: Handshake },
   { href: "/sms", label: "پیامک", icon: MessageSquare },
+  { href: "/tickets", label: "پشتیبانی و تیکت", icon: MessageSquareText },
+  { href: "/forms", label: "فرم‌های وب", icon: ListChecks },
+  { href: "/surveys", label: "نظرسنجی‌ها", icon: Target },
+  { href: "/warranty", label: "گارانتی", icon: Shield },
   { href: "/settings/products", label: "محصولات", icon: Package },
   { href: "/settings/billing", label: "تنظیمات مالی", icon: Landmark },
   { href: "/settings/sms", label: "تنظیمات پیامک", icon: MessageSquareText },
@@ -30,6 +35,7 @@ const NAV = [
   { href: "/settings/bots", label: "ربات‌ها", icon: MessageSquare },
   { href: "/settings/club", label: "تنظیمات باشگاه", icon: Settings },
   { href: "/settings/sync", label: "همگام‌سازی سفارش‌ها", icon: Package },
+  { href: "/settings/api", label: "API و وبهوک", icon: Settings },
   { href: "/settings/migration", label: "مهاجرت از دیدار", icon: FileUp },
   { href: "/settings/users", label: "کاربران", icon: Users },
   { href: "/settings/roles", label: "دسترسی عملیاتی", icon: Settings },
@@ -76,6 +82,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <div className="flex-1 md:mr-56">
         <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-stone-200 bg-white/90 px-4 py-2 backdrop-blur dark:border-stone-800 dark:bg-stone-900/90">
           <GlobalSearch />
+          <Shortcuts />
           <div className="mr-auto flex items-center gap-3">
             <NotificationBell />
             <span className="text-sm text-stone-600">{me.data?.full_name}</span>

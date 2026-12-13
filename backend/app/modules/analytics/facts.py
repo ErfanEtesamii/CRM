@@ -68,9 +68,20 @@ def _health(item) -> str | None:
     return health_color(item.health_score) if item.status == "open" else None
 
 
+CHUNK = 3000
+
+
 async def refresh_items(session, item_ids=None) -> int:
     """Upsert fact_deals / fact_cases and rebuild fact_stage_moves for the given items (all when None)."""
     from app.modules.pipelines.models import Pipeline, PipelineItem, Stage, StageHistory
+    if item_ids is None:                          # full rebuild: chunks keep every IN (...) list far below PostgreSQL's 32767-parameter limit
+        all_ids = (await session.execute(select(PipelineItem.id).where(PipelineItem.deleted_at.is_(None)))).scalars().all()
+        done = 0
+        for i in range(0, len(all_ids), CHUNK):
+            done += await refresh_items(session, all_ids[i:i + CHUNK])
+            await session.flush()
+            session.expunge_all()
+        return done
     q = select(PipelineItem).where(PipelineItem.deleted_at.is_(None))
     if item_ids is not None:
         item_ids = list(item_ids)
@@ -138,6 +149,16 @@ async def remove_items(session, item_ids):
 
 async def refresh_activities(session, ids=None) -> int:
     from app.modules.activities.models import Activity
+    if ids is None:
+        all_ids = (await session.execute(select(Activity.id).where(Activity.deleted_at.is_(None)))).scalars().all()
+        done = 0
+        for i in range(0, len(all_ids), CHUNK):
+            done += await refresh_activities(session, all_ids[i:i + CHUNK])
+            await session.flush()
+            session.expunge_all()
+        live = select(Activity.id).where(Activity.deleted_at.is_(None))              # a full rebuild also drops facts of deleted activities
+        await session.execute(delete(FactActivity).where(FactActivity.activity_id.not_in(live)))
+        return done
     q = select(Activity).where(Activity.deleted_at.is_(None))
     if ids is not None:
         ids = list(ids)
@@ -151,11 +172,6 @@ async def refresh_activities(session, ids=None) -> int:
         f.type_id, f.owner_id, f.due_at, f.done, f.done_at, f.item_id = a.type_id, a.owner_id, a.due_at, bool(a.done), a.done_at, a.item_id
         f.on_time = (a.done_at <= a.due_at) if (a.done and a.done_at) else None
         session.add(f)
-    if ids is None:                              # full rebuild also drops facts of deleted activities
-        live = {a.id for a in acts}
-        for aid, f in (await _all_fact_activity_ids(session)).items():
-            if aid not in live:
-                await session.delete(f)
     await session.flush()
     return len(acts)
 

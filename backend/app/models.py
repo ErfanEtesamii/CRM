@@ -37,5 +37,17 @@ from app.modules.club import service as club_service  # noqa: F401  (subscribers
 from app.modules.analytics import models as analytics_models  # noqa: F401
 from app.modules.analytics import facts as analytics_facts  # noqa: F401  (incremental fact refresh subscribers)
 
+from app.modules.integrations import models as integrations_models  # noqa: F401
+from app.modules.forms import models as forms_models  # noqa: F401
+from app.modules.surveys import models as survey_models  # noqa: F401
+from app.modules.tickets import models as ticket_models  # noqa: F401
+from app.modules.warranty import models as warranty_models  # noqa: F401
+from app.modules.ai import models as ai_models  # noqa: F401
+from app.modules.integrations import service as integrations_service  # noqa: F401  (webhook fan-out subscriber)
+from app.modules.tickets import service as tickets_service  # noqa: F401  (status subscriber)
+from app.modules.surveys import service as surveys_service  # noqa: F401
+from app.modules.forms import service as forms_service  # noqa: F401
+from app.modules.warranty import service as warranty_service  # noqa: F401
+
 def load_all():
     return True

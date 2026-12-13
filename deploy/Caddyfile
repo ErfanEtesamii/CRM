@@ -1,0 +1,20 @@
+# Caddy terminates TLS (automatic Let's Encrypt) and routes everything to the frontend, which proxies /api to the backend.
+# Set CRM_DOMAIN in .env.production (e.g. crm.farazhonar.com).
+{$CRM_DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 30MB
+	}
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
+	reverse_proxy frontend:3000
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 20MiB
+			roll_keep 10
+		}
+		format json
+	}
+}

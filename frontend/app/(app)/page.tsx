@@ -32,7 +32,7 @@ export default function MyDay() {
           <div className="space-y-4">
             {day.overdue.length > 0 && (
               <Card>
-                <h2 className="mb-2 font-bold text-red-700" data-testid="myday-overdue">تاریخ گذشته ({faDigits(day.overdue.length)})</h2>
+                <h2 className="mb-2 font-bold text-red-700" data-testid="myday-overdue">تاریخ گذشته ({faDigits(day.overdue_total ?? day.overdue.length)}){(day.overdue_total ?? 0) > day.overdue.length && <span className="mr-2 text-xs font-normal text-stone-500">{faDigits(day.overdue.length)} مورد قدیمی‌تر نمایش داده شده؛ بقیه در «فعالیت‌ها»</span>}</h2>
                 <div className="space-y-2">{day.overdue.map((a: any) => <ActivityLine key={a.id} a={a} ui={ui} />)}</div>
               </Card>
             )}

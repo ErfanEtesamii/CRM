@@ -14,6 +14,14 @@ from app.modules.didar_compat.router import router as didar_compat_router
 from app.modules.club.router import public as club_public_router, router as club_router
 from app.modules.analytics.router import router as analytics_router
 
+from app.modules.forms.router import public as forms_public_router, router as forms_router
+from app.modules.surveys.router import public as surveys_public_router, router as surveys_router
+from app.modules.tickets.router import public as tickets_public_router, router as tickets_router
+from app.modules.warranty.router import public as warranty_public_router, router as warranty_router
+from app.modules.ai.router import router as ai_router
+from app.modules.integrations.router import router as integrations_router
+from app.modules.integrations.open_api import router as open_router
+
 api_router = APIRouter()
 api_router.include_router(identity_router)
 api_router.include_router(shared_router)
@@ -32,3 +40,14 @@ api_router.include_router(didar_compat_router)
 api_router.include_router(club_router)
 api_router.include_router(club_public_router)
 api_router.include_router(analytics_router)
+api_router.include_router(forms_router)
+api_router.include_router(forms_public_router)
+api_router.include_router(surveys_router)
+api_router.include_router(surveys_public_router)
+api_router.include_router(tickets_router)
+api_router.include_router(tickets_public_router)
+api_router.include_router(warranty_router)
+api_router.include_router(warranty_public_router)
+api_router.include_router(ai_router)
+api_router.include_router(integrations_router)
+api_router.include_router(open_router)
