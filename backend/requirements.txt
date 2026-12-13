@@ -18,3 +18,5 @@ uuid6==2025.0.1
 uvicorn[standard]==0.54.0
 weasyprint==70.0
 cryptography==50.0.1
+python-dateutil==2.9.0.post0
+python-dateutil==2.9.0.post0
