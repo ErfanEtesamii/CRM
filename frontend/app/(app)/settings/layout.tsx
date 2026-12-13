@@ -5,11 +5,14 @@ import type { ReactNode } from "react";
 import { SETTINGS_GROUPS } from "@/components/nav";
 import { cn } from "@/components/ui";
 
+const STANDALONE = ["/settings/bots"];
+
 // Sub-navigation for every /settings/* page: a list on desktop, a select on small screens.
 export default function SettingsLayout({ children }: { children: ReactNode }) {
   const path = usePathname();
   const router = useRouter();
-  if (path === "/settings") return <>{children}</>;
+  // /settings itself is the hub; pages that also have their own entry in the main menu open full-width, without the settings sidebar.
+  if (path === "/settings" || STANDALONE.some((p) => path.startsWith(p))) return <>{children}</>;
   const all = SETTINGS_GROUPS.flatMap((g) => g.items);
   return (
     <div className="grid gap-6 lg:grid-cols-[14rem_1fr]">

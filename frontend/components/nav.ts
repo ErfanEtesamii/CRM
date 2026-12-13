@@ -46,6 +46,7 @@ export const BOTTOM_TABS: NavItem[] = [
 
 export function isActive(path: string, it: NavItem) {
   if (it.href === "/") return path === "/";
+  if (it.href === "/settings" && path.startsWith("/settings/bots")) return false;
   if (it.match) return it.match.some((m) => path.startsWith(m)) && !(it.href === "/club-admin" && path.startsWith("/club-admin/in-person"));
   if (it.href === "/analytics") return path === "/analytics";
   return path.startsWith(it.href);
