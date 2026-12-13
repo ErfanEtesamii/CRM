@@ -19,7 +19,7 @@ function ThemeToggle() {
   const label = { light: "تم روشن", dark: "تم تاریک", system: "تم خودکار" }[mode];
   return (
     <button aria-label={`${label} (برای تغییر بزنید)`} title={label} onClick={() => setMode(next[mode])}
-      className="flex h-11 w-11 items-center justify-center rounded-md text-hint hover:bg-ov hover:text-text"><Icon size={18} aria-hidden /></button>
+      className="flex h-9 w-9 items-center justify-center rounded-md text-hint hover:bg-ov hover:text-text"><Icon size={18} aria-hidden /></button>
   );
 }
 
@@ -121,7 +121,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <GlobalSearch />
           <Shortcuts />
           <div className="mr-auto flex items-center gap-1">
-            <Menu trigger={<span className="flex h-11 items-center gap-1 rounded-md bg-accent px-3 text-sm font-bold text-on-accent hover:bg-accent-dark"><Plus size={16} aria-hidden /><span className="max-sm:hidden">افزودن</span></span>}>
+            <Menu trigger={<span className="flex h-9 items-center gap-1 rounded-md bg-accent px-3 text-sm font-bold text-on-accent hover:bg-accent-dark"><Plus size={16} aria-hidden /><span className="max-sm:hidden">افزودن</span></span>}>
               <MenuItem href="/deals?new=1">معامله</MenuItem><MenuItem href="/cases?new=1">کارت</MenuItem>
               <MenuItem href="/people?new=1">شخص یا شرکت</MenuItem><MenuItem href="/activities?new=1">فعالیت</MenuItem><MenuItem href="/sms">پیامک</MenuItem>
             </Menu>

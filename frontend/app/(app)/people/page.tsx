@@ -9,6 +9,7 @@ import { Columns3, Filter, Plus, Star } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
 import { jDate } from "@/lib/jalali";
+import { PageHeader } from "@/components/ui/page-header";
 import { Badge, Button, Card, Empty, Input, Modal, Select } from "@/components/ui";
 import FilterBuilder from "@/components/filter-builder";
 import ContactForm from "@/components/people/contact-form";
@@ -99,19 +100,21 @@ function PeopleList() {
 
   return (
     <div className="space-y-4">
+      <PageHeader title="اشخاص و شرکت‌ها" description="مخاطبان، سازمان‌ها و گروه‌بندی آن‌ها." className="!mb-0"
+        actions={<><Button variant="outline" onClick={exportNow}>خروجی اکسل</Button><Button onClick={() => setCreate(true)}><Plus size={16} /> {entity === "person" ? "شخص جدید" : "شرکت جدید"}</Button></>} />
       <div className="flex flex-wrap items-center gap-2">
         <div role="tablist" className="flex rounded-lg border bg-card p-0.5 ">
           {(["person", "company"] as Entity[]).map((e) => (
             <button key={e} role="tab" aria-selected={entity === e} onClick={() => router.push(e === "person" ? "/people" : "/people?tab=companies")}
-              className={`rounded-md px-4 py-1.5 text-sm ${entity === e ? "bg-accent text-on-accent" : ""}`}>{e === "person" ? "اشخاص" : "شرکت‌ها"}</button>
+              className={`rounded-md px-3 py-1 text-sm ${entity === e ? "bg-accent text-on-accent" : ""}`}>{e === "person" ? "اشخاص" : "شرکت‌ها"}</button>
           ))}
         </div>
-        <Input className="w-64" placeholder="جستجو با نام، موبایل، کد…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} aria-label="جستجو در فهرست" />
-        <Select className="w-44" value={group} onChange={(e) => { setGroup(e.target.value); setPage(1); }} aria-label="گروه">
+        <Input className="w-56" placeholder="جستجو با نام، موبایل، کد…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} aria-label="جستجو در فهرست" />
+        <Select className="w-40" value={group} onChange={(e) => { setGroup(e.target.value); setPage(1); }} aria-label="گروه">
           <option value="">همه گروه‌ها</option>
           {(groups.data ?? []).map((g: any) => <option key={g.id} value={g.id}>{g.name} ({faDigits(g.count)})</option>)}
         </Select>
-        <Select className="w-40" value="" aria-label="نماهای ذخیره‌شده" onChange={(e) => {
+        <Select className="w-44" value="" aria-label="نماهای ذخیره‌شده" onChange={(e) => {
           const v = (views.data ?? []).find((x: any) => String(x.id) === e.target.value);
           if (v) { setFilter(v.filter?.op ? v.filter : emptyFilter); if (v.columns?.length) setCols(v.columns); setPage(1); }
         }}>
@@ -120,10 +123,6 @@ function PeopleList() {
         </Select>
         <Button variant="outline" onClick={() => setShowFilter((x) => !x)}><Filter size={16} /> فیلتر پیشرفته{activeFilter ? ` (${faDigits(filter.items.length)})` : ""}</Button>
         <Button variant="ghost" onClick={() => setColsOpen(true)} aria-label="ستون‌ها"><Columns3 size={16} /></Button>
-        <div className="mr-auto flex gap-2">
-          <Button variant="outline" onClick={exportNow}>خروجی اکسل</Button>
-          <Button onClick={() => setCreate(true)}><Plus size={16} /> {entity === "person" ? "شخص جدید" : "شرکت جدید"}</Button>
-        </div>
       </div>
       {showFilter && (
         <Card className="space-y-2">

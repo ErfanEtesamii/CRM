@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { useSmsCounts, useSmsLines, MSG_TONE, BATCH_TONE } from "@/lib/sms";
+import { PageHeader } from "@/components/ui/page-header";
 import { Badge, Button, Empty, Input, Select, cn } from "@/components/ui";
 import SendDialog from "@/components/sms/send-dialog";
 
@@ -49,26 +50,24 @@ export default function SmsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold">پیامک</h1>
-        <Button onClick={() => setDlg(true)}>پیامک جدید</Button>
-      </div>
-      <div className="grid gap-4 md:grid-cols-[13rem_1fr_1fr]">
-        <nav aria-label="پوشه‌های پیامک" className="space-y-1">
+      <PageHeader title="پیامک" description="صندوق ورودی و ارسال، پیام‌های زمان‌بندی‌شده و دسته‌ها." className="!mb-0" actions={<Button onClick={() => setDlg(true)}>پیامک جدید</Button>} />
+      <div className="flex flex-wrap items-center gap-2">
+        <nav aria-label="پوشه‌های پیامک" className="flex flex-wrap gap-1 rounded-lg border border-line bg-card p-1">
           {FOLDERS.map((f) => (
             <button key={f.key} data-testid={`folder-${f.key}`} onClick={() => { setFolder(f.key); setNumber(null); }}
-              className={cn("flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm hover:bg-ov", folder === f.key && "bg-brand-soft font-medium text-brand")}>
+              className={cn("flex min-h-8 items-center gap-2 rounded-md px-3 text-sm transition hover:bg-ov", folder === f.key && "bg-accent font-bold text-on-accent hover:bg-accent")}>
               {f.label}{f.count && counts.data?.[f.count] > 0 && <Badge tone="brand">{fa(counts.data[f.count])}</Badge>}
             </button>
           ))}
-          <Select aria-label="فیلتر خط" value={lineId} onChange={(e) => setLineId(e.target.value)} className="mt-3 w-full">
-            <option value="">همه‌ی خط‌ها</option>
-            {(lines.data?.items ?? []).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-          </Select>
-          {folder === "inbox" && <label className="flex items-center gap-2 pt-2 text-sm"><input type="checkbox" checked={unread} onChange={(e) => setUnread(e.target.checked)} /> فقط خوانده‌نشده</label>}
         </nav>
-
-        <section aria-label="فهرست" className="space-y-1">
+        <Select aria-label="فیلتر خط" value={lineId} onChange={(e) => setLineId(e.target.value)} className="w-44">
+          <option value="">همه‌ی خط‌ها</option>
+          {(lines.data?.items ?? []).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+        </Select>
+        {folder === "inbox" && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={unread} onChange={(e) => setUnread(e.target.checked)} /> فقط خوانده‌نشده</label>}
+      </div>
+      <div className="grid gap-4 md:h-[calc(100vh-15rem)] md:min-h-[24rem] md:grid-cols-[minmax(18rem,26rem)_1fr]">
+        <section aria-label="فهرست" className="space-y-2 overflow-y-auto md:pe-1">
           {folder === "batches" ? (
             batches.data?.items?.length ? batches.data.items.map((b: any) => (
               <Link key={b.id} href={`/sms/batches/${b.id}`} data-testid="batch-row" className="block rounded-lg border p-3 hover:bg-ov">
@@ -84,9 +83,9 @@ export default function SmsPage() {
             </div>)) : <Empty title="پیامی وجود ندارد" />}
         </section>
 
-        <section aria-label="گفتگو" className="rounded-xl border p-3">
+        <section aria-label="گفتگو" className="flex flex-col rounded-xl border border-line bg-card p-4 max-md:min-h-80">
           {!number ? <Empty title="یک پیام را انتخاب کنید" /> : (
-            <div className="flex h-full min-h-80 flex-col">
+            <div className="flex h-full min-h-0 flex-col">
               <h2 className="mb-2 font-bold" dir="auto">{thread.data?.person?.name ?? number} <span className="text-xs font-normal text-hint" dir="ltr">{number}</span></h2>
               <div className="flex-1 space-y-2 overflow-y-auto">
                 {(thread.data?.items ?? []).map((m: any) => (

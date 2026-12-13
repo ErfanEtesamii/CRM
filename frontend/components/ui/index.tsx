@@ -16,7 +16,7 @@ export function Button({ variant = "primary", size = "md", loading, className, c
       disabled={disabled || loading}
       className={cn(
         "inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-md font-bold transition duration-150 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50",
-        size === "sm" && "min-h-9 px-3 text-sm", size === "md" && "min-h-11 px-4 text-sm", size === "lg" && "min-h-12 px-5 text-base",
+        size === "sm" && "min-h-8 px-3 text-[13px]", size === "md" && "min-h-10 px-4 text-sm md:min-h-9", size === "lg" && "min-h-11 px-5 text-sm",
         variant === "primary" && "bg-accent text-on-accent hover:bg-accent-dark",
         variant === "secondary" && "bg-card2 text-text hover:bg-ov12",
         variant === "ghost" && "text-text hover:bg-ov",
@@ -34,7 +34,7 @@ export function Button({ variant = "primary", size = "md", loading, className, c
 }
 
 /* ---------- Form controls ---------- */
-const field = "w-full min-h-11 rounded-md border border-transparent bg-field px-3 text-sm text-text transition placeholder:text-hint focus-visible:border-accent aria-[invalid=true]:border-danger-solid disabled:opacity-60";
+const field = "w-full min-h-10 md:min-h-9 rounded-md border border-transparent bg-field px-3 text-sm text-text transition placeholder:text-hint focus-visible:border-accent aria-[invalid=true]:border-danger-solid disabled:opacity-60";
 export function Input({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) { return <input className={cn(field, "py-2", className)} {...p} />; }
 export function Select({ className, ...p }: SelectHTMLAttributes<HTMLSelectElement>) { return <select className={cn(field, "w-auto py-2", className)} {...p} />; }
 export function Textarea({ className, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) { return <textarea className={cn(field, "py-2 leading-7", className)} {...p} />; }
@@ -68,7 +68,7 @@ export function Card({ className, children, title, action, tone = "base", footer
   className?: string; children: ReactNode; title?: ReactNode; action?: ReactNode; tone?: "base" | "raised" | "flat"; footer?: ReactNode;
 }) {
   return (
-    <section className={cn("rounded-xl p-5 max-sm:p-4",
+    <section className={cn("rounded-xl p-4 md:p-5 max-sm:p-3.5",
       tone === "base" && "border border-line bg-card shadow-sm", tone === "raised" && "border border-line bg-card2 shadow-md", tone === "flat" && "border border-line bg-transparent", className)}>
       {(title || action) && (
         <header className="mb-3 flex items-center gap-2">
@@ -109,8 +109,8 @@ export function CardSkeleton({ n = 3 }: { n?: number }) {
 }
 export function Empty({ title, hint, action, icon }: { title: string; hint?: string; action?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-      <span className="mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-brand" aria-hidden>{icon ?? <InfoIcon size={22} />}</span>
+    <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
+      <span className="mb-1 flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-brand" aria-hidden>{icon ?? <InfoIcon size={22} />}</span>
       <p className="font-bold">{title}</p>
       {hint && <p className="max-w-sm text-sm text-hint">{hint}</p>}
       {action && <div className="mt-2">{action}</div>}
@@ -119,8 +119,8 @@ export function Empty({ title, hint, action, icon }: { title: string; hint?: str
 }
 export function ErrorState({ title = "بارگذاری انجام نشد", hint = "ارتباط با سرور برقرار نشد. دوباره تلاش کنید.", onRetry }: { title?: string; hint?: string; onRetry?: () => void }) {
   return (
-    <div role="alert" className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-      <span className="mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-danger-soft text-danger" aria-hidden><AlertTriangle size={22} /></span>
+    <div role="alert" className="flex flex-col items-center gap-2 px-4 py-8 text-center">
+      <span className="mb-1 flex h-10 w-10 items-center justify-center rounded-full bg-danger-soft text-danger" aria-hidden><AlertTriangle size={22} /></span>
       <p className="font-bold">{title}</p><p className="max-w-sm text-sm text-hint">{hint}</p>
       {onRetry && <Button variant="secondary" onClick={onRetry} className="mt-2">تلاش دوباره</Button>}
     </div>
@@ -223,7 +223,7 @@ export function Tabs<T extends string>({ value, onChange, items, className }: { 
     <div role="tablist" className={cn("inline-flex gap-1 rounded-md bg-ov p-1", className)}>
       {items.map((it) => (
         <button key={it.key} role="tab" aria-selected={value === it.key} onClick={() => onChange(it.key)}
-          className={cn("min-h-9 rounded-sm px-3 text-sm font-medium transition", value === it.key ? "bg-card text-text shadow-sm" : "text-hint hover:text-text")}>{it.label}</button>
+          className={cn("min-h-8 rounded-sm px-3 text-sm font-medium transition", value === it.key ? "bg-card text-text shadow-sm" : "text-hint hover:text-text")}>{it.label}</button>
       ))}
     </div>
   );

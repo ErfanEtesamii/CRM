@@ -9,6 +9,7 @@ import { api } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { isoToJ, todayIso, useActivityTypes, type Activity } from "@/lib/activities";
 import { useUsers } from "@/lib/pipelines";
+import { PageHeader } from "@/components/ui/page-header";
 import { Button, Card, cn, Empty, Select, ListSkeleton } from "@/components/ui";
 import FilterBuilder from "@/components/filter-builder";
 import { useActivityUI } from "@/components/activities/activity-ui";
@@ -55,16 +56,16 @@ function Activities() {
   return (
     <div className="space-y-4">
       {ui.modals}
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-xl font-bold">فعالیت‌ها</h1>
-        <div className="flex rounded-lg border" role="tablist" aria-label="نما">
-          <button role="tab" aria-selected={view === "list"} onClick={() => setView("list")} className={cn("flex items-center gap-1 px-3 py-1.5 text-sm", view === "list" && "bg-brand-soft text-brand")}><List size={14} /> لیست</button>
-          <button role="tab" aria-selected={view === "calendar"} onClick={() => setView("calendar")} className={cn("flex items-center gap-1 px-3 py-1.5 text-sm", view === "calendar" && "bg-brand-soft text-brand")}><CalendarDays size={14} /> تقویم</button>
-        </div>
-        <Button className="mr-auto" onClick={() => ui.openNew()}><Plus size={16} /> افزودن فعالیت</Button>
-      </div>
+      <PageHeader title="فعالیت‌ها" description="تماس‌ها، جلسه‌ها و پیگیری‌ها؛ فهرست یا تقویم." className="!mb-0"
+        actions={<>
+          <div className="flex rounded-md bg-field p-0.5" role="tablist" aria-label="نما">
+            <button role="tab" aria-selected={view === "list"} onClick={() => setView("list")} className={cn("flex min-h-8 items-center gap-1 rounded-sm px-3 text-sm", view === "list" ? "bg-card font-bold shadow-sm" : "text-hint")}><List size={14} /> لیست</button>
+            <button role="tab" aria-selected={view === "calendar"} onClick={() => setView("calendar")} className={cn("flex min-h-8 items-center gap-1 rounded-sm px-3 text-sm", view === "calendar" ? "bg-card font-bold shadow-sm" : "text-hint")}><CalendarDays size={14} /> تقویم</button>
+          </div>
+          <Button onClick={() => ui.openNew()}><Plus size={16} /> افزودن فعالیت</Button>
+        </>} />
 
-      <Card className="space-y-3">
+      <Card className="space-y-2 !p-3">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <Select value={scope} onChange={(e) => setScope(e.target.value)} aria-label="دامنه">
             <option value="mine">فعالیت‌های من</option><option value="mine_to_others">فعالیت‌های من به دیگران</option><option value="all">همه</option>
@@ -81,10 +82,10 @@ function Activities() {
           {view === "list" && <Button variant="ghost" onClick={() => setAdv((a) => !a)}>فیلتر پیشرفته</Button>}
         </div>
         <div className="flex flex-wrap gap-1" aria-label="نوع فعالیت">
-          <button onClick={() => setTypeIds([])} className={cn("rounded-full border px-3 py-1 text-xs", !typeIds.length ? "border-brand bg-brand-soft text-brand" : "border-line")}>همه فعالیت‌ها</button>
+          <button onClick={() => setTypeIds([])} className={cn("rounded-full border px-2.5 py-0.5 text-xs", !typeIds.length ? "border-brand bg-brand-soft text-brand" : "border-line")}>همه فعالیت‌ها</button>
           {(types.data?.types ?? []).map((t) => (
             <button key={t.id} aria-pressed={typeIds.includes(t.id)} onClick={() => setTypeIds(typeIds.includes(t.id) ? typeIds.filter((x) => x !== t.id) : [...typeIds, t.id])}
-              className={cn("flex items-center gap-1 rounded-full border px-2 py-1 text-xs", typeIds.includes(t.id) ? "border-brand bg-brand-soft text-brand" : "border-line")}>
+              className={cn("flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs", typeIds.includes(t.id) ? "border-brand bg-brand-soft text-brand" : "border-line")}>
               <TypeIcon icon={t.icon} color={t.color} size={12} /> {t.name}
             </button>
           ))}
