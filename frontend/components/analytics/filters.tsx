@@ -12,7 +12,7 @@ export default function Filters({ value, onChange, extra }: { value: Params; onC
   const pipes = useQuery<any[]>({ queryKey: ["pipelines-all"], queryFn: async () => (await api("/pipelines?kind=deal")).items });
   const users = useQuery<any>({ queryKey: ["users-all"], queryFn: () => api("/users") });
   const set = (k: string, v: string) => onChange({ ...value, [k]: v });
-  const sel = "rounded border px-2 py-1 text-sm";
+  const sel = "text-sm";
   const ulist: any[] = Array.isArray(users.data) ? users.data : users.data?.items ?? [];
   return (
     <div className="flex flex-wrap items-center gap-2 print:hidden">

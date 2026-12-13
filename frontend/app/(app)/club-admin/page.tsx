@@ -19,7 +19,7 @@ export default function ClubDashboard() {
   return (
     <div className="max-w-6xl space-y-4">
       <div className="flex items-center gap-3"><h1 className="text-xl font-bold">باشگاه مشتریان</h1>
-        <select aria-label="بازه" value={days} onChange={(e) => setDays(Number(e.target.value))} className="rounded border px-2 py-1 text-sm">
+        <select aria-label="بازه" value={days} onChange={(e) => setDays(Number(e.target.value))} className="text-sm">
           {[7, 30, 90, 365].map((n) => <option key={n} value={n}>{faDigits(n)} روز اخیر</option>)}</select>
         <Link href="/club-admin/in-person" className="text-sm text-brand">فروش حضوری</Link>
         <Button variant="ghost" onClick={() => download("/club/liability?format=csv", "club-liability.csv")}>گزارش تعهدات (CSV)</Button></div>

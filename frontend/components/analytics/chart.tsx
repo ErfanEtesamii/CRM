@@ -14,10 +14,10 @@ export default function Chart({ type, labels, series, onPick }: { type: string; 
   const max = Math.max(1, ...(stack ? totals : series.flatMap((s) => s.values)));
   const iw = (W - pad.l - pad.r) / labels.length, ih = H - pad.t - pad.b;
   const y = (v: number) => pad.t + ih - (v / max) * ih;
-  const bw = stack ? iw * 0.6 : (iw * 0.8) / series.length;
+  const bw = Math.min(stack ? iw * 0.6 : (iw * 0.8) / series.length, 44);
   return (
     <div className="overflow-x-auto">
-      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label="نمودار" className="max-w-none">
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} preserveAspectRatio="xMidYMid meet" role="img" aria-label="نمودار" style={{ minWidth: Math.min(W, 640), maxHeight: 320 }}>
         {[0, 0.5, 1].map((g) => <g key={g}><line x1={pad.l} x2={W - pad.r} y1={y(max * g)} y2={y(max * g)} stroke="var(--ov-12)" strokeDasharray="3 4" /><text x={pad.l - 4} y={y(max * g) + 4} fontSize="11" textAnchor="end" fill="var(--hint)">{faDigits(Math.round(max * g))}</text></g>)}
         {labels.map((l, i) => {
           const x0 = pad.l + i * iw;
@@ -27,7 +27,7 @@ export default function Chart({ type, labels, series, onPick }: { type: string; 
               {!line && series.map((s, k) => {
                 const v = s.values[i] || 0;
                 const h = (v / max) * ih;
-                const x = stack ? x0 + iw * 0.2 : x0 + iw * 0.1 + k * bw;
+                const x = stack ? x0 + (iw - bw) / 2 : x0 + (iw - bw * series.length) / 2 + k * bw;
                 const yy = stack ? y(acc + v) : y(v);
                 acc += v;
                 return <rect key={s.key} x={x} y={yy} width={bw} height={Math.max(h, 0)} fill={COLORS[k % COLORS.length]} rx="3" className={onPick ? "cursor-pointer" : ""} onClick={() => onPick?.(i, s.key)}><title>{`${s.label}: ${faDigits(v)}`}</title></rect>;

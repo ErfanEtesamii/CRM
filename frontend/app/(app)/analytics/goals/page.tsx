@@ -21,7 +21,7 @@ export default function Goals() {
       setF({ ...f, name: "", target: "" }); qc.invalidateQueries({ queryKey: ["goals"] }); } catch (e) { setErr(e instanceof ApiError ? e.message : "خطا"); }
   }
   async function del(id: string) { await api(`/analytics/goals/${id}`, { method: "DELETE" }); qc.invalidateQueries({ queryKey: ["goals"] }); }
-  const sel = "rounded border px-2 py-1 text-sm";
+  const sel = "text-sm";
   return (
     <div className="max-w-3xl space-y-4">
       <h1 className="text-xl font-bold">اهداف</h1>

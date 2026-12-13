@@ -36,7 +36,7 @@ export function Button({ variant = "primary", size = "md", loading, className, c
 /* ---------- Form controls ---------- */
 const field = "w-full min-h-11 rounded-md border border-transparent bg-field px-3 text-sm text-text transition placeholder:text-hint focus-visible:border-accent aria-[invalid=true]:border-danger-solid disabled:opacity-60";
 export function Input({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) { return <input className={cn(field, "py-2", className)} {...p} />; }
-export function Select({ className, ...p }: SelectHTMLAttributes<HTMLSelectElement>) { return <select className={cn(field, "py-2", className)} {...p} />; }
+export function Select({ className, ...p }: SelectHTMLAttributes<HTMLSelectElement>) { return <select className={cn(field, "w-auto py-2", className)} {...p} />; }
 export function Textarea({ className, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) { return <textarea className={cn(field, "py-2 leading-7", className)} {...p} />; }
 export function Label({ children, htmlFor }: { children: ReactNode; htmlFor?: string }) {
   return <label htmlFor={htmlFor} className="mb-1 block text-sm font-medium text-hint">{children}</label>;
