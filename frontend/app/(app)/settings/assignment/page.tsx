@@ -2,8 +2,11 @@
 // Settings → Auto-assignment (SPEC 9.5): ordered rules, method, caps, fallback, preview of the next picks, log.
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowDown, ArrowUp, Eye, History, Pencil, Plus, Trash2, Users2 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
-import { Badge, Button, Input, Label, Select } from "@/components/ui";
+import { faDigits } from "@/lib/fa";
+import { Badge, Button, Card, Empty, Field, Input, Select, Switch, Textarea } from "@/components/ui";
+import { PageHeader } from "@/components/ui/page-header";
 
 const METHODS: Record<string, string> = { round_robin: "نوبتی", weighted: "وزنی", least_open: "کمترین باز" };
 const APPLIES: Record<string, string> = { created: "هنگام ایجاد", pipeline_entered: "ورود به قیف", stage_entered: "ورود به مرحله" };
@@ -37,40 +40,56 @@ export default function AssignmentSettings() {
     [ids[i], ids[j]] = [ids[j], ids[i]];
     try { await api("/assignment/rules/reorder", { method: "POST", json: { ids } }); inv(); } catch (e) { bad(e); }
   }
+  const list = rules.data ?? [];
+  const logItems: any[] = (log.data?.items ?? log.data ?? []).slice(0, 20);
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-bold">تخصیص خودکار</h1>
-      <p className="text-xs text-hint">قوانین به ترتیب بررسی می‌شوند؛ اولین قانونی که شرطش برقرار باشد مالک را تعیین می‌کند.</p>
-      {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={msg.tone === "err" ? "text-sm text-danger" : "text-sm text-success"}>{msg.text}</p>}
-      {edit ? (
-        <div className="grid gap-3 rounded-xl border p-4 md:grid-cols-2">
-          <div><Label>نام</Label><Input aria-label="نام قانون" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></div>
-          <div><Label>تیم</Label><Select aria-label="تیم" className="w-full" value={edit.target_id ?? ""} onChange={(e) => setEdit({ ...edit, target_id: e.target.value })}>
-            <option value="">—</option>{teamList.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></div>
-          <div><Label>روش</Label><Select aria-label="روش" className="w-full" value={edit.method ?? "round_robin"} onChange={(e) => setEdit({ ...edit, method: e.target.value })}>
-            {Object.entries(METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></div>
-          <div><Label>زمان اجرا</Label><Select aria-label="زمان اجرا" className="w-full" value={edit.applies_on ?? "created"} onChange={(e) => setEdit({ ...edit, applies_on: e.target.value })}>
-            {Object.entries(APPLIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></div>
-          <div><Label>سقف معاملات باز برای هر نفر</Label><Input dir="ltr" aria-label="سقف" value={edit.max_open_per_user ?? ""} onChange={(e) => setEdit({ ...edit, max_open_per_user: e.target.value })} /></div>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!edit.respect_attendance} onChange={(e) => setEdit({ ...edit, respect_attendance: e.target.checked })} />فقط افراد حاضر (سیستم حضور و غیاب)</label>
-          <div className="md:col-span-2"><Label>شرط‌ها (JSON، اختیاری)</Label><textarea dir="ltr" aria-label="شرط‌ها" className="h-20 w-full rounded border p-2 font-mono text-xs"
-            value={edit._cond ?? (edit.conditions ? JSON.stringify(edit.conditions, null, 2) : "")} onChange={(e) => setEdit({ ...edit, _cond: e.target.value })} /></div>
-          <div className="flex gap-2"><Button onClick={save} disabled={!edit.name.trim() || !edit.target_id}>ذخیره</Button><Button variant="ghost" onClick={() => setEdit(null)}>انصراف</Button></div>
-        </div>
-      ) : <Button onClick={() => setEdit({ name: "", method: "round_robin", applies_on: "created" })}>قانون جدید</Button>}
-      {(rules.data ?? []).map((r, i) => (
-        <div key={r.id} className="space-y-2 rounded-xl border p-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="font-bold">{i + 1}. {r.name}</span><Badge>{METHODS[r.method]}</Badge><Badge>{APPLIES[r.applies_on]}</Badge>
-            <Badge tone={r.active ? "green" : "stone"}>{r.active ? "فعال" : "غیرفعال"}</Badge>
-            <span className="flex-1" />
-            <Button variant="ghost" onClick={() => move(i, -1)}>↑</Button><Button variant="ghost" onClick={() => move(i, 1)}>↓</Button>
-            <Button variant="ghost" onClick={() => preview(r)}>پیش‌نمایش</Button><Button variant="ghost" onClick={() => setEdit({ ...r })}>ویرایش</Button><Button variant="ghost" onClick={() => del(r)}>حذف</Button>
+    <div className="space-y-6">
+      <PageHeader title="تخصیص خودکار" description="قوانین به ترتیب بررسی می‌شوند؛ اولین قانونی که شرطش برقرار باشد مالک معامله را تعیین می‌کند."
+        actions={!edit && <Button onClick={() => setEdit({ name: "", method: "round_robin", applies_on: "created" })}><Plus size={16} aria-hidden /> قانون جدید</Button>} />
+      {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={`rounded-lg px-4 py-3 text-sm ${msg.tone === "err" ? "bg-danger-soft text-danger" : "bg-success-soft text-success"}`}>{msg.text}</p>}
+
+      {edit && (
+        <Card title={edit.id ? "ویرایش قانون" : "قانون جدید"} tone="raised">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="نام قانون">{(a) => <Input {...a} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />}</Field>
+            <Field label="تیم مقصد">{(a) => <Select {...a} className="w-full" value={edit.target_id ?? ""} onChange={(e) => setEdit({ ...edit, target_id: e.target.value })}><option value="">انتخاب تیم…</option>{teamList.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>}</Field>
+            <Field label="روش تخصیص" hint="نوبتی: به‌ترتیب. وزنی: بر اساس وزن عضو در تیم. کمترین باز: به کسی که کمترین معامله‌ی باز دارد.">{(a) => <Select {...a} className="w-full" value={edit.method ?? "round_robin"} onChange={(e) => setEdit({ ...edit, method: e.target.value })}>{Object.entries(METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>}</Field>
+            <Field label="زمان اجرا">{(a) => <Select {...a} className="w-full" value={edit.applies_on ?? "created"} onChange={(e) => setEdit({ ...edit, applies_on: e.target.value })}>{Object.entries(APPLIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>}</Field>
+            <Field label="سقف معاملات باز برای هر نفر" hint="خالی یعنی بدون سقف.">{(a) => <Input {...a} dir="ltr" value={edit.max_open_per_user ?? ""} onChange={(e) => setEdit({ ...edit, max_open_per_user: e.target.value })} />}</Field>
+            <div className="flex items-center gap-3 self-end rounded-xl bg-ov p-3 text-sm"><Switch label="فقط افراد حاضر" checked={!!edit.respect_attendance} onChange={(v) => setEdit({ ...edit, respect_attendance: v })} />فقط افراد حاضر (سیستم حضور و غیاب)</div>
+            <div className="md:col-span-2"><Field label="شرط‌ها (JSON، اختیاری)" hint="اگر خالی باشد، قانون برای همه‌ی موارد اجرا می‌شود.">{(a) => <Textarea {...a} dir="ltr" rows={4} className="font-mono text-xs"
+              value={edit._cond ?? (edit.conditions ? JSON.stringify(edit.conditions, null, 2) : "")} onChange={(e) => setEdit({ ...edit, _cond: e.target.value })} />}</Field></div>
           </div>
-          {prev[r.id] && <p className="text-xs text-hint">نفرات بعدی: {prev[r.id].map((p: any) => p.name ?? p.user_id).join(" ← ")}</p>}
-        </div>))}
-      <h2 className="pt-2 font-bold">آخرین تخصیص‌ها</h2>
-      <ul className="space-y-1 text-sm">{(log.data?.items ?? log.data ?? []).slice(0, 20).map((l: any) => <li key={l.id}>{l.item_title ?? l.item_id} → {l.user_name ?? l.user_id} <span className="text-xs text-hint">({l.reason ?? l.method})</span></li>)}</ul>
+          <div className="mt-4 flex gap-2"><Button onClick={save} disabled={!edit.name.trim() || !edit.target_id}>ذخیره</Button><Button variant="ghost" onClick={() => setEdit(null)}>انصراف</Button></div>
+        </Card>
+      )}
+
+      {list.length === 0 && !edit ? <Card tone="flat"><Empty icon={<Users2 size={22} />} title="هنوز قانونی ندارید" hint="با یک قانون ساده شروع کنید: معاملات جدید به‌صورت نوبتی بین اعضای یک تیم پخش شوند." /></Card> : (
+        <ol className="space-y-3">
+          {list.map((r, i) => (
+            <li key={r.id} className="relative overflow-hidden rounded-2xl border border-line bg-card p-4 shadow-sm transition hover:shadow-md">
+              <span className="absolute inset-y-0 right-0 w-1.5" style={{ background: r.active ? "var(--accent)" : "var(--hint)" }} aria-hidden />
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-black text-brand">{faDigits(i + 1)}</span>
+                <div className="min-w-0 flex-1"><div className="truncate font-extrabold">{r.name}</div>
+                  <div className="mt-1 flex flex-wrap gap-1.5"><Badge tone="brand">{METHODS[r.method]}</Badge><Badge tone="info">{APPLIES[r.applies_on]}</Badge><Badge tone={r.active ? "success" : "neutral"} dot>{r.active ? "فعال" : "غیرفعال"}</Badge></div></div>
+                <div className="flex flex-wrap items-center gap-1">
+                  <Button variant="ghost" size="sm" aria-label="بالا" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={15} /></Button>
+                  <Button variant="ghost" size="sm" aria-label="پایین" disabled={i === list.length - 1} onClick={() => move(i, 1)}><ArrowDown size={15} /></Button>
+                  <Button variant="outline" size="sm" onClick={() => preview(r)}><Eye size={14} aria-hidden /> پیش‌نمایش</Button>
+                  <Button variant="outline" size="sm" onClick={() => setEdit({ ...r })}><Pencil size={14} aria-hidden /> ویرایش</Button>
+                  <Button variant="ghost" size="sm" className="text-danger" aria-label="حذف" onClick={() => del(r)}><Trash2 size={15} /></Button>
+                </div>
+              </div>
+              {prev[r.id] && <p className="mt-3 rounded-lg bg-ov px-3 py-2 text-xs text-hint">نفرات بعدی: <b className="text-text">{prev[r.id].map((p: any) => p.name ?? p.user_id).join("  ←  ")}</b></p>}
+            </li>))}
+        </ol>)}
+
+      <Card title={<span className="flex items-center gap-2"><History size={16} aria-hidden /> آخرین تخصیص‌ها</span>}>
+        {logItems.length === 0 ? <p className="text-sm text-hint">هنوز تخصیصی انجام نشده.</p> : (
+          <ul className="divide-y divide-line text-sm">{logItems.map((l: any) => (
+            <li key={l.id} className="flex flex-wrap items-center gap-2 py-2.5"><span className="font-medium">{l.item_title ?? l.item_id}</span><span className="text-hint">←</span><b className="text-brand">{l.user_name ?? l.user_id}</b><Badge>{l.reason ?? l.method}</Badge></li>))}</ul>)}
+      </Card>
     </div>
   );
 }

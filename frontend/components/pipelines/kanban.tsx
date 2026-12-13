@@ -13,7 +13,7 @@ import { cleanQuick, type Card, type Kind, type Quick } from "@/lib/pipelines";
 type Column = { stage: any; count: number; sum: number | null; items: Card[] };
 
 // one colour per stage, cycling through the semantic palette (never raw colours)
-const STAGE_COLORS = ["var(--purple)", "var(--accent-2)", "var(--blue)", "var(--accent)", "var(--green-deco)", "var(--orange)", "var(--brand)", "var(--red-solid)"];
+const STAGE_COLORS = ["var(--purple)", "var(--accent-2)", "var(--accent)", "var(--green-deco)", "var(--brand)", "var(--orange)"];
 
 export default function Kanban({ kind, pipelineId, quick, todayOnly, q, filter, refreshKey, onToast, onOfferWon }: {
   kind: Kind; pipelineId: string; quick: Quick; todayOnly: boolean; q: string; filter: any; refreshKey: number;
@@ -60,14 +60,15 @@ export default function Kanban({ kind, pipelineId, quick, todayOnly, q, filter, 
       {cols.map((c, i) => (
         <section key={c.stage.id} role="listitem" aria-label={c.stage.name} data-testid="stage-column" data-stage={c.stage.name}
           onDragOver={(e) => { e.preventDefault(); setOver(c.stage.id); }} onDragLeave={() => setOver(null)} onDrop={() => drop(c.stage.id)}
-          className={`flex h-full w-72 shrink-0 flex-col overflow-hidden rounded-xl border bg-ov4 transition-colors duration-150 ${over === c.stage.id ? "border-accent border-dashed bg-brand-soft" : "border-line"}`}>
-          <header className="sticky top-0 z-10 px-4 py-2 text-on-accent [clip-path:polygon(0_0,94%_0,100%_50%,94%_100%,0_100%,6%_50%)]" title={c.stage.description || undefined}
-            style={{ background: STAGE_COLORS[i % STAGE_COLORS.length] }}>
-            <p className="truncate text-sm font-bold">{c.stage.emoji} {c.stage.name}</p>
-            <p className="flex items-center gap-2 text-xs opacity-90">
-              <span className="num"><Num>{c.count}</Num> مورد</span>
-              {c.sum !== null && kind === "deal" && <span className="num"><Num>{money(c.sum)}</Num></span>}
-            </p>
+          className={`flex h-full w-72 shrink-0 flex-col overflow-hidden rounded-2xl border bg-ov4 transition-colors duration-150 ${over === c.stage.id ? "border-accent border-dashed bg-brand-soft" : "border-line"}`}>
+          <header className="relative z-10 px-4 pb-2.5 pt-3.5" title={c.stage.description || undefined}
+            style={{ background: `color-mix(in srgb, ${STAGE_COLORS[i % STAGE_COLORS.length]} 13%, var(--card))` }}>
+            <span className="absolute inset-x-0 top-0 h-1" style={{ background: STAGE_COLORS[i % STAGE_COLORS.length] }} aria-hidden />
+            <div className="flex items-center gap-2">
+              <p className="min-w-0 flex-1 truncate text-sm font-extrabold">{c.stage.emoji} {c.stage.name}</p>
+              <span className="rounded-full px-2 py-0.5 text-xs font-bold" style={{ background: `color-mix(in srgb, ${STAGE_COLORS[i % STAGE_COLORS.length]} 22%, var(--card))` }}><Num>{c.count}</Num></span>
+            </div>
+            {c.sum !== null && kind === "deal" && <p className="mt-0.5 text-xs text-hint"><Num>{money(c.sum)}</Num></p>}
           </header>
           <div className="flex flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2 pt-2"
             onScroll={(e) => { const t = e.currentTarget; if (t.scrollTop + t.clientHeight > t.scrollHeight - 40) more(i); }}>

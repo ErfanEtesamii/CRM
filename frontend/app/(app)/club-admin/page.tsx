@@ -9,7 +9,7 @@ import { api, download } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
 import { jDate } from "@/lib/jalali";
 import { baseOption, resolveColors, CHART_COLORS } from "@/components/charts/theme";
-import { Badge, Button, Card, CardSkeleton, Empty, ErrorState, Info, ListSkeleton, Num, SearchInput, Select } from "@/components/ui";
+import { Avatar, Badge, Button, Card, CardSkeleton, Empty, ErrorState, Info, ListSkeleton, Num, SearchInput, Select } from "@/components/ui";
 import { PageHeader } from "@/components/ui/page-header";
 
 const pct = (v: number) => `${faDigits(Math.round(v * 100))}٪`;
@@ -93,12 +93,18 @@ export default function ClubDashboard() {
 
         {(x.top_members?.length > 0 || x.campaigns?.length > 0) && <div className="grid gap-4 lg:grid-cols-2">
           {x.top_members?.length > 0 && <Card title={<span className="flex items-center gap-2"><Trophy size={16} aria-hidden /> برترین اعضا (خرید ۱۲ ماه)</span>}>
-            <ol className="divide-y divide-line text-sm">{x.top_members.slice(0, 5).map((m: any, i: number) => <li key={m.member_id} className="flex items-center gap-3 py-2">
-              <span className="w-5 text-center text-xs font-bold text-hint">{faDigits(i + 1)}</span>
-              <Link className="flex-1 truncate text-brand hover:underline" href={`/club-admin/members/${m.member_id}`}>{m.name}</Link><span className="text-hint"><Num>{money(m.spend_12m)}</Num></span></li>)}</ol></Card>}
+            <ol className="space-y-1 text-sm">{x.top_members.slice(0, 5).map((m: any, i: number) => (
+              <li key={m.member_id} className="flex items-center gap-3 rounded-xl px-2 py-2 transition hover:bg-ov">
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black ${i === 0 ? "bg-accent text-on-accent shadow-md" : i < 3 ? "bg-brand-soft text-brand" : "bg-ov text-hint"}`}>{faDigits(i + 1)}</span>
+                <Avatar name={m.name} id={m.member_id} size={32} />
+                <Link className="min-w-0 flex-1 truncate font-medium hover:text-brand" href={`/club-admin/members/${m.member_id}`}>{m.name}</Link>
+                <span className="font-bold"><Num>{money(m.spend_12m)}</Num></span></li>))}</ol></Card>}
           {x.campaigns?.length > 0 && <Card title="کمپین‌ها">
-            <ul className="divide-y divide-line text-sm">{x.campaigns.map((c: any) => <li key={c.id} className="flex items-center justify-between gap-3 py-2"><span className="truncate font-medium">{c.name}</span>
-              <span className="flex items-center gap-2 whitespace-nowrap text-xs text-hint"><span>استفاده <Num>{faDigits(c.redeemed ?? 0)}</Num></span><span aria-hidden className="h-3 w-px bg-line" /><span>درآمد <Num>{money(c.revenue ?? 0)}</Num></span></span></li>)}</ul></Card>}
+            <ul className="space-y-3 text-sm">{x.campaigns.map((c: any) => { const max = Math.max(1, ...x.campaigns.map((k: any) => k.revenue ?? 0)); return (
+              <li key={c.id} className="space-y-1.5 rounded-xl bg-ov p-3">
+                <div className="flex items-center justify-between gap-3"><span className="truncate font-bold">{c.name}</span><span className="whitespace-nowrap text-xs text-hint">استفاده <b className="text-text"><Num>{faDigits(c.redeemed ?? 0)}</Num></b></span></div>
+                <div className="h-2 overflow-hidden rounded-full bg-ov12"><div className="h-full rounded-full" style={{ width: `${Math.max(3, ((c.revenue ?? 0) / max) * 100)}%`, background: "linear-gradient(270deg, var(--accent), var(--purple))" }} /></div>
+                <div className="text-xs text-hint">درآمد: <b className="text-text"><Num>{money(c.revenue ?? 0)}</Num></b></div></li>); })}</ul></Card>}
         </div>}
       </>}
 
@@ -109,7 +115,7 @@ export default function ClubDashboard() {
           <div className="overflow-x-auto rounded-xl border border-line bg-card shadow-sm"><table className="w-full text-sm"><thead className="bg-card2 text-right text-xs text-hint"><tr>
             {["نام", "شماره عضویت", "سطح", "امتیاز", "کیف پول", "خرید ۱۲ ماه", "آخرین خرید"].map((h) => <th key={h} className="whitespace-nowrap p-3 font-bold">{h}</th>)}</tr></thead>
             <tbody>{members.map((m: any) => <tr key={m.id} className="border-t border-line hover:bg-ov">
-              <td className="p-3"><Link className="font-medium text-brand hover:underline" href={`/club-admin/members/${m.id}`}>{m.name}</Link></td>
+              <td className="p-3"><Link className="flex items-center gap-2.5 font-bold hover:text-brand" href={`/club-admin/members/${m.id}`}><Avatar name={m.name} id={m.id} size={30} />{m.name}</Link></td>
               <td className="p-3"><Num>{m.member_no}</Num></td><td className="p-3">{m.tier ? <Badge tone="brand">{m.tier}</Badge> : "—"}</td>
               <td className="p-3"><Num>{faDigits(m.points_available)}</Num>{m.points_pending ? <span className="text-xs text-hint"> (+{faDigits(m.points_pending)} در انتظار)</span> : null}</td>
               <td className="p-3"><Num>{money(m.wallet_balance)}</Num></td><td className="p-3"><Num>{money(m.spend_12m)}</Num></td>

@@ -37,18 +37,13 @@ export default function ItemCard({ c, draggable, onDragStart, progress }: {
     return <div className="rounded-lg border border-dashed border-line bg-card p-2 text-sm text-hint">{c.title} <span className="text-xs">(پنهان)</span></div>;
   }
   const base = KIND[c.kind].base;
-  const [firstTag, ...restTags] = c.tags;
+  const tags = c.tags.slice(0, 3);
   return (
     <Link href={`${base}/${c.id}`} draggable={draggable} onDragStart={onDragStart} data-testid="item-card" data-id={c.id}
-      className="group relative block cursor-grab overflow-hidden rounded-lg border border-line bg-card text-sm shadow-sm transition duration-150 hover:-translate-y-0.5 hover:shadow-lift hover:text-text active:cursor-grabbing active:rotate-[1.5deg] active:shadow-pop">
-      <span className="absolute inset-x-0 top-0 h-1" style={firstTag ? { background: firstTag.color } : undefined} aria-hidden />
-      <div className="space-y-1 p-2 pt-2.5">
-        <div className="flex items-start justify-between gap-1">
-          <p className="line-clamp-2 flex-1 font-medium">{c.title}</p>
-          {restTags.length > 0 && restTags.length <= 2 && (
-            <span className="flex shrink-0 gap-0.5 pt-0.5">{restTags.map((t) => <span key={t.id} className="h-2 w-2 rounded-full" style={{ background: t.color }} title={t.name} />)}</span>
-          )}
-        </div>
+      className="group relative block cursor-grab overflow-hidden rounded-xl border border-line bg-card text-sm shadow-sm transition duration-150 hover:-translate-y-0.5 hover:shadow-lift hover:text-text active:cursor-grabbing active:rotate-[1.5deg] active:shadow-pop">
+      <div className="space-y-1.5 p-3">
+        {tags.length > 0 && <div className="flex flex-wrap gap-1">{tags.map((t) => <span key={t.id} className="inline-flex items-center gap-1 rounded-full bg-ov px-2 py-0.5 text-[10px] text-hint"><span className="h-1.5 w-1.5 rounded-full" style={{ background: t.color }} aria-hidden />{t.name}</span>)}</div>}
+        <p className="line-clamp-2 font-bold leading-6">{c.title}</p>
         {(c.person || c.company) && (
           <p className="flex items-center gap-1 truncate text-xs text-hint">
             {c.person && <Avatar name={c.person} size={20} />}

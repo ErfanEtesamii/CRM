@@ -11,6 +11,12 @@ export { ToastProvider, useFlash, useToast } from "./toast";
    algorithm never reorders Persian digits next to RTL punctuation (the "·" + number bug). */
 export function Num({ children, className }: { children: ReactNode; className?: string }) {
   const content = typeof children === "number" ? String(children).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]) : (children ?? "");
+  // an amount like "۶٬۷۰۰٬۰۰۰ تومان": keep the digits LTR-isolated but let the unit word flow in the RTL line,
+  // otherwise the unit lands on the wrong side of the number.
+  if (typeof content === "string" && /[\u0621-\u064A\u0670-\u06D3]/.test(content) && content.includes(" ")) {
+    const i = content.lastIndexOf(" ");
+    return <span className={cn("num whitespace-nowrap", className)}><bdi dir="ltr">{content.slice(0, i)}</bdi> {content.slice(i + 1)}</span>;
+  }
   return <bdi dir="ltr" className={cn("num", className)}>{content}</bdi>;
 }
 

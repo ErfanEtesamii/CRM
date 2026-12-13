@@ -7,7 +7,9 @@ import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, money, toAsciiDigits } from "@/lib/fa";
-import { Badge, Button, cn, Empty, Input, Label, Select } from "@/components/ui";
+import { Boxes, FileSpreadsheet, Layers, Percent, Plus } from "lucide-react";
+import { Badge, Button, cn, Empty, Input, Label, SearchInput, Select, Switch } from "@/components/ui";
+import { PageHeader } from "@/components/ui/page-header";
 import WideModal from "@/components/billing/wide-modal";
 
 const WH: Record<string, string> = { tehran: "تهران", isfahan: "اصفهان", digikala_fbd: "FBD" };
@@ -27,41 +29,41 @@ export default function ProductsPage() {
   const wrap = async (fn: () => Promise<unknown>) => { setErr(null); try { await fn(); refresh(); } catch (e) { setErr(e instanceof ApiError ? e.message : "خطا"); } };
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-xl font-bold">محصولات</h1>
-        <Input className="w-64" value={q} onChange={(e) => setQ(e.target.value)} placeholder="جستجو در همه محصولات (کد، عنوان، کد بازار)…" aria-label="جستجوی محصول" />
-        <Button onClick={() => setEdit("new")}>افزودن محصول</Button>
-        <Button variant="outline" onClick={() => setBulk(true)}>تغییر قیمت گروهی</Button>
-        <Link href="/settings/import" className="text-sm text-brand hover:underline">ورود از اکسل</Link>
-      </div>
+      <PageHeader title="محصولات" description="کاتالوگ کالاها و خدمات، قیمت و موجودی انبارها؛ فاکتورها و معاملات از همین‌جا محصول انتخاب می‌کنند."
+        actions={<>
+          <Link href="/settings/import" className="inline-flex min-h-9 items-center gap-2 rounded-md px-3 text-sm text-brand hover:bg-ov"><FileSpreadsheet size={16} aria-hidden /> ورود از اکسل</Link>
+          <Button variant="outline" onClick={() => setBulk(true)}><Percent size={16} aria-hidden /> تغییر قیمت گروهی</Button>
+          <Button onClick={() => setEdit("new")}><Plus size={16} aria-hidden /> افزودن محصول</Button></>} />
+      <SearchInput className="max-w-xl" value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ("")} placeholder="جستجو در همه محصولات (کد، عنوان، کد بازار)…" aria-label="جستجوی محصول" />
       {err && <p role="alert" className="text-sm text-danger">{err}</p>}
       <div className="grid gap-4 md:grid-cols-[14rem_1fr]">
-        <aside className="space-y-1 text-sm" aria-label="گروه‌ها">
-          <button onClick={() => setGid("")} className={cn("flex w-full justify-between rounded-lg px-2 py-1.5", !gid && "bg-brand-soft text-brand")}>همه محصولات <span>{faDigits(groups.data?.total ?? 0)}</span></button>
+        <aside className="h-fit space-y-1 rounded-2xl border border-line bg-card p-3 text-sm shadow-sm md:sticky md:top-20" aria-label="گروه‌ها">
+          <div className="mb-2 flex items-center gap-2 px-1 text-xs font-extrabold text-hint"><Layers size={14} aria-hidden /> گروه‌های محصول</div>
+          <button onClick={() => setGid("")} className={cn("flex w-full items-center justify-between rounded-xl px-3 py-2 font-medium transition", !gid ? "bg-brand-soft font-extrabold text-brand" : "hover:bg-ov")}>همه محصولات <Badge tone={!gid ? "brand" : "neutral"}>{faDigits(groups.data?.total ?? 0)}</Badge></button>
           {(groups.data?.groups ?? []).map((g: any) => (
-            <button key={g.id} onClick={() => setGid(g.id)} data-testid="group-item" className={cn("flex w-full justify-between rounded-lg px-2 py-1.5 text-right", gid === g.id && "bg-brand-soft text-brand")}>{g.name}<span>{faDigits(g.count)}</span></button>
+            <button key={g.id} onClick={() => setGid(g.id)} data-testid="group-item" className={cn("flex w-full items-center justify-between rounded-xl px-3 py-2 text-right font-medium transition", gid === g.id ? "bg-brand-soft font-extrabold text-brand" : "hover:bg-ov")}>{g.name}<Badge tone={gid === g.id ? "brand" : "neutral"}>{faDigits(g.count)}</Badge></button>
           ))}
-          <form className="flex gap-1 pt-2" onSubmit={(e) => { e.preventDefault(); if (groupName.trim()) wrap(async () => { await api("/product-groups", { method: "POST", json: { name: groupName } }); setGroupName(""); }); }}>
+          <form className="flex gap-1 border-t border-line pt-3" onSubmit={(e) => { e.preventDefault(); if (groupName.trim()) wrap(async () => { await api("/product-groups", { method: "POST", json: { name: groupName } }); setGroupName(""); }); }}>
             <Input className="py-1" value={groupName} onChange={(e) => setGroupName(e.target.value)} placeholder="گروه جدید" aria-label="نام گروه جدید" /><Button type="submit" variant="outline" className="px-2">+</Button>
           </form>
         </aside>
         <div>
-          {list.data && list.data.items.length === 0 ? <Empty title="محصولی پیدا نشد" /> : (
-            <table className="w-full text-sm" data-testid="products-table">
-              <thead><tr className="border-b text-right text-xs text-hint"><th className="p-2">عنوان</th><th>کد</th><th>واحد</th><th>قیمت</th><th>موجودی (تهران / اصفهان)</th><th>فعال</th><th>گروه</th><th></th></tr></thead>
+          {list.data && list.data.items.length === 0 ? <div className="rounded-2xl border border-dashed border-line"><Empty icon={<Boxes size={22} />} title="محصولی پیدا نشد" hint="جستجو یا گروه را عوض کنید، یا یک محصول تازه بسازید." /></div> : (
+            <div className="overflow-x-auto rounded-2xl border border-line bg-card shadow-sm"><table className="w-full text-sm" data-testid="products-table">
+              <thead className="bg-card2 text-right text-xs text-hint"><tr><th className="p-3">عنوان</th><th className="p-3">کد</th><th className="p-3">واحد</th><th className="p-3">قیمت</th><th className="p-3">موجودی (تهران / اصفهان)</th><th className="p-3">فعال</th><th className="p-3">گروه</th><th></th></tr></thead>
               <tbody>
                 {list.data?.items.map((p: any) => (
-                  <tr key={p.id} className="border-b" data-testid="product-row">
-                    <td className="p-2"><b>{p.title}</b>{p.description && <div className="text-xs text-hint">{p.description}</div>}</td>
-                    <td dir="ltr" className="text-right">{p.code}</td><td>{p.unit}</td><td>{money(p.price)}</td>
-                    <td>{faDigits(p.stock?.tehran?.on_hand ?? 0)} / {faDigits(p.stock?.isfahan?.on_hand ?? 0)}{Object.values(p.stock ?? {}).some((s: any) => s.reserved) && <span className="mr-1 text-xs text-warning">(رزرو {faDigits(Object.values(p.stock).reduce((a: number, s: any) => a + s.reserved, 0) as number)})</span>}</td>
-                    <td><input type="checkbox" aria-label={`فعال بودن ${p.title}`} checked={p.active} onChange={(e) => wrap(() => api(`/products/${p.id}`, { method: "PATCH", json: { active: e.target.checked } }))} /></td>
-                    <td>{p.group ?? "—"}</td>
-                    <td><Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => setEdit(p)}>ویرایش</Button></td>
+                  <tr key={p.id} className={cn("border-t border-line transition hover:bg-ov", !p.active && "opacity-60")} data-testid="product-row">
+                    <td className="p-3"><b>{p.title}</b>{p.description && <div className="text-xs text-hint">{p.description}</div>}</td>
+                    <td dir="ltr" className="p-3 text-right font-mono text-xs text-hint">{p.code}</td><td className="p-3">{p.unit}</td><td className="p-3 font-extrabold">{money(p.price)}</td>
+                    <td className="p-3">{faDigits(p.stock?.tehran?.on_hand ?? 0)} / {faDigits(p.stock?.isfahan?.on_hand ?? 0)}{Object.values(p.stock ?? {}).some((s: any) => s.reserved) && <span className="mr-1 text-xs text-warning">(رزرو {faDigits(Object.values(p.stock).reduce((a: number, s: any) => a + s.reserved, 0) as number)})</span>}</td>
+                    <td className="p-3"><Switch label={`فعال بودن ${p.title}`} checked={p.active} onChange={(v) => wrap(() => api(`/products/${p.id}`, { method: "PATCH", json: { active: v } }))} /></td>
+                    <td className="p-3">{p.group ? <Badge tone="brand">{p.group}</Badge> : "—"}</td>
+                    <td className="p-3"><Button variant="outline" size="sm" onClick={() => setEdit(p)}>ویرایش</Button></td>
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
       </div>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertTriangle, ArrowLeft, Percent, TrendingUp, Wallet } from "lucide-react";
 import { api } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
 import { Button, Card, CardSkeleton, Num, Tabs } from "@/components/ui";
@@ -21,7 +22,7 @@ const Bars = ({ rows }: { rows: [string, number][] }) => {
       {top.map(([a, n], i) => (
         <li key={i}>
           <div className="mb-1 flex justify-between gap-3"><span className="truncate">{a}</span><b className="num">{faDigits(n)}</b></div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-ov8"><div className="h-full rounded-full bg-accent" style={{ width: `${(n / max) * 100}%` }} /></div>
+          <div className="h-2 overflow-hidden rounded-full bg-ov8"><div className="h-full rounded-full" style={{ width: `${(n / max) * 100}%`, background: "linear-gradient(270deg, var(--accent), var(--purple))" }} /></div>
         </li>
       ))}
       {rows.length > top.length && <li className="text-xs text-hint">و {faDigits(rows.length - top.length)} مورد دیگر در گزارش کامل</li>}
@@ -79,19 +80,21 @@ export default function Dashboard() {
       {d?.amount_hidden && <p className="text-xs text-warning">مبلغ معاملات سایر همکاران برای شما نمایش داده نمی‌شود.</p>}
       {d ? (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {([["معاملات ورودی", faDigits(d.incoming.count), `مبلغ ${money(d.incoming.amount)}`, "brand"], ["فروش موفق", faDigits(d.won.count), money(d.won.amount), "success"], ["نرخ تبدیل", pct(d.conversion.rate), `میانه‌ی سرعت ${days(d.conversion.speed_median)}`, "info"], ["فعالیت‌های عقب‌افتاده", faDigits((d.overdue ?? []).reduce((a: number, x: any) => a + x.count, 0)), "نیازمند پیگیری", "danger"]] as const).map(([l, v, sub, tone]) => (
-            <div key={l} className="rounded-xl border border-line bg-card p-4 shadow-sm">
-              <div className="text-sm text-hint">{l}</div>
-              <div className={`mt-1 text-3xl font-extrabold num ${{ brand: "text-brand", success: "text-success", info: "text-info", danger: "text-danger" }[tone]}`}>{v}</div>
-              <div className="mt-1 text-xs text-hint num">{sub}</div>
+          {([["معاملات ورودی", faDigits(d.incoming.count), `مبلغ ${money(d.incoming.amount)}`, "bg-brand-soft text-brand", Wallet], ["فروش موفق", faDigits(d.won.count), money(d.won.amount), "bg-success-soft text-success", TrendingUp], ["نرخ تبدیل", pct(d.conversion.rate), `میانه‌ی سرعت ${days(d.conversion.speed_median)}`, "bg-info-soft text-info", Percent], ["فعالیت‌های عقب‌افتاده", faDigits((d.overdue ?? []).reduce((a: number, x: any) => a + x.count, 0)), "نیازمند پیگیری", "bg-danger-soft text-danger", AlertTriangle]] as const).map(([l, v, sub, tone, Icon]) => (
+            <div key={l} className="group relative overflow-hidden rounded-2xl border border-line bg-card p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
+              <span className={`absolute -left-6 -top-6 h-24 w-24 rounded-full opacity-60 blur-2xl ${tone.split(" ")[0]}`} aria-hidden />
+              <div className="relative flex items-start justify-between gap-3">
+                <div><div className="text-sm text-hint">{l}</div><div className="mt-2 text-3xl font-black num">{v}</div><div className="mt-1 text-xs text-hint num">{sub}</div></div>
+                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${tone}`} aria-hidden><Icon size={22} /></span>
+              </div>
             </div>))}
         </div>
       ) : <CardSkeleton n={4} />}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {order.filter((k) => edit || !hidden.includes(k)).map((k) => { const w = widgets.find((x) => x.key === k); if (!w) return null; return (
-          <Card key={k} className={`space-y-2 ${hidden.includes(k) ? "opacity-50" : ""}`}>
-            <div className="flex items-center gap-1"><h2 className="title-bar text-sm font-bold">{w.title}</h2><span title={w.info} aria-label={w.info} className="cursor-help text-xs text-hint">ⓘ</span>
-              <Link href={`/analytics/reports/${w.report === "goals" ? "incoming" : w.report}?${qs(p)}`} className="ms-auto text-xs text-brand print:hidden">گزارش</Link></div>
+          <Card key={k} className={`space-y-3 transition hover:shadow-md ${hidden.includes(k) ? "opacity-50" : ""}`}>
+            <div className="flex items-center gap-2 border-b border-line pb-3"><span className="h-5 w-1 rounded-full bg-accent" aria-hidden /><h2 className="text-sm font-extrabold">{w.title}</h2><span title={w.info} aria-label={w.info} className="flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-line text-[10px] text-hint">i</span>
+              <Link href={`/analytics/reports/${w.report === "goals" ? "incoming" : w.report}?${qs(p)}`} className="ms-auto inline-flex items-center gap-1 rounded-full bg-ov px-3 py-1 text-xs font-medium text-brand transition hover:bg-brand-soft print:hidden">گزارش<ArrowLeft size={12} aria-hidden /></Link></div>
             {body(k)}
             {edit && <div className="flex gap-1 text-xs"><button onClick={() => move(k, -1)}>↑</button><button onClick={() => move(k, 1)}>↓</button><button onClick={() => toggle(k)}>{hidden.includes(k) ? "نمایش" : "پنهان"}</button></div>}
           </Card>); })}

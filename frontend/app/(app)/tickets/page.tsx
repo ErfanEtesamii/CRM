@@ -2,14 +2,26 @@
 // Ticket desk (SPEC 12.3): list with SLA badges, detail with reply / internal note, status + priority change, SLA report.
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Clock3, Inbox, MessageSquareText, ShieldAlert, Timer, type LucideIcon } from "lucide-react";
 import { api } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { jDateTime } from "@/lib/jalali";
-import { Badge, Button, Card, Empty, Select, ListSkeleton } from "@/components/ui";
+import { Badge, Button, Card, Empty, Select, ListSkeleton, Num, Textarea, cn } from "@/components/ui";
 import { PageHeader } from "@/components/ui/page-header";
 
 const ST: Record<string, string> = { new: "جدید", in_progress: "در حال بررسی", waiting: "منتظر مشتری", resolved: "حل شده", closed: "بسته" };
 const PR: Record<string, string> = { low: "کم", medium: "متوسط", high: "زیاد", urgent: "فوری" };
+const PR_BAR: Record<string, string> = { low: "var(--hint)", medium: "var(--accent-2)", high: "var(--accent)", urgent: "var(--red-solid)" };
+const ST_TONE: Record<string, "brand" | "info" | "warning" | "success" | "neutral"> = { new: "brand", in_progress: "info", waiting: "warning", resolved: "success", closed: "neutral" };
+
+function Stat({ icon: I, label, value, tone }: { icon: LucideIcon; label: string; value: React.ReactNode; tone: string }) {
+  return (
+    <div className="flex items-center gap-4 rounded-2xl border border-line bg-card p-4 shadow-sm">
+      <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-xl", tone)} aria-hidden><I size={22} /></span>
+      <div><div className="text-xs text-hint">{label}</div><div className="text-2xl font-extrabold"><Num>{value}</Num></div></div>
+    </div>
+  );
+}
 
 export default function Tickets() {
   const qc = useQueryClient();
@@ -18,26 +30,44 @@ export default function Tickets() {
   const q = new URLSearchParams(Object.entries({ status: f.status, priority: f.priority, breached: f.breached ? "true" : "" }).filter(([, v]) => v) as [string, string][]).toString();
   const list = useQuery<any[]>({ queryKey: ["tickets", q], queryFn: () => api(`/tickets?${q}`) });
   const rep = useQuery<any>({ queryKey: ["tickets-report"], queryFn: () => api("/tickets/report") });
-  const sla = (t: any) => t.sla.first_breached || t.sla.resolve_breached ? <Badge tone="red">تخطی از SLA</Badge> : t.sla.first_warned || t.sla.resolve_warned ? <Badge tone="amber">نزدیک SLA</Badge> : null;
+  const sla = (t: any) => t.sla.first_breached || t.sla.resolve_breached ? <Badge tone="red" dot>تخطی از SLA</Badge> : t.sla.first_warned || t.sla.resolve_warned ? <Badge tone="amber" dot>نزدیک SLA</Badge> : null;
+  const min = (v: any) => (v == null ? "—" : faDigits(v));
   return (
     <div className="space-y-5">
       <PageHeader title="پشتیبانی و تیکت‌ها" description="درخواست‌های مشتریان، مهلت پاسخ و وضعیت رسیدگی." />
-      <div className="flex flex-wrap items-center gap-2">
+      {rep.data && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Stat icon={Inbox} label="تیکت‌های ۳۰ روز اخیر" value={faDigits(rep.data.total)} tone="bg-brand-soft text-brand" />
+        <Stat icon={Timer} label="میانه‌ی پاسخ اول (دقیقه)" value={min(rep.data.median_first_response_min)} tone="bg-info-soft text-info" />
+        <Stat icon={Clock3} label="میانه‌ی زمان حل (دقیقه)" value={min(rep.data.median_resolution_min)} tone="bg-success-soft text-success" />
+        <Stat icon={ShieldAlert} label="نرخ تخطی از SLA" value={`${faDigits(rep.data.sla_breach_rate)}٪`} tone="bg-danger-soft text-danger" />
+      </div>}
+
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-card p-3 shadow-sm">
         <Select aria-label="وضعیت" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}><option value="">همه وضعیت‌ها</option>{Object.entries(ST).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
         <Select aria-label="اولویت" value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value })}><option value="">همه اولویت‌ها</option>{Object.entries(PR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
-        <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={f.breached} onChange={(e) => setF({ ...f, breached: e.target.checked })} />فقط تخطی از SLA</label></div>
-      {rep.data && <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Card><div className="text-sm text-hint">تیکت‌های ۳۰ روز اخیر</div><div className="text-2xl font-extrabold num">{faDigits(rep.data.total)}</div></Card>
-        <Card><div className="text-sm text-hint">میانه‌ی پاسخ اول (دقیقه)</div><div className="text-2xl font-extrabold num">{rep.data.median_first_response_min == null ? "—" : faDigits(rep.data.median_first_response_min)}</div></Card>
-        <Card><div className="text-sm text-hint">میانه‌ی زمان حل (دقیقه)</div><div className="text-2xl font-extrabold num">{rep.data.median_resolution_min == null ? "—" : faDigits(rep.data.median_resolution_min)}</div></Card>
-        <Card><div className="text-sm text-hint">نرخ تخطی از SLA</div><div className="text-2xl font-extrabold num">{faDigits(rep.data.sla_breach_rate)}٪</div></Card></div>}
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="space-y-2" data-testid="ticket-list">{(list.data ?? []).map((t) => (
-          <button key={t.id} onClick={() => setSel(t.id)} className={`w-full rounded-xl border p-3 text-start text-sm transition hover:-translate-y-0.5 hover:shadow-lift ${sel === t.id ? "border-accent bg-brand-soft" : "border-line bg-card"}`}>
-            <div className="flex justify-between"><b>{faDigits(t.number)} — {t.title}</b><span className="flex gap-1">{sla(t)}<Badge>{PR[t.priority]}</Badge></span></div>
-            <div className="text-xs text-hint">{t.status_label} · {t.owner_name ?? "بدون مسئول"} · {jDateTime(t.created_at)}</div></button>))}
-          {list.data?.length === 0 && <Empty title="تیکتی پیدا نشد" hint="با تغییر فیلتر وضعیت یا اولویت دوباره جستجو کنید." />}</div>
-        {sel && <Detail id={sel} onChange={() => { qc.invalidateQueries({ queryKey: ["tickets"] }); }} />}
+        <button type="button" role="switch" aria-checked={f.breached} onClick={() => setF({ ...f, breached: !f.breached })}
+          className={cn("inline-flex min-h-9 items-center gap-2 rounded-full border px-4 text-sm font-medium transition", f.breached ? "border-danger-solid bg-danger-soft text-danger" : "border-line text-hint hover:bg-ov")}>
+          <ShieldAlert size={15} aria-hidden />فقط تخطی از SLA</button>
+        <span className="ms-auto text-xs text-hint">{faDigits(list.data?.length ?? 0)} تیکت</span>
+      </div>
+
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="space-y-3" data-testid="ticket-list">
+          {list.isLoading && <Card><ListSkeleton rows={4} /></Card>}
+          {(list.data ?? []).map((t) => (
+            <button key={t.id} onClick={() => setSel(t.id)}
+              className={cn("relative w-full overflow-hidden rounded-2xl border p-4 pe-5 text-start text-sm shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md", sel === t.id ? "border-accent bg-brand-soft" : "border-line bg-card")}>
+              <span className="absolute inset-y-0 right-0 w-1.5" style={{ background: PR_BAR[t.priority] ?? "var(--hint)" }} aria-hidden />
+              <div className="flex items-start justify-between gap-3">
+                <b className="leading-6"><span className="text-hint">#{faDigits(t.number)}</span> {t.title}</b>
+                <span className="flex shrink-0 flex-wrap justify-end gap-1">{sla(t)}<Badge>{PR[t.priority]}</Badge></span></div>
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-hint">
+                <Badge tone={ST_TONE[t.status] ?? "neutral"}>{t.status_label}</Badge>
+                <span>{t.owner_name ?? "بدون مسئول"}</span><span className="num">{jDateTime(t.created_at)}</span></div></button>))}
+          {list.data?.length === 0 && <Card tone="flat"><Empty icon={<Inbox size={22} />} title="تیکتی پیدا نشد" hint="با تغییر فیلتر وضعیت یا اولویت دوباره جستجو کنید." /></Card>}
+        </div>
+        {sel ? <Detail id={sel} onChange={() => { qc.invalidateQueries({ queryKey: ["tickets"] }); }} /> :
+          <Card tone="flat" className="hidden lg:block"><Empty icon={<MessageSquareText size={22} />} title="یک تیکت را انتخاب کنید" hint="گفتگو، مهلت‌ها و پاسخ‌دادن اینجا باز می‌شود." /></Card>}
       </div>
     </div>);
 }
@@ -50,14 +80,21 @@ function Detail({ id, onChange }: { id: string; onChange: () => void }) {
   const patch = useMutation({ mutationFn: (b: any) => api(`/tickets/${id}`, { method: "PATCH", json: b }), onSuccess: refresh });
   const t = d.data; if (!t) return <Card><ListSkeleton rows={5} /></Card>;
   return (
-    <Card className="space-y-3">
-      <h2 className="font-bold">{faDigits(t.number)} — {t.title}</h2>
-      <div className="flex gap-2"><Select aria-label="وضعیت تیکت" value={t.status} onChange={(e) => patch.mutate({ status: e.target.value })}>{Object.entries(ST).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
+    <Card className="space-y-4 lg:sticky lg:top-20">
+      <div><div className="text-xs text-hint">تیکت #{faDigits(t.number)}</div><h2 className="text-lg font-extrabold leading-8">{t.title}</h2></div>
+      <div className="flex flex-wrap gap-2"><Select aria-label="وضعیت تیکت" value={t.status} onChange={(e) => patch.mutate({ status: e.target.value })}>{Object.entries(ST).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
         <Select aria-label="اولویت تیکت" value={t.priority} onChange={(e) => patch.mutate({ priority: e.target.value })}>{Object.entries(PR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></div>
-      <p className="text-xs text-hint">مهلت پاسخ اول: {jDateTime(t.first_response_due)} · مهلت حل: {jDateTime(t.resolution_due)}</p>
-      <div className="max-h-80 space-y-2 overflow-y-auto">{t.messages.map((m: any) => <div key={m.id} className={`rounded-lg p-2 text-sm ${m.direction === "customer" ? "bg-ov" : m.direction === "note" ? "bg-warning-soft" : "bg-brand-soft"}`}><b className="text-xs">{m.direction === "customer" ? "مشتری" : m.direction === "note" ? `یادداشت داخلی — ${m.author ?? ""}` : m.author ?? "پشتیبانی"}</b><p className="whitespace-pre-wrap">{m.body}</p></div>)}</div>
-      <textarea className="w-full text-sm" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="پاسخ…" />
-      <div className="flex items-center gap-3"><Button disabled={!text.trim() || send.isPending} onClick={() => send.mutate()}>{internal ? "ثبت یادداشت داخلی" : "ارسال پاسخ (پیامک به مشتری)"}</Button>
-        <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} />یادداشت داخلی</label></div>
+      <div className="grid gap-2 rounded-xl bg-ov p-3 text-xs sm:grid-cols-2">
+        <div><div className="text-hint">مهلت پاسخ اول</div><b className="num">{jDateTime(t.first_response_due)}</b></div>
+        <div><div className="text-hint">مهلت حل</div><b className="num">{jDateTime(t.resolution_due)}</b></div></div>
+      <div className="max-h-96 space-y-3 overflow-y-auto pe-1">{t.messages.map((m: any) => {
+        const mine = m.direction !== "customer"; const note = m.direction === "note";
+        return <div key={m.id} className={cn("max-w-[92%] rounded-2xl p-3 text-sm", mine ? "ms-auto rounded-ss-sm" : "me-auto rounded-se-sm", note ? "bg-warning-soft" : mine ? "bg-brand-soft" : "bg-ov")}>
+          <b className="text-xs">{m.direction === "customer" ? "مشتری" : note ? `یادداشت داخلی — ${m.author ?? ""}` : m.author ?? "پشتیبانی"}</b>
+          <p className="mt-1 whitespace-pre-wrap leading-7">{m.body}</p></div>; })}</div>
+      <div className="space-y-2 border-t border-line pt-4">
+        <Textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder={internal ? "یادداشت داخلی (مشتری نمی‌بیند)…" : "پاسخ به مشتری…"} />
+        <div className="flex flex-wrap items-center gap-3"><Button disabled={!text.trim() || send.isPending} loading={send.isPending} onClick={() => send.mutate()}>{internal ? "ثبت یادداشت داخلی" : "ارسال پاسخ (پیامک به مشتری)"}</Button>
+          <label className="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} />یادداشت داخلی</label></div></div>
     </Card>);
 }

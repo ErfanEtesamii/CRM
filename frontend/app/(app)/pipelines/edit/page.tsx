@@ -14,6 +14,7 @@ import { KIND, usePipelines, type Kind } from "@/lib/pipelines";
 type S = { id?: string; key: string; name: string; emoji: string; description: string; default_probability: number;
   stagnant_days: number | null; rotten_days: number | null; is_final: boolean; cadence_template_id?: string | null };
 const blank = (): S => ({ key: Math.random().toString(36).slice(2), name: "", emoji: "", description: "", default_probability: 0, stagnant_days: null, rotten_days: null, is_final: false });
+const STAGE_COLORS = ["var(--purple)", "var(--accent-2)", "var(--accent)", "var(--green-deco)", "var(--brand)", "var(--orange)"];
 const num = (v: string) => { const n = parseInt(toAsciiDigits(v), 10); return Number.isFinite(n) ? n : 0; };
 
 function Editor() {
@@ -97,8 +98,8 @@ function Editor() {
         <Link href={KIND[kind].base} className="hover:text-brand">کاریزها</Link><ChevronLeft size={12} aria-hidden />
         <span>{id ? "ویرایش کاریز" : "کاریز جدید"}</span>
       </div>
-      <h1 className="text-xl font-bold">{id ? `ویرایش کاریز «${name || "بدون نام"}»` : "کاریز جدید"}</h1>
-      <div className="flex flex-wrap items-end gap-4">
+      <h1 className="text-2xl font-black">{id ? `ویرایش کاریز «${name || "بدون نام"}»` : "کاریز جدید"}</h1>
+      <div className="flex flex-wrap items-end gap-4 rounded-2xl border border-line bg-card p-4 shadow-sm">
         <div className="w-72"><label className="text-sm text-hint" htmlFor="pname">نام کاریز</label><Input id="pname" value={name} onChange={(e) => { setDirty(true); setName(e.target.value); }} /></div>
         {kind === "deal" && (
           <label className="flex items-center gap-2 text-sm"><Switch checked={useProb} onChange={(v) => { setDirty(true); setUseProb(v); }} label="احتمال موفقیت معامله" /> احتمال موفقیت معامله
@@ -111,13 +112,14 @@ function Editor() {
       <div className="flex items-stretch gap-1 overflow-x-auto pb-4">
         {stages.map((s, i) => (
           <div key={s.key} className="flex items-stretch gap-1">
-            <Card className="w-[260px] shrink-0 space-y-2 text-sm" >
-              <div draggable onDragStart={() => setDrag(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => drop(i)} className="flex cursor-grab items-center gap-1 text-hint" aria-label="جابه‌جایی"><GripVertical size={14} /> مرحله {faDigits(i + 1)}</div>
+            <Card className="relative w-[272px] shrink-0 space-y-3 overflow-hidden pt-5 text-sm shadow-md" >
+              <span className="absolute inset-x-0 top-0 h-1.5" style={{ background: STAGE_COLORS[i % STAGE_COLORS.length] }} aria-hidden />
+              <div draggable onDragStart={() => setDrag(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => drop(i)} className="flex cursor-grab items-center gap-2 font-extrabold text-hint" aria-label="جابه‌جایی"><GripVertical size={16} /> <span className="flex h-6 w-6 items-center justify-center rounded-full text-xs text-on-accent" style={{ background: STAGE_COLORS[i % STAGE_COLORS.length] }}>{faDigits(i + 1)}</span> مرحله {faDigits(i + 1)}</div>
               <div className="flex gap-1">
                 <Input className="w-12 text-center" value={s.emoji} onChange={(e) => set(i, { emoji: e.target.value })} aria-label="ایموجی" placeholder="🙂" />
                 <Input value={s.name} onChange={(e) => set(i, { name: e.target.value })} placeholder="عنوان مرحله" aria-label="عنوان مرحله" />
               </div>
-              <textarea className="w-full rounded-lg border p-2 text-xs" rows={2} value={s.description} placeholder="توضیح" aria-label="توضیح" onChange={(e) => set(i, { description: e.target.value })} />
+              <textarea className="w-full rounded-xl border border-line bg-field p-2 text-xs" rows={2} value={s.description} placeholder="توضیح" aria-label="توضیح" onChange={(e) => set(i, { description: e.target.value })} />
               {kind === "deal" && useProb && (
                 <label className="flex items-center justify-between">احتمال <Info text="احتمال پیش‌فرض موفقیت معاملاتی که وارد این مرحله می‌شوند." />
                   <Input className="w-20" value={faDigits(s.default_probability)} onChange={(e) => set(i, { default_probability: Math.min(100, num(e.target.value)) })} aria-label="احتمال" /></label>
@@ -142,12 +144,12 @@ function Editor() {
               {s.id && counts.data?.[s.id] ? <p className="text-xs text-hint">{faDigits(counts.data[s.id])} مورد در این مرحله</p> : null}
               <Button variant="ghost" className="w-full text-danger" disabled={stages.length === 1} onClick={() => removeStage(i)}><Trash2 size={14} /> حذف مرحله</Button>
             </Card>
-            <button aria-label="افزودن مرحله" title="افزودن مرحله" className="self-center rounded-full border bg-card p-1 text-brand hover:bg-brand-soft" onClick={() => { setDirty(true); const a = [...stages]; a.splice(i + 1, 0, blank()); setStages(a); }}><Plus size={14} /></button>
+            <button aria-label="افزودن مرحله" title="افزودن مرحله" className="self-center rounded-full border border-line bg-card p-1.5 text-brand shadow-sm transition hover:scale-110 hover:bg-brand-soft" onClick={() => { setDirty(true); const a = [...stages]; a.splice(i + 1, 0, blank()); setStages(a); }}><Plus size={14} /></button>
           </div>
         ))}
       </div>
       {err && <p className="text-sm text-danger" role="alert">{err}</p>}
-      <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-2 border-t bg-card p-3 shadow-pop lg:start-[248px]">
+      <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-2 border-t bg-card p-3 shadow-pop lg:start-[264px]">
         <Button onClick={save}>ذخیره</Button>
         <Button variant="ghost" onClick={back}>انصراف</Button>
         {dirty && <span className="text-xs text-hint">تغییرات ذخیره‌نشده</span>}
