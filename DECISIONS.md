@@ -137,3 +137,11 @@ Choices made where SPEC.md was silent or ambiguous (Part 0 rule 4). Newest at th
 118. **Unmapped products never fall back to a placeholder:** the order fails into the mapping queue; mapping retries failed orders of that source. SnappShop `sku "0"` without a title is looked up on the vendor products endpoint, else becomes `SNAPP:<id>` (unmapped).
 119. **Migration** sets won/lost status directly (no stock or club side effects), keeps Didar numbers and raises sequences; person phone collisions are reported, not merged. Spot-check rows are compared on title and amount only.
 120. **Commission %** is stored per source for the analytics part; not applied to amounts here.
+121. **Earning requires full payment** (paid ≥ 99% of the lines net); spend and points use lines net of discount, without shipping or tax. The earn source key includes `won_at`, so reopen + re-win earns again while duplicate events do not.
+122. **Channel** is derived: pipeline «حضوری» → in person, «سازمانی» → B2B, marketplace `external_ref` prefix → that marketplace, otherwise website.
+123. **Refunds after spending** leave a negative "debt" row repaid from the next earnings; pending points are simply cancelled.
+124. **Staff redemptions need the customer's OTP**; adjustments need a reason and manager approval above the threshold (default 5000 points).
+125. **Portal is single-tenant** (default tenant) and the OTP endpoint answers identically for non-members. Staff screens live at `/club-admin`, the portal at `/club`.
+126. **Referral anti-fraud** checks existing buyer, shared phone and monthly limit; address and device checks are not possible with current data.
+127. **Woo coupon push is best effort**; failures retry nightly. Fixed amounts are sent as toman-converted values (assumption to confirm against the store currency).
+128. **Review bonus** is exposed as `award(..., "review")` for the review module (Part 12). Highest of tier/rule multipliers applies (not their product); the first-purchase rule multiplies on top.

@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [0.9.0] — 2026-12-13 — Part 9: customer club, member portal, Woo coupons
+
+### Added
+- **Module 8 club:** program with 4 default tiers and earn rules; auto-enrollment on first paid won deal (or staff/SMS/automation); earn with tier/rule multipliers and first-purchase bonus, pending → available job, FIFO redemption with row locks (wallet / coupon / order discount, min points and max-percent caps, OTP for staff), expiry job with 30/7-day reminders, tiers (immediate upgrade, 12-month lock, one-level downgrade), manual adjustments with reason and manager approval over a threshold, refund handling with debt rows.
+- **Coupons:** unambiguous `FH-XXXX-XXXX` codes, validation rules, single use, WooCommerce push (best effort, nightly retry) and "used" marking from synced orders.
+- **Referrals** with anti-fraud (already a buyer, shared phone, monthly limit, staff override); **campaigns** and birthday coupons on the nightly job; in-person purchase flow; merge rule (ledgers summed with transfer rows); liability report (JSON/CSV) and dashboard.
+- **Portal** `/club` with OTP login (members see only their own data); screens: «باشگاه مشتریان», «فروش حضوری», «تنظیمات باشگاه», club card on the person page.
+- Migration 0009, nightly worker `club_nightly` (02:00 Tehran), seeded demo program, members and draft campaign templates.
+- Tests: +21 backend (264 total).
+
 ## [0.8.0] — 2026-12-12 — Part 8: order sync, Didar facade, migration
 
 ### Added

@@ -124,6 +124,41 @@ async def seed_sync_sources(session):
             s.pipeline_id, s.stage_id = pipe.id, st.id
 
 
+async def seed_club(session):
+    """Part 9 (idempotent): demo program (default tiers/rules), draft campaign templates and a few demo members."""
+    from datetime import timedelta
+    from sqlalchemy import select as sel
+    from app.core.base import utcnow
+    from app.modules.club import service as club
+    from app.modules.club.models import ClubCampaign, ClubMember
+    from app.modules.people.models import Person
+    await club.get_program(session)
+    if (await session.execute(sel(ClubCampaign.id).limit(1))).first() is None:
+        for name, aud, reward, msg in [
+            ("خوش‌آمدگویی اعضای جدید", {"club": {"joined_within_days": 7}}, {"points": 100}, "به باشگاه مشتریان فرازهنر خوش آمدید! ۱۰۰ امتیاز هدیه برای شما فعال شد."),
+            ("بازگشت مشتریان غیرفعال", {"club": {"inactive_days": 90}}, {"coupon": {"percent": 10, "valid_days": 14}}, "دلتنگتان شده‌ایم! این کد تخفیف ۱۰٪ برای شماست: {coupon}"),
+            ("تشویق ارتقای سطح", {"club": {"near_next_tier": True}}, {"points": 50}, "با کمی خرید بیشتر به سطح بعدی باشگاه می‌رسید."),
+            ("مناسبت‌ها", {"club": {}}, {"coupon": {"percent": 15, "valid_days": 7}}, "مناسبت ویژه، تخفیف ویژه: {coupon}"),
+            ("نظرسنجی پس از خرید", {"club": {"purchased_within_days": 14}}, {"points": 50}, "نظرتان درباره خرید اخیر را بنویسید و ۵۰ امتیاز بگیرید."),
+        ]:
+            session.add(ClubCampaign(name=name, audience=aud, reward=reward, message=msg, channel="sms", status="draft", schedule={"mode": "once"}))
+    if (await session.execute(sel(ClubMember.id).limit(1))).first() is not None:
+        return
+    people = (await session.execute(sel(Person).order_by(Person.created_at).limit(12))).scalars().all()
+    n = 0
+    for p in people:
+        m = await club.ensure_member(session, p, via="seed")
+        if m is None:
+            continue
+        pts = 300 + n * 450
+        await club.add_ledger(session, m, type="earn", points=pts, status="available", source_type="seed", source_id=f"demo{n}",
+                              available_at=utcnow(), expires_at=utcnow() + timedelta(days=120 + n * 20), remaining=pts, note="داده نمونه")
+        await club.recompute(session, m)
+        n += 1
+        if n >= 6:
+            break
+
+
 async def seed_sms(session, owner, javad, sara, reza, maryam):
     """Module 7 demo data (idempotent): lines (switched off until the phone address is entered), templates,
     inbound rules, settings, a conversation and a batch waiting for name review."""
@@ -309,6 +344,7 @@ async def seed():
         await seed_sms(session, owner, javad, sara, reza, maryam)
         await seed_cadences(session)
         await seed_sync_sources(session)
+        await seed_club(session)
 
         if not owner.settings.get("demo_seeded"):
             await notify(session, owner, "system", "به Faraz CRM خوش آمدید", "بخش ۱ (کاربران، دسترسی‌ها و موتورهای مشترک) آماده است.")

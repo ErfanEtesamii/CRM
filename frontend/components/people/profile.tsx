@@ -9,6 +9,7 @@ import { api, ApiError } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
 import { jDate } from "@/lib/jalali";
 import { Badge, Button, Card, Empty, Input, Modal, Select } from "@/components/ui";
+import MemberCard from "@/components/club/member-card";
 import SendDialog from "@/components/sms/send-dialog";
 import ContactForm from "@/components/people/contact-form";
 import RecordWork, { useRecordTimeline, workEntries } from "@/components/activities/record-work";
@@ -154,7 +155,7 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
                 <dt className="text-stone-500">سگمنت</dt><dd>{p.stats.rfm_segment ?? "—"}</dd>
               </dl>
             </Card>
-            <Card className="text-sm"><h2 className="mb-1 font-medium">باشگاه مشتریان</h2><p className="text-stone-500">عضو باشگاه نیست.</p></Card>
+            <MemberCard personId={p.id} />
           </>
         ) : (
           <Card className="text-sm"><h2 className="mb-2 font-medium">اشخاص این شرکت</h2>

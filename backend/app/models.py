@@ -32,6 +32,8 @@ from app.modules.bots import models as bot_models  # noqa: F401
 from app.modules.bots import service as bot_service  # noqa: F401  (hooks and subscribers)
 from app.modules.sync import models as sync_models  # noqa: F401
 from app.modules.sync import service as sync_service  # noqa: F401  (order.synced subscriber)
+from app.modules.club import models as club_models  # noqa: F401
+from app.modules.club import service as club_service  # noqa: F401  (subscribers + merge hook)
 
 def load_all():
     return True

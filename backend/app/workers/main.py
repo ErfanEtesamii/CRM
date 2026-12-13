@@ -173,6 +173,25 @@ async def sync_tick(ctx):
     await _per_tenant(run)
 
 
+async def club_nightly(ctx):
+    """02:00 Tehran: release pending points, expire, remind, tiers, birthdays, campaigns, Woo retries, balance verification."""
+    from app.modules.club import service as club
+
+    async def run(s):
+        await club.release_pending(s)
+        await club.expire_points(s)
+        await club.expiry_reminders(s)
+        await club.nightly_tiers(s)
+        await club.birthday_job(s)
+        await club.run_due_campaigns(s)
+        await club.retry_woo_pushes(s)
+        bad = await club.verify_balances(s)
+        if bad:
+            from app.modules.bots import service as bots
+            await bots.broadcast(s, "sync_alerts", f"⚠️ مغایرت موجودی باشگاه در {len(bad)} عضو؛ دفتر ملاک است و اصلاح شد")
+    await _per_tenant(run)
+
+
 async def bot_morning_digest(ctx):
     from app.modules.bots.service import send_morning_digests
 
@@ -209,6 +228,7 @@ class WorkerSettings:
         cron(sms_delivery, minute={1, 6, 11, 16, 21, 26, 31, 36, 41, 46, 51, 56}, second={30}),
         cron(automation_tick, second={10}),
         cron(sync_tick, second={40}),
+        cron(club_nightly, hour={22}, minute={30}),              # 02:00 Tehran
         cron(bot_morning_digest, hour={5}, minute={0}),          # 08:30 Tehran (UTC+3:30)
         cron(bot_manager_summary, hour={17}, minute={30}),       # 21:00 Tehran
         cron(sync_stock, minute={0, 15, 30, 45}, second={40}),
