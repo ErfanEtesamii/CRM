@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## [0.13.3] — 2026-12-13 — Review 1 part C: item-detail split, lint guards, Didar audit
+
+### Added
+- `frontend/scripts/no-stub-text.mjs`: lint guard that fails `npm run lint` if any `بخش N` / `Part N` stub text remains in the UI (wired in as `lint:stub`, alongside the existing `lint:colors` and `lint:middot`).
+- `docs/DIDAR_AUDIT.md`: a section-by-section audit of `docs/DIDAR_FEATURES.md` against the current codebase (feature, status, file, proving test).
+
+### Changed
+- `components/pipelines/item-detail.tsx` (was 683 lines) split into 15 focused files under `components/pipelines/detail/` (`item-header`, `stage-bar`, `composer`, `planned-activities`, `timeline`, `info-panel`, `person-company-card`, `club-card`, `opportunity-profile`, `custom-fields-card`, `involved-people`, `linked-items`, `modals`, `field`, `pickers`); the orchestrating page is now 156 lines and every sub-component is under 110 lines. `field.tsx` and `pickers.tsx` hold the shared `Field`/`Inline`/`Description`/`PersonPicker`/`CompanyPicker` primitives so they can be reused elsewhere (not yet rewired into the person/company profile pages — see Known gaps).
+
+### Known gaps (documented, not implemented)
+- Item 1 (dnd-kit touch drag-and-drop replacing native HTML5 DnD in `kanban.tsx`/`forecast-view.tsx`), item 5 (new Playwright e2e for the Part 11/12 happy paths) and item 6 (Lighthouse/axe pass on the 12 Part B screens) were explicitly scoped out of this pass per user confirmation — all three need a live backend + browser that this sandbox does not have. See `docs/PARITY.md` open items.
+- The person/company profile pages were not rewired to reuse the new `detail/*` sub-components (the review asked for this to avoid duplicate code); only the deal/case detail page was split.
+
 ## [0.13.2] — 2026-12-13 — Review 1 part B: focused deal page, kanban and list redesign, ECharts RTL, settings hub
 
 ### Added

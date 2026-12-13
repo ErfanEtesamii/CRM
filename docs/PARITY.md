@@ -28,5 +28,7 @@ Each section of `docs/DIDAR_FEATURES.md` is linked to the automated tests that e
 2. Real SMS gateway phone (tests use fakes only).
 3. Test with 2–3 non-technical staff following `docs/ADMIN_GUIDE_FA.md`.
 4. Restore drill timing and off-site copy on the real server.
-5. Playwright end-to-end for the Part 11/12 happy paths is not written yet.
-6. Section-level mapping above; a per-bullet audit of all 218 lines of DIDAR_FEATURES.md has not been done.
+5. Playwright end-to-end for the Part 11/12 happy paths is not written yet (Review 1 part C, item 5 — explicitly deferred: needs a live backend + browser).
+6. ~~Section-level mapping above; a per-bullet audit of all 218 lines of DIDAR_FEATURES.md has not been done.~~ Done: see [docs/DIDAR_AUDIT.md](DIDAR_AUDIT.md) (Review 1 part C, item 4).
+7. dnd-kit touch drag-and-drop for kanban/forecast (Review 1 part C, item 1 — deferred: kanban/forecast still use native HTML5 drag-and-drop).
+8. Lighthouse/axe accessibility pass on the 12 Part B screens (Review 1 part C, item 6 — deferred: needs a live backend + browser).
