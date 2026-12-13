@@ -11,6 +11,7 @@ from app.core.base import Base, IdMixin, TenantMixin, TimestampMixin, utcnow
 
 class Sequence(TenantMixin, Base):
     __tablename__ = "sequences"
+    __table_args__ = (UniqueConstraint("tenant_id", "key", name="uq_sequences_tenant_key"),)
     __mapper_args__ = {"primary_key": ["tenant_id", "key"]}
     key: Mapped[str] = mapped_column(String(50))
     prefix: Mapped[str] = mapped_column(String(20), default="")

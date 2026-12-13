@@ -18,7 +18,7 @@ async def ensure_sequences(session: AsyncSession, tenant_id=None):
     for key, (prefix, start) in DEFAULT_SEQUENCES.items():
         await session.execute(text(
             "INSERT INTO sequences (tenant_id, key, prefix, next_value) VALUES (:t, :k, :p, :v) "
-            "ON CONFLICT DO NOTHING"), {"t": tid, "k": key, "p": prefix, "v": start})
+            "ON CONFLICT (tenant_id, key) DO NOTHING"), {"t": tid, "k": key, "p": prefix, "v": start})
 
 
 async def next_number(session: AsyncSession, key: str) -> int:
