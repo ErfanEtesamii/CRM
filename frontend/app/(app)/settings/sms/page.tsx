@@ -7,8 +7,12 @@ import { api, ApiError } from "@/lib/api";
 import { toAsciiDigits } from "@/lib/fa";
 import { useSmsLines, useSmsMeta, useSmsTemplates } from "@/lib/sms";
 import { useUsers } from "@/lib/pipelines";
-import { Badge, Button, Input, Label, Num, Select, ListSkeleton } from "@/components/ui";
+import { Badge, Button, Input, Label, Num, Select, Switch, ListSkeleton } from "@/components/ui";
+import { PageHeader } from "@/components/ui/page-header";
+import { SegTabs } from "@/components/ui/seg-tabs";
+import { Inbox, Megaphone, MessageSquareText, Smartphone, type LucideIcon } from "lucide-react";
 
+const ICONS: Record<string, LucideIcon> = { lines: Smartphone, templates: MessageSquareText, rules: Inbox, bulk: Megaphone };
 const TABS = [["lines", "خط‌ها"], ["templates", "پیامک‌های آماده"], ["rules", "قوانین پیامک ورودی"], ["bulk", "قوانین ارسال انبوه"]] as const;
 
 export default function SmsSettings() {
@@ -18,12 +22,9 @@ export default function SmsSettings() {
   const bad = (e: unknown) => setMsg({ tone: "err", text: e instanceof ApiError ? e.message : "خطا" });
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">تنظیمات پیامک</h1>
-      <div role="tablist" className="flex gap-1 border-b">
-        {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setMsg(null); }}
-          className={`px-3 py-2 text-sm ${tab === k ? "border-b-2 border-brand font-bold text-brand" : "text-hint"}`}>{l}</button>)}
-      </div>
-      {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={msg.tone === "err" ? "text-sm text-danger" : "text-sm text-success"}>{msg.text}</p>}
+      <PageHeader title="تنظیمات پیامک" description="خط‌های ارسال، پیامک‌های آماده، قوانین پیامک ورودی و محدودیت‌های ارسال انبوه." />
+      <SegTabs value={tab} onChange={(k) => { setTab(k); setMsg(null); }} items={TABS.map(([k, l]) => ({ key: k, label: l, icon: ICONS[k] }))} />
+      {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={`rounded-xl px-4 py-3 text-sm ${msg.tone === "err" ? "bg-danger-soft text-danger" : "bg-success-soft text-success"}`}>{msg.text}</p>}
       {tab === "lines" && <Lines ok={ok} bad={bad} />}
       {tab === "templates" && <Templates ok={ok} bad={bad} />}
       {tab === "rules" && <Rules ok={ok} bad={bad} />}
@@ -45,7 +46,7 @@ function Lines({ ok, bad }: P) {
   return (
     <div className="space-y-4">
       {(lines.data?.items ?? []).map((l) => <LineCard key={l.id} l={l} save={save} test={test} drivers={meta.data?.drivers ?? {}} />)}
-      <div className="grid gap-2 rounded-xl border p-3 md:grid-cols-4">
+      <div className="grid gap-2 rounded-2xl border border-line bg-card p-4 shadow-sm md:grid-cols-4">
         <div><Label>نام خط جدید</Label><Input aria-label="نام خط جدید" value={n.name} onChange={(e) => setN({ ...n, name: e.target.value })} /></div>
         <div><Label>نوع</Label><Select aria-label="نوع خط" className="w-full" value={n.driver} onChange={(e) => setN({ ...n, driver: e.target.value })}>
           {Object.entries(meta.data?.drivers ?? {}).map(([k, v]) => <option key={k} value={k}>{v as string}</option>)}</Select></div>
@@ -62,7 +63,7 @@ function LineCard({ l, save, test, drivers }: { l: any; save: (l: any, p: any) =
   const f = (k: string, label: string, ltr = true) => <div><Label>{label}</Label><Input dir={ltr ? "ltr" : undefined} aria-label={`${label} ${l.name}`} value={c[k] ?? ""} onChange={(e) => setC({ ...c, [k]: e.target.value })} /></div>;
   const gateway = l.driver === "android_gateway";
   return (
-    <div className="space-y-3 rounded-xl border p-3" data-testid="sms-line">
+    <div className="relative space-y-3 overflow-hidden rounded-2xl border border-line bg-card p-4 pt-5 shadow-sm" data-testid="sms-line"><span className="absolute inset-x-0 top-0 h-1.5" style={{ background: l.active ? "var(--green-deco)" : "var(--hint)" }} aria-hidden />
       <div className="flex flex-wrap items-center gap-2"><b>{l.name}</b><Badge tone={l.active ? "green" : "stone"}>{l.active ? "فعال" : "غیرفعال"}</Badge>{l.is_default && <Badge tone="brand">پیش‌فرض</Badge>}<span className="text-xs text-hint">{drivers[l.driver] ?? l.driver}</span></div>
       <div className="grid gap-2 md:grid-cols-3">
         {gateway ? <>{f("local_url", "نشانی محلی گوشی (Local)")}{f("cloud_url", "نشانی ابری (Cloud)")}{f("username", "نام کاربری")}{f("password", "رمز")}</>
@@ -71,8 +72,8 @@ function LineCard({ l, save, test, drivers }: { l: any; save: (l: any, p: any) =
       </div>
       {gateway && l.config?.webhook_token && <p className="text-xs text-hint" dir="ltr">Webhook: {`{PUBLIC_URL}/api/v1/sms/webhook/${l.id}/<token>`} (token در تنظیمات گیت‌وی ثبت می‌شود)</p>}
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        <label><input type="checkbox" checked={l.active} onChange={(e) => save(l, { active: e.target.checked })} /> فعال</label>
-        <label><input type="checkbox" checked={l.receives_inbound} onChange={(e) => save(l, { receives_inbound: e.target.checked })} /> دریافت پیامک ورودی</label>
+        <span className="inline-flex items-center gap-2 rounded-xl bg-ov px-3 py-1.5"><Switch label="فعال" checked={l.active} onChange={(v) => save(l, { active: v })} />فعال</span>
+        <span className="inline-flex items-center gap-2 rounded-xl bg-ov px-3 py-1.5"><Switch label="دریافت پیامک ورودی" checked={l.receives_inbound} onChange={(v) => save(l, { receives_inbound: v })} />دریافت پیامک ورودی</span>
         {!l.is_default && <Button variant="outline" onClick={() => save(l, { is_default: true })}>پیش‌فرض شود</Button>}
         <Button variant="outline" onClick={() => test(l)}>تست اتصال</Button>
         <Button onClick={() => save(l, { config: c, send_interval_sec: Number(interval) || 0 })}>ذخیره</Button>
@@ -96,19 +97,19 @@ function Templates({ ok, bad }: P) {
   async function del(id: string) { try { await api(`/sms/templates/${id}`, { method: "DELETE" }); qc.invalidateQueries({ queryKey: ["sms-templates"] }); } catch (e) { bad(e); } }
   return (
     <div className="space-y-3">
-      <div className="space-y-2 rounded-xl border p-3">
+      <div className="space-y-2 rounded-2xl border border-line bg-card p-4 shadow-sm">
         <div className="grid gap-2 md:grid-cols-2">
           <div><Label>عنوان</Label><Input aria-label="عنوان پیامک آماده" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></div>
           <div><Label>نوع</Label><Select aria-label="نوع پیامک آماده" className="w-full" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>
             {Object.entries(meta.data?.template_kinds ?? {}).map(([k, v]) => <option key={k} value={k}>{v as string}</option>)}</Select></div>
         </div>
         <div><Label>متن (متغیرهای دیدار مثل [*contact.FirstName*] خودکار تبدیل می‌شوند)</Label>
-          <textarea aria-label="متن پیامک آماده" rows={3} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} className="w-full rounded-lg border border-line bg-card p-2 text-sm " /></div>
-        <div className="flex flex-wrap gap-1">{Object.entries(meta.data?.placeholders ?? {}).map(([k, v]) => <button key={k} className="rounded bg-ov px-1.5 py-0.5 text-xs" onClick={() => setF({ ...f, body: `${f.body}{{${k}}}` })}>{v as string}</button>)}</div>
+          <textarea aria-label="متن پیامک آماده" rows={3} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} className="w-full rounded-xl border border-line bg-field p-3 text-sm" /></div>
+        <div className="flex flex-wrap gap-1">{Object.entries(meta.data?.placeholders ?? {}).map(([k, v]) => <button key={k} className="rounded-full border border-line bg-ov px-3 py-1 text-xs transition hover:bg-brand-soft hover:text-brand" onClick={() => setF({ ...f, body: `${f.body}{{${k}}}` })}>{v as string}</button>)}</div>
         {prev && <p className="text-xs text-hint"><Num>{prev.chars}</Num> نویسه<span className="mx-1">|</span><Num>{prev.parts}</Num> بخش</p>}
         <Button onClick={add} disabled={!f.title.trim() || !f.body.trim()}>افزودن</Button>
       </div>
-      {(tpls.data?.items ?? []).map((t) => <div key={t.id} className="flex items-start justify-between gap-2 rounded-lg border p-2 text-sm">
+      {(tpls.data?.items ?? []).map((t) => <div key={t.id} className="flex items-start justify-between gap-2 rounded-xl border border-line bg-card p-3 text-sm">
         <div><b>{t.title}</b> <Badge>{t.kind_label}</Badge><p className="text-hint" dir="auto">{t.body}</p></div>
         <button className="text-danger" onClick={() => del(t.id)} aria-label={`حذف ${t.title}`}>حذف</button></div>)}
     </div>
@@ -136,7 +137,7 @@ function Rules({ ok, bad }: P) {
   async function del(r: any) { await api(`/sms/rules/${r.id}`, { method: "DELETE" }); inv(); }
   return (
     <div className="space-y-3">
-      <div className="space-y-2 rounded-xl border p-3">
+      <div className="space-y-2 rounded-2xl border border-line bg-card p-4 shadow-sm">
         <div className="grid gap-2 md:grid-cols-4">
           <div><Label>عنوان قانون</Label><Input aria-label="عنوان قانون" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></div>
           <div><Label>شرط متن</Label><Select aria-label="شرط متن" className="w-full" value={f.match_kind} onChange={(e) => setF({ ...f, match_kind: e.target.value })}>
@@ -154,7 +155,7 @@ function Rules({ ok, bad }: P) {
         <Select aria-label="افزودن عمل" value="" onChange={(e) => addAct(e.target.value)}><option value="">افزودن عمل…</option>{Object.entries(ACTIONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
         <div><Button onClick={add} disabled={!f.title.trim() || f.actions.length === 0}>ذخیره‌ی قانون</Button></div>
       </div>
-      {(rules.data?.items ?? []).map((r) => <div key={r.id} data-testid="sms-rule" className="flex items-center justify-between rounded-lg border p-2 text-sm">
+      {(rules.data?.items ?? []).map((r) => <div key={r.id} data-testid="sms-rule" className="flex items-center justify-between rounded-xl border border-line bg-card p-3 text-sm">
         <div><b>{r.title}</b> <span className="text-hint">{meta.data?.match_kinds?.[r.match_kind]} «{r.match_text}» ← {r.actions.map((a: any) => ACTIONS[a.kind ?? a.type]).join("، ")}</span></div>
         <div className="flex gap-3"><button onClick={() => toggle(r)}>{r.active ? "غیرفعال" : "فعال"}</button><button className="text-danger" onClick={() => del(r)}>حذف</button></div></div>)}
     </div>
@@ -174,7 +175,7 @@ function Bulk({ ok, bad }: P) {
   }
   const who = (k: string, label: string) => <div><Label>{label}</Label><div className="flex flex-wrap gap-2">{(users.data ?? []).map((u: any) => <label key={u.id} className="text-sm"><input type="checkbox" checked={f[k].includes(u.id)} onChange={() => toggle(k, u.id)} /> {u.full_name ?? u.name ?? u.email}</label>)}</div></div>;
   return (
-    <div className="space-y-3 rounded-xl border p-4">
+    <div className="space-y-3 rounded-2xl border border-line bg-card p-5 shadow-sm">
       <div className="grid gap-3 md:grid-cols-4">
         <div><Label>سقف ارسال بدون تأیید (تعداد گیرنده)</Label><Input dir="ltr" aria-label="سقف تأیید" value={f.bulk_approval_threshold} onChange={(e) => setF({ ...f, bulk_approval_threshold: e.target.value })} /></div>
         <div><Label>شروع ساعت سکوت</Label><Input dir="ltr" aria-label="شروع سکوت" value={f.quiet_start} onChange={(e) => setF({ ...f, quiet_start: toAsciiDigits(e.target.value) })} /></div>

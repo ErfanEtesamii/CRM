@@ -24,10 +24,10 @@ export default function BotsSettings() {
   return (
     <div className="space-y-6">
       <PageHeader title="ربات‌های تلگرام و بله" description="حساب خود را به ربات وصل کنید و اعلان‌ها را به کانال‌ها و گروه‌ها بفرستید." className="!mb-0" />
-      {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={msg.tone === "err" ? "text-sm text-danger" : "text-sm text-success"}>{msg.text}</p>}
+      {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={`rounded-xl px-4 py-3 text-sm ${msg.tone === "err" ? "bg-danger-soft text-danger" : "bg-success-soft text-success"}`}>{msg.text}</p>}
       <div className="grid gap-4 md:grid-cols-2">
       {Object.entries(st.data?.transports ?? {}).map(([t, v]: [string, any]) => (
-        <Card key={t} title={<span className="inline-flex items-center gap-2"><Bot size={18} aria-hidden />{v.label}</span>}
+        <Card key={t} title={<span className="inline-flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand"><Bot size={18} aria-hidden /></span>{v.label}</span>}
           action={v.linked ? <Button size="sm" variant="outline" onClick={() => unlink(t)}>قطع اتصال</Button> : <Button size="sm" onClick={() => code(t)}>دریافت کد اتصال</Button>}>
           <div className="flex flex-wrap gap-2">
             <Badge tone={v.configured ? "green" : "amber"}>{v.configured ? "ربات تنظیم شده" : "توکن ربات تنظیم نشده"}</Badge>
@@ -40,7 +40,7 @@ export default function BotsSettings() {
       <Card title="کانال‌ها و گروه‌ها" className="space-y-2">
       {ch.isError && <p className="text-xs text-hint">مدیریت کانال‌ها نیاز به دسترسی تنظیمات دارد.</p>}
       {(ch.data ?? []).map((c) => (
-        <div key={c.id} className="flex flex-wrap items-center gap-3 rounded-lg bg-field px-3 py-2">
+        <div key={c.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-card px-4 py-3 shadow-sm">
           <span className="font-bold">{c.name}</span><Badge>{c.transport}</Badge><span dir="ltr" className="text-xs">{c.chat_id}</span>
           <span className="text-xs text-hint">{c.topics.map((x: string) => topics[x] ?? x).join("، ")}</span><span className="flex-1" />
           <Button size="sm" variant="ghost" onClick={() => test(c)}><Send size={14} aria-hidden />آزمایش</Button><Button size="sm" variant="ghost" onClick={() => del(c)} aria-label="حذف"><Trash2 size={14} aria-hidden /></Button>

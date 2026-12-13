@@ -5,7 +5,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { jDateTime } from "@/lib/jalali";
+import { KeyRound, Webhook } from "lucide-react";
 import { Badge, Button, Card, Input } from "@/components/ui";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default function ApiSettings() {
   const qc = useQueryClient();
@@ -18,21 +20,21 @@ export default function ApiSettings() {
   const tog = (arr: string[], v: string) => arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v];
   const resources: string[] = cat.data?.resources ?? [];
   return (
-    <div className="space-y-5"><h1 className="text-xl font-bold">API و وبهوک</h1>
+    <div className="max-w-5xl space-y-6"><PageHeader title="API و وبهوک" description="توکن‌های دسترسی برای اتصال ابزارهای بیرونی (مثل n8n) و اعلان رویدادها به سامانه‌های دیگر." />
       {shown && <Card className="space-y-1 border-warning bg-warning-soft text-sm"><b>{shown.what} — فقط همین یک بار نمایش داده می‌شود؛ همین حالا کپی کنید.</b><div dir="ltr" className="select-all break-all font-mono">{shown.secret}</div><button className="text-brand" onClick={() => setShown(null)}>کپی کردم</button></Card>}
-      {err && <p role="alert" className="text-sm text-danger">{err}</p>}
-      <section className="space-y-2"><h2 className="font-medium">توکن‌ها</h2>
+      {err && <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">{err}</p>}
+      <section className="space-y-3"><h2 className="flex items-center gap-2 text-base font-extrabold"><span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-soft text-brand"><KeyRound size={16} aria-hidden /></span>توکن‌ها</h2>
         <Card className="space-y-2 text-sm"><Input placeholder="نام توکن (مثلاً n8n)" value={t.name} onChange={(e) => setT({ ...t, name: e.target.value })} />
-          <div className="flex flex-wrap gap-x-4 gap-y-1">{resources.map((r) => <span key={r} className="flex gap-1"><b>{r}</b>
+          <div className="flex flex-wrap gap-x-4 gap-y-1">{resources.map((r) => <span key={r} className="flex items-center gap-2 rounded-xl bg-ov px-3 py-1.5"><b>{r}</b>
             {["read", "write"].map((m) => <label key={m}><input type="checkbox" checked={t.scopes.includes(`${r}:${m}`)} onChange={() => setT({ ...t, scopes: tog(t.scopes, `${r}:${m}`) })} />{m === "read" ? "خواندن" : "نوشتن"}</label>)}</span>)}</div>
           <div className="flex gap-2"><Button disabled={!t.name.trim() || !t.scopes.length} onClick={() => guard(async () => { const r = await api("/integrations/tokens", { method: "POST", json: t }); setShown({ what: "توکن", secret: r.token }); setT({ name: "", scopes: [] }); qc.invalidateQueries({ queryKey: ["api-tokens"] }); })}>ساخت توکن</Button>
             <Button variant="outline" onClick={() => guard(async () => { const r = await api("/integrations/sandbox/token", { method: "POST" }); setShown({ what: "توکن سندباکس (داده‌ی آزمایشی)", secret: r.token }); qc.invalidateQueries({ queryKey: ["api-tokens"] }); })}>توکن سندباکس</Button></div></Card>
-        {(toks.data ?? []).map((k) => <Card key={k.id} className="flex flex-wrap items-center gap-2 text-sm"><b>{k.name}</b><span dir="ltr" className="font-mono text-xs">{k.prefix}…</span>{k.sandbox && <Badge tone="amber">سندباکس</Badge>}{!k.active && <Badge tone="red">باطل</Badge>}
+        {(toks.data ?? []).map((k) => <Card key={k.id} className="flex flex-wrap items-center gap-3 text-sm transition hover:shadow-md"><b>{k.name}</b><span dir="ltr" className="font-mono text-xs">{k.prefix}…</span>{k.sandbox && <Badge tone="amber">سندباکس</Badge>}{!k.active && <Badge tone="red">باطل</Badge>}
           <span className="text-xs text-hint">{k.scopes.join(" ، ")} · آخرین استفاده: {k.last_used_at ? jDateTime(k.last_used_at) : "—"}</span>
           {k.active && <button className="text-danger" onClick={() => guard(async () => { if (confirm("این توکن باطل شود؟ برنامه‌هایی که از آن استفاده می‌کنند از کار می‌افتند.")) { await api(`/integrations/tokens/${k.id}/revoke`, { method: "POST" }); qc.invalidateQueries({ queryKey: ["api-tokens"] }); } })}>ابطال</button>}</Card>)}</section>
-      <section className="space-y-2"><h2 className="font-medium">وبهوک‌ها</h2>
+      <section className="space-y-3"><h2 className="flex items-center gap-2 text-base font-extrabold"><span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-soft text-brand"><Webhook size={16} aria-hidden /></span>وبهوک‌ها</h2>
         <Card className="space-y-2 text-sm"><div className="flex gap-2"><Input placeholder="نام" value={h.name} onChange={(e) => setH({ ...h, name: e.target.value })} /><Input dir="ltr" placeholder="https://…" value={h.url} onChange={(e) => setH({ ...h, url: e.target.value })} /></div>
-          <div className="flex flex-wrap gap-x-3 gap-y-1">{(cat.data?.events ?? []).map((ev: string) => <label key={ev} dir="ltr"><input type="checkbox" checked={h.events.includes(ev)} onChange={() => setH({ ...h, events: tog(h.events, ev) })} />{ev}</label>)}</div>
+          <div className="flex flex-wrap gap-x-3 gap-y-1">{(cat.data?.events ?? []).map((ev: string) => <label key={ev} dir="ltr" className="rounded-full border border-line bg-ov px-3 py-1 text-xs"><input type="checkbox" checked={h.events.includes(ev)} onChange={() => setH({ ...h, events: tog(h.events, ev) })} />{ev}</label>)}</div>
           <Button disabled={!h.name.trim() || !h.url || !h.events.length} onClick={() => guard(async () => { const r = await api("/integrations/webhooks", { method: "POST", json: h }); setShown({ what: "کلید امضای وبهوک", secret: r.secret }); setH({ name: "", url: "", events: [] }); qc.invalidateQueries({ queryKey: ["api-hooks"] }); })}>افزودن وبهوک</Button></Card>
         {(hooks.data ?? []).map((w) => <Card key={w.id} className="space-y-1 text-sm"><div className="flex flex-wrap items-center gap-2"><b>{w.name}</b><span dir="ltr" className="text-xs">{w.url}</span>{!w.active && <Badge tone="red">غیرفعال</Badge>}
           {w.consecutive_failures > 0 && <span className="text-xs text-danger">{faDigits(w.consecutive_failures)} شکست پیاپی</span>}

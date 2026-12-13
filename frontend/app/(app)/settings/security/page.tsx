@@ -1,10 +1,21 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Bell, Globe2, Laptop, Lock, LogOut, ShieldCheck } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, toAsciiDigits } from "@/lib/fa";
 import { ago } from "@/lib/jalali";
-import { Button, Card, Info, Input } from "@/components/ui";
+import { Button, Card, Empty, Info, Input, Switch } from "@/components/ui";
+import { PageHeader } from "@/components/ui/page-header";
+
+function Head({ icon: I, title, hint, tone = "var(--brand)" }: { icon: any; title: React.ReactNode; hint?: string; tone?: string }) {
+  return (
+    <div className="mb-4 flex items-center gap-3">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-on-accent" style={{ background: tone }}><I size={19} aria-hidden /></span>
+      <div><h2 className="text-base font-extrabold">{title}</h2>{hint && <p className="text-xs text-hint">{hint}</p>}</div>
+    </div>
+  );
+}
 
 export default function SecurityPage() {
   const qc = useQueryClient();
@@ -27,32 +38,52 @@ export default function SecurityPage() {
     setMsg(`آی‌پی فعلی شما ${r.ip} است و ${r.allowed ? "مجاز است" : "در این فهرست مجاز نیست"}.`);
   }
   if (!sec.data) return null;
+  const list: any[] = sessions.data ?? [];
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-bold">امنیت</h1>
-      <Card className="space-y-3">
-        <h2 className="font-bold">آی‌پی‌های مجاز <Info text="اگر فهرست خالی باشد ورود از همه‌جا مجاز است. هر خط یک آی‌پی یا بازه مثل 192.168.1.0/24" /></h2>
-        <textarea dir="ltr" rows={4} className="w-full rounded-lg border p-2 font-mono text-sm" value={ips} onChange={(e) => setIps(e.target.value)} />
-        <div className="flex gap-2"><Button variant="outline" onClick={test}>آزمایش آی‌پی فعلی من</Button></div>
-        <h2 className="pt-2 font-bold">اعلان‌های امنیتی</h2>
-        {Object.entries(sec.data.events).map(([k, l]) => (
-          <label key={k} className="flex gap-2 text-sm">
-            <input type="checkbox" checked={notify.includes(k)} onChange={(e) => setNotify(e.target.checked ? [...notify, k] : notify.filter((x) => x !== k))} />{l as string}
-          </label>
-        ))}
-        <label className="block text-sm">حداکثر ورود ناموفق پیش از قفل شدن
-          <Input className="mt-1 w-24" value={faDigits(maxFail)} onChange={(e) => setMaxFail(Number(toAsciiDigits(e.target.value)) || 3)} /></label>
-        {msg && <p className="text-sm text-brand">{msg}</p>}
-        <Button onClick={save}>ذخیره</Button>
-      </Card>
+    <div className="max-w-4xl space-y-5 pb-24">
+      <PageHeader title="امنیت" description="محدودکردن ورود به آی‌پی‌های مشخص، اعلان رویدادهای امنیتی، قفل حساب و مدیریت نشست‌های فعال." />
+
       <Card>
-        <h2 className="mb-2 font-bold">نشست‌های فعال</h2>
-        {(sessions.data ?? []).map((s: any) => (
-          <div key={s.id} className="flex items-center justify-between border-t py-2 text-sm">
-            <span>{s.user} — <span className="ltr">{s.ip}</span> — {ago(s.last_seen_at)}</span>
-            <Button variant="ghost" onClick={async () => { await api(`/sessions/${s.family_id}/revoke`, { method: "POST" }); qc.invalidateQueries({ queryKey: ["sessions"] }); }}>بستن نشست</Button>
+        <Head icon={Globe2} tone="var(--accent-2)" title={<>آی‌پی‌های مجاز <Info text="اگر فهرست خالی باشد ورود از همه‌جا مجاز است. هر خط یک آی‌پی یا بازه مثل 192.168.1.0/24" /></>} hint="فقط از این نشانی‌ها می‌شود وارد شد؛ خالی یعنی بدون محدودیت." />
+        <textarea dir="ltr" rows={4} aria-label="آی‌پی‌های مجاز" placeholder="192.168.1.0/24" className="w-full rounded-xl border border-line bg-field p-3 font-mono text-sm" value={ips} onChange={(e) => setIps(e.target.value)} />
+        <div className="mt-3"><Button variant="outline" onClick={test}>آزمایش آی‌پی فعلی من</Button></div>
+      </Card>
+
+      <div className="grid gap-5 md:grid-cols-2">
+        <Card>
+          <Head icon={Bell} tone="var(--accent)" title="اعلان‌های امنیتی" hint="در چه رویدادهایی به مدیر خبر بدهیم؟" />
+          <div className="space-y-2">
+            {Object.entries(sec.data.events).map(([k, l]) => (
+              <div key={k} className="flex items-center gap-3 rounded-xl bg-ov px-3 py-2.5 text-sm">
+                <Switch label={l as string} checked={notify.includes(k)} onChange={(v) => setNotify(v ? [...notify, k] : notify.filter((x) => x !== k))} /><span>{l as string}</span>
+              </div>
+            ))}
           </div>
-        ))}
+        </Card>
+        <Card>
+          <Head icon={Lock} tone="var(--purple)" title="قفل حساب" hint="پس از چند ورود ناموفق، حساب موقتاً قفل شود؟" />
+          <label className="block text-sm">حداکثر ورود ناموفق پیش از قفل شدن
+            <Input className="mt-2 w-28 text-center text-lg font-extrabold" value={faDigits(maxFail)} onChange={(e) => setMaxFail(Number(toAsciiDigits(e.target.value)) || 3)} /></label>
+        </Card>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t border-line bg-card p-3 shadow-pop lg:start-[264px]">
+        <Button size="lg" onClick={save}><ShieldCheck size={17} aria-hidden /> ذخیره تنظیمات امنیتی</Button>
+        {msg && <p role="status" className="rounded-lg bg-brand-soft px-3 py-1.5 text-sm text-brand">{msg}</p>}
+      </div>
+
+      <Card>
+        <Head icon={Laptop} tone="var(--green-deco)" title="نشست‌های فعال" hint="دستگاه‌هایی که الان وارد حساب‌ها هستند." />
+        {list.length === 0 ? <Empty title="نشست فعالی نیست" /> : (
+          <ul className="space-y-2">
+            {list.map((s: any) => (
+              <li key={s.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-card p-3 text-sm transition hover:shadow-sm">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft font-black text-brand">{String(s.user ?? "?").trim().charAt(0)}</span>
+                <div className="min-w-0 flex-1"><b className="block truncate">{s.user}</b><span className="text-xs text-hint"><span dir="ltr" className="font-mono">{s.ip}</span><span className="mx-2">|</span>{ago(s.last_seen_at)}</span></div>
+                <Button variant="outline" size="sm" onClick={async () => { await api(`/sessions/${s.family_id}/revoke`, { method: "POST" }); qc.invalidateQueries({ queryKey: ["sessions"] }); }}><LogOut size={14} aria-hidden /> بستن نشست</Button>
+              </li>
+            ))}
+          </ul>)}
       </Card>
     </div>
   );

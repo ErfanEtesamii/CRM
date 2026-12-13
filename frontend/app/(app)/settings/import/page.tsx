@@ -8,6 +8,7 @@ import { api, ApiError, download, upload } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { jDateTime } from "@/lib/jalali";
 import { Badge, Button, Card, Label, Select } from "@/components/ui";
+import { PageHeader } from "@/components/ui/page-header";
 
 const STATUS: Record<string, [string, any]> = { uploaded: ["بارگذاری شده", "stone"], queued: ["در صف", "amber"], running: ["در حال اجرا", "amber"],
   done: ["انجام شد", "green"], failed: ["خطا", "red"], undone: ["برگشت خورد", "stone"] };
@@ -59,24 +60,24 @@ export default function ImportPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">ورود اطلاعات از اکسل</h1>
+      <PageHeader title="ورود اطلاعات از اکسل" description="فایل اکسل یا CSV را بارگذاری کنید، ستون‌ها را تطبیق دهید، یک اجرای آزمایشی ببینید و سپس وارد کنید؛ هر ورود قابل برگشت است." />
       <Card className="space-y-3">
         <div className="flex flex-wrap items-end gap-3">
           <div><Label htmlFor="imp-ent">نوع اطلاعات</Label>
             <Select id="imp-ent" value={entity} onChange={(e) => { setEntity(e.target.value); setJob(null); setDry(null); }}>
               <option value="person">اشخاص</option><option value="company">شرکت‌ها</option></Select></div>
-          <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed px-4 py-2 text-sm hover:bg-ov">
+          <label className="flex cursor-pointer items-center gap-2 rounded-xl border-2 border-dashed border-accent bg-brand-soft px-5 py-3 text-sm font-bold text-brand transition hover:shadow-md">
             <Upload size={16} /> انتخاب فایل xlsx یا csv
             <input type="file" accept=".xlsx,.csv" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} aria-label="فایل ورود اطلاعات" />
           </label>
           {job && <span className="text-sm text-hint">{job.filename} — {faDigits(job.total)} ردیف (سطر عنوان: {faDigits(job.header_row ?? "")})</span>}
         </div>
-        {err && <p role="alert" className="text-sm text-danger">{err}</p>}
+        {err && <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">{err}</p>}
       </Card>
 
       {job && job.status === "uploaded" && (
         <Card className="space-y-3">
-          <h2 className="font-medium">۱. تطبیق ستون‌ها</h2>
+          <h2 className="flex items-center gap-2 text-base font-extrabold before:h-5 before:w-1 before:rounded-full before:bg-accent before:content-['']">۱. تطبیق ستون‌ها</h2>
           <div className="grid gap-2 md:grid-cols-2">
             {job.headers.map((h: string, i: number) => (
               <div key={i} className="flex items-center gap-2 text-sm">
@@ -89,7 +90,7 @@ export default function ImportPage() {
               </div>
             ))}
           </div>
-          <h2 className="font-medium">۲. تنظیمات</h2>
+          <h2 className="flex items-center gap-2 text-base font-extrabold before:h-5 before:w-1 before:rounded-full before:bg-accent before:content-['']">۲. تنظیمات</h2>
           <div className="grid gap-2 md:grid-cols-4">
             <div><Label htmlFor="o-key">تشخیص تکراری با</Label><Select id="o-key" value={opts.dedupe_key} onChange={(e) => setOpts({ ...opts, dedupe_key: e.target.value })}>
               {Object.entries(job.dedupe_keys).map(([k, l]: any) => <option key={k} value={k}>{l}</option>)}</Select></div>
@@ -104,11 +105,11 @@ export default function ImportPage() {
           {dry && (
             <div className="space-y-2">
               {counts(dry.counts)}
-              <div className="max-h-72 overflow-auto rounded border">
+              <div className="max-h-72 overflow-auto rounded-xl border border-line">
                 <table className="w-full text-xs">
                   <thead className="sticky top-0 bg-card"><tr><th className="p-1">نتیجه</th>{dry.headers.map((h: string, i: number) => <th key={i} className="p-1 text-right">{h}</th>)}</tr></thead>
                   <tbody>{dry.sample.map((r: any, i: number) => (
-                    <tr key={i} className={`border-t ${r.outcome === "error" ? "bg-danger-soft" : ""}`}>
+                    <tr key={i} className={`border-t border-line ${r.outcome === "error" ? "bg-danger-soft" : ""}`}>
                       <td className="p-1 whitespace-nowrap">{r.outcome_label}{r.error && <span className="block text-danger">{r.error}</span>}</td>
                       {r.row.map((c: string, j: number) => <td key={j} className="p-1">{c}</td>)}
                     </tr>))}</tbody>
@@ -122,21 +123,21 @@ export default function ImportPage() {
 
       {job && job.status !== "uploaded" && (
         <Card className="space-y-2">
-          <div className="flex items-center gap-2"><h2 className="font-medium">{job.filename}</h2><Badge tone={STATUS[job.status]?.[1]}>{STATUS[job.status]?.[0]}</Badge></div>
-          <div className="h-2 w-full rounded bg-ov" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
-            <div className="h-2 rounded bg-accent transition-all" style={{ width: `${job.status === "done" ? 100 : progress}%` }} />
+          <div className="flex items-center gap-2"><h2 className="flex items-center gap-2 text-base font-extrabold before:h-5 before:w-1 before:rounded-full before:bg-accent before:content-['']">{job.filename}</h2><Badge tone={STATUS[job.status]?.[1]}>{STATUS[job.status]?.[0]}</Badge></div>
+          <div className="h-3 w-full overflow-hidden rounded-full bg-ov" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+            <div className="h-3 rounded-full bg-accent transition-all" style={{ width: `${job.status === "done" ? 100 : progress}%` }} />
           </div>
           {counts(job.counts)}
           {job.has_errors && <Button variant="outline" onClick={() => download(`/imports/${job.id}/errors`, "import-errors.xlsx")}>دانلود فایل خطاها</Button>}
         </Card>
       )}
 
-      <Card className="p-0">
-        <h2 className="p-3 font-medium">سابقه ورود اطلاعات</h2>
+      <Card className="overflow-hidden p-0">
+        <h2 className="p-4 flex items-center gap-2 text-base font-extrabold before:h-5 before:w-1 before:rounded-full before:bg-accent before:content-['']">سابقه ورود اطلاعات</h2>
         <table className="w-full text-sm">
-          <thead className="bg-card text-hint "><tr>{["فایل", "نوع", "تاریخ", "وضعیت", "نتیجه", ""].map((h) => <th key={h} className="p-2 text-right font-medium">{h}</th>)}</tr></thead>
+          <thead className="bg-card2 text-xs text-hint"><tr>{["فایل", "نوع", "تاریخ", "وضعیت", "نتیجه", ""].map((h) => <th key={h} className="p-2 text-right font-medium">{h}</th>)}</tr></thead>
           <tbody>{(history.data ?? []).map((j: any) => (
-            <tr key={j.id} className="border-t">
+            <tr key={j.id} className="border-t border-line transition hover:bg-ov">
               <td className="p-2">{j.filename}</td><td className="p-2">{j.entity === "person" ? "اشخاص" : "شرکت‌ها"}</td>
               <td className="p-2">{jDateTime(j.created_at)}</td><td className="p-2"><Badge tone={STATUS[j.status]?.[1]}>{STATUS[j.status]?.[0]}</Badge></td>
               <td className="p-2">{counts(j.counts)}</td>
