@@ -6,6 +6,8 @@ import { useQuery } from "@tanstack/react-query";
 import { api, download } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
 import { jDate } from "@/lib/jalali";
+import ReactECharts from "echarts-for-react";
+import { baseOption, resolveColors, CHART_COLORS } from "@/components/charts/theme";
 import { Button, Card, Input, Num } from "@/components/ui";
 
 const pct = (v: number) => `${faDigits(Math.round(v * 100))}٪`;
@@ -32,7 +34,12 @@ export default function ClubDashboard() {
         </div>
         <Card className="text-sm"><h2 className="mb-1 font-medium">تعهد باشگاه</h2>
           <p>امتیاز: <Num>{x.liability.points}</Num><span className="mx-1 text-hint">|</span>کیف پول: <Num>{money(x.liability.wallet_rials)}</Num><span className="mx-1 text-hint">|</span>جمع تعهد: <Num>{money(x.liability.total_rials)}</Num></p></Card>
-        <div className="flex flex-wrap gap-2 text-sm">{x.members_by_tier.map((t: any) => <span key={t.tier} className="rounded-full border px-3 py-1">{t.tier}: {faDigits(t.count)}</span>)}</div>
+        <Card><h2 className="mb-1 text-sm font-medium">اعضا به تفکیک سطح</h2>
+          <ReactECharts style={{ height: 240, width: "100%" }} option={{
+            ...baseOption({ legend: true, tooltipTrigger: "item" }),
+            series: [{ type: "pie", radius: ["45%", "72%"], data: x.members_by_tier.map((t: any, i: number) => ({ name: t.tier, value: t.count, itemStyle: { color: resolveColors(CHART_COLORS)[i % CHART_COLORS.length] } })),
+              label: { formatter: (p: any) => `${p.name}: ${faDigits(p.value)}`, color: "var(--hint)" } }],
+          }} /></Card>
         {x.campaigns.length > 0 && <Card className="text-sm"><h2 className="mb-1 font-medium">کمپین‌ها</h2>{x.campaigns.map((c: any) => <div key={c.id} className="flex justify-between border-b py-1"><span>{c.name}</span><span className="text-hint">استفاده <Num>{c.redeemed ?? 0}</Num><span className="mx-1">|</span>درآمد <Num>{money(c.revenue ?? 0)}</Num></span></div>)}</Card>}
       </>}
       <div className="space-y-2"><Input placeholder="جستجوی نام یا شماره عضویت" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" />

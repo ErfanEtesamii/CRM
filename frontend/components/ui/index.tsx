@@ -234,7 +234,8 @@ export function Kbd({ children }: { children: ReactNode }) { return <kbd classNa
 const AV = ["bg-brand-soft text-brand", "bg-teal-soft text-teal", "bg-warning-soft text-warning", "bg-success-soft text-success", "bg-purple-soft text-purple", "bg-info-soft text-info"];
 export function Avatar({ name, id, size = 32 }: { name?: string | null; id?: string; size?: number }) {
   const n = (name ?? "؟").trim();
-  const initials = n[0] || "؟";
+  const words = n.split(/\s+/).filter(Boolean);
+  const initials = words.length > 1 ? words[0][0] + words[1][0] : (n[0] || "؟");
   let h = 0; for (const c of id ?? n) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return <span aria-hidden title={n} style={{ width: size, height: size, fontSize: size * 0.4 }} className={cn("inline-flex shrink-0 items-center justify-center rounded-full font-bold", AV[h % AV.length])}>{initials}</span>;
 }

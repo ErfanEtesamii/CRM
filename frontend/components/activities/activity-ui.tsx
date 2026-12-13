@@ -207,7 +207,7 @@ export function LinksLine({ a }: { a: Activity }) {
 /** One activity line used in lists, My day and the item page. */
 export function ActivityLine({ a, ui, showDate = true }: { a: Activity; ui: ActivityUI; showDate?: boolean }) {
   return (
-    <div data-testid="activity-line" data-id={a.id} className={cn("flex items-start gap-2 rounded-lg border p-2 text-sm", a.overdue ? "border-danger bg-danger-soft" : "border-line")}>
+    <div data-testid="activity-line" data-id={a.id} className="flex items-start gap-2 rounded-lg border border-line p-2 text-sm">
       <input type="checkbox" checked={a.done} disabled={!a.can_edit || a.done} aria-label={`انجام ${a.title}`} className="mt-1"
         onChange={() => ui.complete(a)} />
       <TypeIcon icon={a.type?.icon} color={a.type?.color} label={a.type?.name} />
@@ -216,7 +216,7 @@ export function ActivityLine({ a, ui, showDate = true }: { a: Activity; ui: Acti
         <LinksLine a={a} />
       </div>
       <div className="flex shrink-0 flex-col items-end gap-0.5 text-xs text-hint">
-        <span className={cn("flex items-center gap-1", a.overdue && "font-bold text-danger")}><Clock size={11} />{showDate && `${isoToJ(a.due_date)} `}{timeText(a)}</span>
+        <span className={cn("flex items-center gap-1", a.overdue && "font-bold text-danger")}><Clock size={11} />{showDate && `${isoToJ(a.due_date)} `}{timeText(a)}{a.overdue && <span className="font-normal">(عقب‌افتاده)</span>}</span>
         <span className="flex items-center gap-1">
           {a.recurring && <Repeat size={11} aria-label="تکرارشونده" />}
           {a.chronic_delay && <Badge tone="amber">{faDigits(a.postponed_count)} تعویق</Badge>}

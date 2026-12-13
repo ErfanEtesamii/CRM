@@ -18,6 +18,8 @@
     "@tanstack/react-query": "^5.62.0",
     "clsx": "^2.1.1",
     "dayjs": "^1.11.13",
+    "echarts": "^6.1.0",
+    "echarts-for-react": "^3.1.0",
     "jalaliday": "^2.3.0",
     "lucide-react": "^0.468.0",
     "next": "15.5.29",

@@ -1,5 +1,26 @@
 # CHANGELOG
 
+## [0.13.2] — 2026-12-13 — Review 1 part B: focused deal page, kanban and list redesign, ECharts RTL, settings hub
+
+### Added
+- `echarts` + `echarts-for-react` with a shared RTL theme (`components/charts/theme.ts`: Vazirmatn font, Persian-digit formatter, y-axis on the right, RTL legend, 24–64 px bar widths). The report/dashboard chart and the club dashboard's members-by-tier donut now use it.
+- `<SearchInput>`-style polish aside, pipeline editor: breadcrumb header, 260 px stage cards, toggles (not checkboxes) for راکد / فاسد / مرحله پایانی with the day input next to the toggle, a sticky save bar, and an unsaved-changes guard (beforeunload + a confirm on «انصراف»).
+- Settings hub: every link is now an icon + one-line description row; added the missing «کاریزها» (pipeline editor) entry.
+- Side nav auto-collapses to the icon rail on `/deals`, `/cases` and `/forecast`, remembered separately from the rest of the app.
+
+### Changed
+- Deal/case detail page: the composer starts collapsed (one row of tabs + a single input) and expands in place; the AI bar is a single ghost button with a menu instead of a full-width bar; the right column now follows info → person/company → payments → club → profile → custom fields → involved people → linked cases.
+- Kanban: columns fill the window height and scroll on their own; headers are chevron-shaped (clip-path) in the stage colour; cards show at most 3 health/status signals (one icon by priority: overdue > no next activity > rotten > stagnant) instead of a side bar + dot; the whole card is a link; empty columns show a dashed drop zone.
+- Forecast: month columns fill the window height and highlight on drag-over.
+- Lists: overdue rows are plain again (only the time cell turns danger colour, with an «عقب‌افتاده» label) — same on «کارهای امروز من» and the activities list; the activities table merges person/mobile/company/deal/case into one «مرتبط با» column; deal/case list summary cards keep their filter behaviour but use a neutral background with a coloured number only, plus a 2 px accent ring when selected; amount columns never wrap.
+- `/deals` and `/cases` get a compact page header with the "معاملات"/"کارت‌ها" title.
+
+### Known gaps (documented, not implemented)
+- Playwright visual baselines and the docs/screens before/after folders were explicitly skipped for this pass (confirmed with the user) — verified instead via `tsc --noEmit`, both lints, and a dev-server compile/smoke check (no backend/Postgres available in this sandbox, so pages were checked up to the login screen only).
+- Club dashboard's monthly-joins line and members-vs-non-members revenue bars need a new backend aggregation endpoint that does not exist yet; only the tier donut (data already available) was built.
+- Goals progress bars were not converted to an ECharts widget; the existing bar + expected-pace marker was left as is.
+- The quick-filter "squeeze" panel mentioned in the review does not exist in the current deals/cases toolbar (no drawer to convert).
+
 ## [0.13.1] — 2026-12-13 — Review 1 part A: wire cross-part features, bidi/number fixes, search input, name normalization, single currency
 
 ### Added

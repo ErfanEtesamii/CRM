@@ -10,7 +10,7 @@ import { faDigits } from "@/lib/fa";
 import { isoToJ, todayIso, useActivityTypes, type Activity } from "@/lib/activities";
 import { useUsers } from "@/lib/pipelines";
 import { PageHeader } from "@/components/ui/page-header";
-import { Button, Card, cn, Empty, Select, ListSkeleton } from "@/components/ui";
+import { Avatar, Button, Card, cn, Empty, Select, ListSkeleton } from "@/components/ui";
 import FilterBuilder from "@/components/filter-builder";
 import { useActivityUI } from "@/components/activities/activity-ui";
 import CalendarView from "@/components/activities/calendar-view";
@@ -121,26 +121,31 @@ function Activities() {
                 <thead className="text-xs text-hint">
                   <tr className="border-b text-right">
                     <th className="w-8 p-2"><input type="checkbox" aria-label="انتخاب همه" checked={sel.length === rows.length} onChange={(e) => setSel(e.target.checked ? rows.map((r) => r.id) : [])} /></th>
-                    <th className="w-8" /><th className="p-2">عنوان</th><th className="p-2">اطلاعات</th><th className="p-2">زمان</th><th className="p-2">شخص</th><th className="p-2">موبایل</th>
-                    <th className="p-2">شرکت</th><th className="p-2">معامله</th><th className="p-2">کارت</th><th className="p-2">مسئول</th>
+                    <th className="w-8" /><th className="min-w-40 p-2">عنوان</th><th className="p-2">اطلاعات</th><th className="min-w-28 p-2">زمان</th>
+                    <th className="min-w-44 p-2">مرتبط با</th><th className="min-w-28 p-2">مسئول</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((a) => (
-                    <tr key={a.id} data-testid="activity-row" className={cn("border-b hover:bg-ov", a.overdue && "bg-danger-soft")}>
+                  {rows.map((a) => {
+                    const linked = a.deal ?? a.case;
+                    const linkedHref = a.deal ? `/deals/${a.deal.id}` : a.case ? `/cases/${a.case.id}` : null;
+                    return (
+                    <tr key={a.id} data-testid="activity-row" className="border-b hover:bg-ov">
                       <td className="p-2"><input type="checkbox" aria-label={`انتخاب ${a.title}`} checked={sel.includes(a.id)} onChange={(e) => setSel(e.target.checked ? [...sel, a.id] : sel.filter((x) => x !== a.id))} /></td>
                       <td><input type="checkbox" aria-label={`انجام ${a.title}`} checked={a.done} disabled={a.done || !a.can_edit} onChange={() => ui.complete(a)} /></td>
                       <td className="p-2"><button onClick={() => ui.openDetail(a.id)} className={cn("flex items-center gap-1 text-right font-medium hover:text-brand", a.done && "text-hint line-through")}><TypeIcon icon={a.type?.icon} color={a.type?.color} label={a.type?.name} />{a.title}</button></td>
                       <td className="p-2 text-xs text-hint">{a.has_description && "📝"} {a.comments > 0 && `💬${faDigits(a.comments)}`} {a.recurring && "🔁"} {a.chronic_delay && `⏳${faDigits(a.postponed_count)}`}</td>
-                      <td className={cn("whitespace-nowrap p-2", a.overdue && "font-bold text-danger")}>{isoToJ(a.due_date)} {a.due_time ? faDigits(a.due_time) : ""}</td>
-                      <td className="p-2">{a.person?.name ?? "—"}</td>
-                      <td className="ltr p-2 text-right">{a.person?.mobile ? <a className="text-brand" href={`tel:${a.person.mobile}`}>{faDigits(a.person.mobile)}</a> : "—"}</td>
-                      <td className="p-2">{a.company?.name ?? "—"}</td>
-                      <td className="p-2">{a.deal ? <a className="hover:text-brand" href={`/deals/${a.deal.id}`}>{a.deal.title}</a> : "—"}</td>
-                      <td className="p-2">{a.case ? <a className="hover:text-brand" href={`/cases/${a.case.id}`}>{a.case.title}</a> : "—"}</td>
-                      <td className="p-2">{a.owner.name}</td>
+                      <td className="whitespace-nowrap p-2">
+                        <span className={a.overdue ? "font-bold text-danger" : ""}>{isoToJ(a.due_date)} {a.due_time ? faDigits(a.due_time) : ""}</span>
+                        {a.overdue && <span className="mr-1 text-xs text-danger">(عقب‌افتاده)</span>}
+                      </td>
+                      <td className="p-2 text-xs">
+                        {a.person ? <p className="text-text">{a.person.name} {a.person.mobile && <a className="text-brand" href={`tel:${a.person.mobile}`}>📞</a>}</p> : a.company ? <p className="text-text">{a.company.name}</p> : <p className="text-hint">—</p>}
+                        {linked && linkedHref && <a className="block text-hint hover:text-brand" href={linkedHref}>{linked.title}</a>}
+                      </td>
+                      <td className="p-2"><span className="flex items-center gap-1.5 whitespace-nowrap"><Avatar name={a.owner.name} size={20} />{a.owner.name.split(/\s+/)[0]}</span></td>
                     </tr>
-                  ))}
+                  );})}
                 </tbody>
               </table>
             </div>

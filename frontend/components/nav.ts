@@ -1,4 +1,4 @@
-import { Award, BarChart3, Bot, CalendarCheck, ClipboardList, Contact, Gift, Handshake, Home, KanbanSquare, LayoutDashboard, LifeBuoy, Landmark, MessageSquare, Receipt, Settings, ShieldCheck, Store, Target, type LucideIcon } from "lucide-react";
+import { Award, BarChart3, Bot, CalendarCheck, ClipboardList, Contact, Copy, FileCog, FileSpreadsheet, FileUp, Gift, Handshake, History, Home, KanbanSquare, KeySquare, Landmark, LayoutDashboard, LifeBuoy, Link2, MessageSquare, Package, Receipt, Settings, ShieldCheck, Sparkles, Store, Tags, Target, Users, Users2, Workflow, type LucideIcon } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; match?: string[] };
 export type NavGroup = { key: string; label: string; items: NavItem[] };
@@ -53,29 +53,40 @@ export function isActive(path: string, it: NavItem) {
 }
 
 // Settings sub-navigation (the /settings hub)
-export const SETTINGS_GROUPS: { label: string; items: { href: string; label: string }[] }[] = [
+export const SETTINGS_GROUPS: { label: string; items: { href: string; label: string; icon: LucideIcon; desc: string }[] }[] = [
   { label: "کاربران و دسترسی", items: [
-    { href: "/settings/users", label: "کاربران" }, { href: "/settings/roles", label: "دسترسی عملیاتی" },
-    { href: "/settings/visibility", label: "مجوز مشاهده" }, { href: "/settings/teams", label: "تیم‌ها" },
+    { href: "/settings/users", label: "کاربران", icon: Users, desc: "دعوت، نقش و غیرفعال‌سازی کاربران" },
+    { href: "/settings/roles", label: "دسترسی عملیاتی", icon: KeySquare, desc: "نقش‌ها و مجوزهای هر عملیات" },
+    { href: "/settings/visibility", label: "مجوز مشاهده", icon: ShieldCheck, desc: "چه کسی چه مواردی را می‌بیند" },
+    { href: "/settings/teams", label: "تیم‌ها", icon: Users2, desc: "گروه‌بندی کاربران زیر یک مدیر" },
   ] },
   { label: "فروش و مالی", items: [
-    { href: "/settings/products", label: "محصولات" }, { href: "/settings/billing", label: "تنظیمات مالی" },
-    { href: "/settings/activity-types", label: "انواع فعالیت" }, { href: "/settings/lookups", label: "برچسب و دلایل" },
-    { href: "/settings/groups", label: "گروه‌بندی" }, { href: "/settings/assignment", label: "تخصیص خودکار" },
+    { href: "/settings/products", label: "محصولات", icon: Package, desc: "کاتالوگ محصولات و موجودی" },
+    { href: "/settings/billing", label: "تنظیمات مالی", icon: Landmark, desc: "فاکتور، پیش‌فاکتور و واحد نمایش مبالغ" },
+    { href: "/pipelines/edit", label: "کاریزها", icon: Workflow, desc: "ویرایش مراحل کاریز معاملات و کارت‌ها" },
+    { href: "/settings/activity-types", label: "انواع فعالیت", icon: CalendarCheck, desc: "انواع فعالیت و آیکون‌های آن‌ها" },
+    { href: "/settings/lookups", label: "برچسب و دلایل", icon: Tags, desc: "برچسب‌ها، شیوه آشنایی و دلایل شکست" },
+    { href: "/settings/groups", label: "گروه‌بندی", icon: FileCog, desc: "دسته‌بندی محصولات و موارد" },
+    { href: "/settings/assignment", label: "تخصیص خودکار", icon: Sparkles, desc: "قواعد تخصیص خودکار معاملات به کاربران" },
   ] },
   { label: "ارتباطات", items: [
-    { href: "/settings/sms", label: "تنظیمات پیامک" }, { href: "/settings/automation", label: "اتوماسیون" },
-    { href: "/settings/bots", label: "ربات‌ها" }, { href: "/settings/club", label: "تنظیمات باشگاه" },
+    { href: "/settings/sms", label: "تنظیمات پیامک", icon: MessageSquare, desc: "پنل پیامک، قالب‌ها و اعتبار" },
+    { href: "/settings/automation", label: "اتوماسیون", icon: Workflow, desc: "برنامه‌های پیگیری و اتوماسیون" },
+    { href: "/settings/bots", label: "ربات‌ها", icon: Bot, desc: "ربات تلگرام و بله" },
+    { href: "/settings/club", label: "تنظیمات باشگاه", icon: Gift, desc: "سطح‌ها، امتیاز و قواعد باشگاه مشتریان" },
   ] },
   { label: "یکپارچه‌سازی", items: [
-    { href: "/settings/sync", label: "همگام‌سازی سفارش‌ها" }, { href: "/settings/api", label: "API و وبهوک" },
-    { href: "/settings/migration", label: "مهاجرت از دیدار" },
+    { href: "/settings/sync", label: "همگام‌سازی سفارش‌ها", icon: Copy, desc: "اتصال به ووکامرس و همگام‌سازی موجودی" },
+    { href: "/settings/api", label: "API و وبهوک", icon: Link2, desc: "کلید API و اعلان رویدادها به سامانه‌های دیگر" },
+    { href: "/settings/migration", label: "مهاجرت از دیدار", icon: FileUp, desc: "ورود داده از دیدار" },
   ] },
   { label: "داده", items: [
-    { href: "/settings/import", label: "ورود اطلاعات" }, { href: "/settings/export", label: "خروجی" },
-    { href: "/settings/duplicates", label: "موارد تکراری" },
+    { href: "/settings/import", label: "ورود اطلاعات", icon: FileUp, desc: "ورود گروهی اشخاص، شرکت‌ها و معاملات" },
+    { href: "/settings/export", label: "خروجی", icon: FileSpreadsheet, desc: "دانلود خروجی‌های آماده‌شده" },
+    { href: "/settings/duplicates", label: "موارد تکراری", icon: Copy, desc: "یافتن و ادغام موارد تکراری" },
   ] },
   { label: "امنیت و سوابق", items: [
-    { href: "/settings/security", label: "امنیت" }, { href: "/settings/audit", label: "سوابق" },
+    { href: "/settings/security", label: "امنیت", icon: ShieldCheck, desc: "رمز عبور، ورود ناموفق و قفل حساب" },
+    { href: "/settings/audit", label: "سوابق", icon: History, desc: "تاریخچه تغییرات و ورودها" },
   ] },
 ];

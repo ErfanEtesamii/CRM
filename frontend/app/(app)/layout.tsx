@@ -83,24 +83,28 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const [drawer, setDrawer] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [online, setOnline] = useState(true);
+  // deals/cases/forecast are wide work screens: the rail defaults to the icon-only rail there, remembered
+  // separately per page type ("work" vs everywhere else) so a user choice on one doesn't affect the other.
+  const railKey = (p: string) => (/^\/(deals|cases|forecast)(\/|$)/.test(p) ? "faraz-rail-work" : "faraz-rail");
+  const railDefault = (p: string) => (railKey(p) === "faraz-rail-work" ? "1" : "0");
   useEffect(() => {
     if (!hasToken()) router.replace("/login"); else setReady(true);
   }, [router]);
-  useEffect(() => { try { setCollapsed(localStorage.getItem("faraz-rail") === "1"); } catch { /* ignore */ } }, []);
+  useEffect(() => { try { setCollapsed((localStorage.getItem(railKey(path)) ?? railDefault(path)) === "1"); } catch { /* ignore */ } }, [path]);
   useEffect(() => { setDrawer(false); }, [path]);
   useEffect(() => {
     setOnline(navigator.onLine);
     const on = () => setOnline(true), off = () => setOnline(false);
     window.addEventListener("online", on); window.addEventListener("offline", off);
-    const k = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if (e.key === "[" && !["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) setCollapsed((c) => { try { localStorage.setItem("faraz-rail", c ? "0" : "1"); } catch { /* ignore */ } return !c; }); };
+    const k = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if (e.key === "[" && !["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) setCollapsed((c) => { try { localStorage.setItem(railKey(path), c ? "0" : "1"); } catch { /* ignore */ } return !c; }); };
     window.addEventListener("keydown", k);
     return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); window.removeEventListener("keydown", k); };
-  }, []);
+  }, [path]);
   const me = useQuery({ queryKey: ["me"], queryFn: () => api("/auth/me"), enabled: ready });
   const billing = useBillingSettings();
   useEffect(() => { if (billing.data?.display_currency) setDisplayCurrency(billing.data.display_currency); }, [billing.data?.display_currency]);
   if (!ready) return null;
-  const toggleRail = () => setCollapsed((c) => { try { localStorage.setItem("faraz-rail", c ? "0" : "1"); } catch { /* ignore */ } return !c; });
+  const toggleRail = () => setCollapsed((c) => { try { localStorage.setItem(railKey(path), c ? "0" : "1"); } catch { /* ignore */ } return !c; });
 
   return (
     <div className="flex min-h-screen">

@@ -96,7 +96,7 @@ export default function BillingSettingsPage() {
       <section className="space-y-3 rounded-xl border p-4"><h2 className="font-bold">درگاه پرداخت آنلاین</h2>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <Select value={f.gateway_driver ?? ""} onChange={(e) => set("gateway_driver", e.target.value)} aria-label="درگاه"><option value="">بدون درگاه</option><option value="mock">درگاه آزمایشی (Mock)</option><option value="zarinpal">زرین‌پال</option><option value="idpay">آیدی‌پی</option></Select>
-          {["zarinpal", "idpay"].includes(f.gateway_driver) && <Input className="w-64" dir="ltr" placeholder="Merchant ID" value={f.gateway_config?.merchant_id ?? ""} onChange={(e) => set("gateway_config", { ...f.gateway_config, merchant_id: e.target.value })} aria-label="Merchant ID" />}
+          {["zarinpal", "idpay"].includes(f.gateway_driver) && <Input className="w-64" dir="ltr" placeholder="کد پذیرنده" value={f.gateway_config?.merchant_id ?? ""} onChange={(e) => set("gateway_config", { ...f.gateway_config, merchant_id: e.target.value })} aria-label="کد پذیرنده درگاه" />}
         </div>
         <p className="text-xs text-hint">کلیدها بعد از ذخیره فقط به‌صورت ماسک‌شده نمایش داده می‌شوند. اتصال واقعی درگاه در بخش استقرار انجام می‌شود.</p>
       </section>

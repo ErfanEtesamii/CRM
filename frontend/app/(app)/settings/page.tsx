@@ -19,7 +19,17 @@ export default function SettingsHub() {
           {groups.map((g) => (
             <Card key={g.label} title={g.label}>
               <ul className="space-y-0.5">
-                {g.items.map((i) => <li key={i.href}><Link href={i.href} className="block rounded-md px-2 py-2 text-sm hover:bg-ov hover:text-brand">{i.label}</Link></li>)}
+                {g.items.map((i) => (
+                  <li key={i.href}>
+                    <Link href={i.href} className="flex items-center gap-3 rounded-md px-2 py-2 text-sm hover:bg-ov hover:text-brand">
+                      <i.icon size={20} className="shrink-0 text-hint" aria-hidden />
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-medium">{i.label}</span>
+                        <span className="block truncate text-xs text-hint">{i.desc}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
               </ul>
             </Card>
           ))}

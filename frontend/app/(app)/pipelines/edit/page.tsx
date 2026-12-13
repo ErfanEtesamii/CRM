@@ -2,12 +2,13 @@
 // Pipeline editor (SPEC 4.2.6): name, «احتمال موفقیت معامله» and «شاخص فاسد کلی» toggles, one column per stage with
 // probability, «شاخص راکد» / «شاخص فاسد» toggles + days; ⊕ between stages, drag to reorder, delete with a target stage.
 import { Suspense, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { GripVertical, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, GripVertical, Plus, Trash2 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, toAsciiDigits } from "@/lib/fa";
-import { Button, Card, Info, Input, Modal, Select } from "@/components/ui";
+import { Button, Card, Info, Input, Modal, Select, Switch } from "@/components/ui";
 import { KIND, usePipelines, type Kind } from "@/lib/pipelines";
 
 type S = { id?: string; key: string; name: string; emoji: string; description: string; default_probability: number;
@@ -38,17 +39,27 @@ function Editor() {
   const [delOpen, setDelOpen] = useState(false);
   const [err, setErr] = useState("");
   const [drag, setDrag] = useState<number | null>(null);
+  const [dirty, setDirty] = useState(false);
   const loaded = pipes.data?.items.find((p) => p.id === id);
   useEffect(() => {
     if (!loaded) return;
     setName(loaded.name); setUseProb(loaded.use_probability); setRotten(loaded.global_rotten_days);
     setStages(loaded.stages.map((s) => ({ ...s, key: s.id, emoji: s.emoji ?? "", description: s.description ?? "" })));
+    setDirty(false);
   }, [loaded]);
-  const set = (i: number, patch: Partial<S>) => setStages(stages.map((s, j) => (j === i ? { ...s, ...patch } : s)));
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+  const back = () => { if (dirty && !confirm("تغییرات ذخیره‌نشده از بین می‌روند. ادامه می‌دهید؟")) return; router.back(); };
+  const set = (i: number, patch: Partial<S>) => { setDirty(true); setStages(stages.map((s, j) => (j === i ? { ...s, ...patch } : s))); };
   function removeStage(i: number) {
     const s = stages[i];
     const n = s.id ? counts.data?.[s.id] ?? 0 : 0;
     if (s.id && n > 0) return setAsk({ stage: s, count: n });
+    setDirty(true);
     if (s.id) setRemoved({ ...removed, [s.id]: null });
     setStages(stages.filter((_, j) => j !== i));
   }
@@ -57,7 +68,7 @@ function Editor() {
     const a = [...stages];
     const [m] = a.splice(drag, 1);
     a.splice(to, 0, m);
-    setStages(a); setDrag(null);
+    setDirty(true); setStages(a); setDrag(null);
   }
   async function save() {
     setErr("");
@@ -67,6 +78,7 @@ function Editor() {
       const r = await api(id ? `/pipelines/${id}` : "/pipelines", { method: id ? "PUT" : "POST", json: body });
       await api(`/pipelines/${r.id}/use`, { method: "POST" });
       await qc.invalidateQueries({ queryKey: ["pipelines", kind] });
+      setDirty(false);
       router.push(`${KIND[kind].base}?pipeline=${r.id}`);
     } catch (e) { setErr((e as ApiError).message); }
   }
@@ -79,21 +91,27 @@ function Editor() {
   }
   const others = (pipes.data?.items ?? []).filter((p) => p.id !== id);
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-20">
+      <div className="flex items-center gap-1 text-xs text-hint">
+        <Link href="/settings" className="hover:text-brand">تنظیمات</Link><ChevronLeft size={12} aria-hidden />
+        <Link href={KIND[kind].base} className="hover:text-brand">کاریزها</Link><ChevronLeft size={12} aria-hidden />
+        <span>{id ? "ویرایش کاریز" : "کاریز جدید"}</span>
+      </div>
+      <h1 className="text-xl font-bold">{id ? `ویرایش کاریز «${name || "بدون نام"}»` : "کاریز جدید"}</h1>
       <div className="flex flex-wrap items-end gap-4">
-        <div className="w-72"><label className="text-sm text-hint" htmlFor="pname">نام کاریز</label><Input id="pname" value={name} onChange={(e) => setName(e.target.value)} /></div>
+        <div className="w-72"><label className="text-sm text-hint" htmlFor="pname">نام کاریز</label><Input id="pname" value={name} onChange={(e) => { setDirty(true); setName(e.target.value); }} /></div>
         {kind === "deal" && (
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={useProb} onChange={(e) => setUseProb(e.target.checked)} /> احتمال موفقیت معامله
+          <label className="flex items-center gap-2 text-sm"><Switch checked={useProb} onChange={(v) => { setDirty(true); setUseProb(v); }} label="احتمال موفقیت معامله" /> احتمال موفقیت معامله
             <Info text="هر مرحله یک احتمال پیش‌فرض دارد؛ با ورود معامله به مرحله، احتمال آن تنظیم می‌شود و در پیش‌بینی، جمع وزنی از آن ساخته می‌شود." /></label>
         )}
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rotten !== null} onChange={(e) => setRotten(e.target.checked ? 30 : null)} /> شاخص فاسد کلی
+        <label className="flex items-center gap-2 text-sm"><Switch checked={rotten !== null} onChange={(v) => { setDirty(true); setRotten(v ? 30 : null); }} label="شاخص فاسد کلی" /> شاخص فاسد کلی
+          {rotten !== null && <Input className="w-20" value={faDigits(rotten)} onChange={(e) => { setDirty(true); setRotten(Math.max(1, num(e.target.value))); }} aria-label="روزهای شاخص فاسد کلی" />}
           <Info text="اگر یک مورد این تعداد روز هیچ فعالیتی نداشته باشد «فاسد» حساب می‌شود؛ مرحله‌هایی که شاخص فاسد خودشان را دارند از عدد خودشان استفاده می‌کنند." /></label>
-        {rotten !== null && <Input className="w-24" value={faDigits(rotten)} onChange={(e) => setRotten(Math.max(1, num(e.target.value)))} aria-label="روزهای شاخص فاسد کلی" />}
       </div>
       <div className="flex items-stretch gap-1 overflow-x-auto pb-4">
         {stages.map((s, i) => (
           <div key={s.key} className="flex items-stretch gap-1">
-            <Card className="w-60 shrink-0 space-y-2 text-sm" >
+            <Card className="w-[260px] shrink-0 space-y-2 text-sm" >
               <div draggable onDragStart={() => setDrag(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => drop(i)} className="flex cursor-grab items-center gap-1 text-hint" aria-label="جابه‌جایی"><GripVertical size={14} /> مرحله {faDigits(i + 1)}</div>
               <div className="flex gap-1">
                 <Input className="w-12 text-center" value={s.emoji} onChange={(e) => set(i, { emoji: e.target.value })} aria-label="ایموجی" placeholder="🙂" />
@@ -104,13 +122,13 @@ function Editor() {
                 <label className="flex items-center justify-between">احتمال <Info text="احتمال پیش‌فرض موفقیت معاملاتی که وارد این مرحله می‌شوند." />
                   <Input className="w-20" value={faDigits(s.default_probability)} onChange={(e) => set(i, { default_probability: Math.min(100, num(e.target.value)) })} aria-label="احتمال" /></label>
               )}
-              <label className="flex items-center gap-2"><input type="checkbox" checked={s.stagnant_days !== null} onChange={(e) => set(i, { stagnant_days: e.target.checked ? 7 : null })} /> شاخص راکد
+              <label className="flex items-center gap-2"><Switch checked={s.stagnant_days !== null} onChange={(v) => set(i, { stagnant_days: v ? 7 : null })} label="شاخص راکد" /> شاخص راکد
+                {s.stagnant_days !== null && <Input className="w-16" value={faDigits(s.stagnant_days)} onChange={(e) => set(i, { stagnant_days: Math.max(1, num(e.target.value)) })} aria-label="روزهای راکد" />}
                 <Info text="اگر یک مورد بیش از این تعداد روز در این مرحله بماند، با نماد ساعت شنی «راکد» نشان داده می‌شود." /></label>
-              {s.stagnant_days !== null && <Input value={faDigits(s.stagnant_days)} onChange={(e) => set(i, { stagnant_days: Math.max(1, num(e.target.value)) })} aria-label="روزهای راکد" />}
-              <label className="flex items-center gap-2"><input type="checkbox" checked={s.rotten_days !== null} onChange={(e) => set(i, { rotten_days: e.target.checked ? 14 : null })} /> شاخص فاسد
+              <label className="flex items-center gap-2"><Switch checked={s.rotten_days !== null} onChange={(v) => set(i, { rotten_days: v ? 14 : null })} label="شاخص فاسد" /> شاخص فاسد
+                {s.rotten_days !== null && <Input className="w-16" value={faDigits(s.rotten_days)} onChange={(e) => set(i, { rotten_days: Math.max(1, num(e.target.value)) })} aria-label="روزهای فاسد" />}
                 <Info text="اگر یک مورد در این مرحله این تعداد روز هیچ فعالیتی نداشته باشد «فاسد» می‌شود." /></label>
-              {s.rotten_days !== null && <Input value={faDigits(s.rotten_days)} onChange={(e) => set(i, { rotten_days: Math.max(1, num(e.target.value)) })} aria-label="روزهای فاسد" />}
-              <label className="flex items-center gap-2"><input type="checkbox" checked={s.is_final} onChange={(e) => set(i, { is_final: e.target.checked })} /> مرحله پایانی
+              <label className="flex items-center gap-2"><Switch checked={s.is_final} onChange={(v) => set(i, { is_final: v })} label="مرحله پایانی" /> مرحله پایانی
                 <Info text="با ورود معامله به این مرحله، «موفق شد» پیشنهاد می‌شود." /></label>
               {s.id ? (
                 <label className="flex items-center justify-between gap-2 text-sm">برنامه پیگیری مرحله
@@ -124,14 +142,15 @@ function Editor() {
               {s.id && counts.data?.[s.id] ? <p className="text-xs text-hint">{faDigits(counts.data[s.id])} مورد در این مرحله</p> : null}
               <Button variant="ghost" className="w-full text-danger" disabled={stages.length === 1} onClick={() => removeStage(i)}><Trash2 size={14} /> حذف مرحله</Button>
             </Card>
-            <button aria-label="افزودن مرحله" title="افزودن مرحله" className="self-center rounded-full border bg-card p-1 text-brand hover:bg-brand-soft" onClick={() => { const a = [...stages]; a.splice(i + 1, 0, blank()); setStages(a); }}><Plus size={14} /></button>
+            <button aria-label="افزودن مرحله" title="افزودن مرحله" className="self-center rounded-full border bg-card p-1 text-brand hover:bg-brand-soft" onClick={() => { setDirty(true); const a = [...stages]; a.splice(i + 1, 0, blank()); setStages(a); }}><Plus size={14} /></button>
           </div>
         ))}
       </div>
       {err && <p className="text-sm text-danger" role="alert">{err}</p>}
-      <div className="flex gap-2">
+      <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-2 border-t bg-card p-3 shadow-pop lg:start-[248px]">
         <Button onClick={save}>ذخیره</Button>
-        <Button variant="ghost" onClick={() => router.back()}>انصراف</Button>
+        <Button variant="ghost" onClick={back}>انصراف</Button>
+        {dirty && <span className="text-xs text-hint">تغییرات ذخیره‌نشده</span>}
         {id && <Button variant="danger" className="mr-auto" onClick={() => setDelOpen(true)}>حذف کاریز</Button>}
       </div>
       <Modal open={!!ask} onClose={() => setAsk(null)} title="حذف مرحله">

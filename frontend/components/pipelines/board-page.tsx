@@ -64,7 +64,8 @@ export default function BoardPage({ kind }: { kind: Kind }) {
   const views: [View, string][] = kind === "deal" ? [["kanban", "کاریز"], ["list", "لیست"], ["forecast", "پیش‌بینی"]] : [["kanban", "کاریز"], ["list", "لیست"]];
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex min-h-12 flex-wrap items-center gap-2">
+        <h1 className="ms-1 text-base font-bold">{KIND[kind].many}</h1>
         <div className="relative">
           <button onClick={() => setSwitcher((s) => !s)} className="flex items-center gap-1 rounded-lg border bg-card px-3 py-2 text-sm font-bold " aria-haspopup="listbox" aria-expanded={switcher}>
             {view === "list" && !pid ? `همه ${KIND[kind].many}` : pipe?.name} <ChevronDown size={14} />

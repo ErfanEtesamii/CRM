@@ -4,8 +4,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
-import { faDigits, money } from "@/lib/fa";
-import { Empty, ListSkeleton } from "@/components/ui";
+import { money } from "@/lib/fa";
+import { Empty, ListSkeleton, Num } from "@/components/ui";
 import ItemCard from "@/components/pipelines/item-card";
 import QuickAdd from "@/components/pipelines/quick-add";
 import { cleanQuick, type Card, type Kind, type Quick } from "@/lib/pipelines";
@@ -56,27 +56,32 @@ export default function Kanban({ kind, pipelineId, quick, todayOnly, q, filter, 
   if (board.isLoading) return <div className="flex gap-3 overflow-hidden" role="status" aria-label="در حال بارگذاری">{Array.from({ length: 5 }, (_, i) => <div key={i} className="w-64 shrink-0 space-y-2 rounded-xl bg-card p-3"><div className="skeleton h-5 w-2/3" />{[0, 1, 2].map((k) => <div key={k} className="skeleton h-20" />)}</div>)}</div>;
   if (board.error) return <Empty title="خطا" hint={(board.error as Error).message} />;
   return (
-    <div className="flex gap-3 overflow-x-auto pb-4" role="list" aria-label="کاریز">
+    <div className="flex h-[calc(100vh-13rem)] gap-3 overflow-x-auto pb-2" role="list" aria-label="کاریز">
       {cols.map((c, i) => (
         <section key={c.stage.id} role="listitem" aria-label={c.stage.name} data-testid="stage-column" data-stage={c.stage.name}
           onDragOver={(e) => { e.preventDefault(); setOver(c.stage.id); }} onDragLeave={() => setOver(null)} onDrop={() => drop(c.stage.id)}
-          className={`flex w-72 shrink-0 flex-col overflow-hidden rounded-xl border bg-ov4 transition-colors duration-150 ${over === c.stage.id ? "border-accent border-dashed bg-brand-soft" : "border-line"}`}>
-          <span className="h-[3px] w-full" style={{ background: STAGE_COLORS[i % STAGE_COLORS.length] }} aria-hidden />
-          <header className="px-3 pb-2 pt-3" title={c.stage.description || undefined}>
-            <div className="flex items-center gap-2">
-              <p className="min-w-0 flex-1 truncate text-sm font-bold">{c.stage.emoji} {c.stage.name}</p>
-              <span className="rounded-full bg-ov8 px-2 py-0.5 text-xs font-medium num">{faDigits(c.count)}</span>
-            </div>
-            {c.sum !== null && kind === "deal" && <p className="mt-0.5 text-xs text-hint num">{money(c.sum)}</p>}
+          className={`flex h-full w-72 shrink-0 flex-col overflow-hidden rounded-xl border bg-ov4 transition-colors duration-150 ${over === c.stage.id ? "border-accent border-dashed bg-brand-soft" : "border-line"}`}>
+          <header className="sticky top-0 z-10 px-4 py-2 text-on-accent [clip-path:polygon(0_0,94%_0,100%_50%,94%_100%,0_100%,6%_50%)]" title={c.stage.description || undefined}
+            style={{ background: STAGE_COLORS[i % STAGE_COLORS.length] }}>
+            <p className="truncate text-sm font-bold">{c.stage.emoji} {c.stage.name}</p>
+            <p className="flex items-center gap-2 text-xs opacity-90">
+              <span className="num"><Num>{c.count}</Num> مورد</span>
+              {c.sum !== null && kind === "deal" && <span className="num"><Num>{money(c.sum)}</Num></span>}
+            </p>
           </header>
-          <div className="flex max-h-[70vh] flex-col gap-2 overflow-y-auto px-2 pb-2"
+          <div className="flex flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2 pt-2"
             onScroll={(e) => { const t = e.currentTarget; if (t.scrollTop + t.clientHeight > t.scrollHeight - 40) more(i); }}>
             {i === 0 && <QuickAdd kind={kind} pipelineId={pipelineId} onDone={() => board.refetch()} />}
             {c.items.map((card) => (
               <ItemCard key={card.id ?? card.title} c={card} draggable={!card.masked}
                 onDragStart={(e) => { drag.current = { card, from: c.stage.id }; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", card.id); }} />
             ))}
-            {c.items.length < c.count && <button className="text-xs text-brand" onClick={() => more(i)}>نمایش بیشتر ({faDigits(c.items.length)} از {faDigits(c.count)})</button>}
+            {c.items.length < c.count && <button className="text-xs text-brand" onClick={() => more(i)}>نمایش بیشتر (<Num>{c.items.length}</Num> از <Num>{c.count}</Num>)</button>}
+            {c.items.length === 0 && (
+              <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-line p-4 text-center text-xs text-hint">
+                موردی نیست — بکشید و رها کنید
+              </div>
+            )}
           </div>
         </section>
       ))}

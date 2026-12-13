@@ -7,7 +7,7 @@ import { Columns3 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
 import { jDate, jDateTime } from "@/lib/jalali";
-import { Badge, Button, Card as Box, Empty, Modal, Num, Select, ListSkeleton } from "@/components/ui";
+import { Badge, Button, Card as Box, cn, Empty, Modal, Num, Select, ListSkeleton } from "@/components/ui";
 import { HealthIcons } from "@/components/pipelines/item-card";
 import SendDialog from "@/components/sms/send-dialog";
 import { cleanQuick, KIND, useLookup, usePipelines, useUsers, type Card, type Kind, type Quick } from "@/lib/pipelines";
@@ -67,7 +67,7 @@ export default function ListView({ kind, pipelineId, quick, q, filter, refreshKe
       case "title": return <Link className="font-medium text-brand hover:underline" href={`${KIND[kind].base}/${it.id}`}>{it.title}</Link>;
       case "tags": return <div className="flex flex-wrap gap-1">{it.tags.map((t) => <span key={t.id} className="rounded-full px-2 text-xs text-on-solid" style={{ background: t.color }}>{t.name}</span>)}</div>;
       case "created_at": return jDate(it.created_at);
-      case "amount": return it.amount === null ? "—" : money(it.amount);
+      case "amount": return <span className="whitespace-nowrap">{it.amount === null ? "—" : money(it.amount)}</span>;
       case "health": return <HealthIcons h={it.health} />;
       case "next_activity_at": return it.next_activity_at ? jDateTime(it.next_activity_at) : "—";
       case "expected_close_date": return it.expected_close_date ? jDate(it.expected_close_date) : "—";
@@ -80,14 +80,18 @@ export default function ListView({ kind, pipelineId, quick, q, filter, refreshKe
     <div className="space-y-3">
       {s && (
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4" aria-label="خلاصه">
-          {statuses.map(([k, l]) => (
-            <button key={k} onClick={() => setStatus(k === "total" ? [] : [k])} aria-pressed={k === "total" ? !status.length : status.includes(k)}
-              className={`rounded-xl border p-3 text-right ${k === "won" ? "border-success bg-success-soft" : k === "lost" ? "border-danger bg-danger-soft" : k === "open" ? "border-brand bg-brand-soft" : "bg-card"} ${(k === "total" ? !status.length : status.includes(k)) ? "ring-2 ring-accent" : ""}`}>
-              <p className="text-xs text-hint">{l}</p>
-              <p className="font-bold">{faDigits(s[k]?.count ?? 0)} مورد</p>
-              {kind === "deal" && <p className="text-xs">{money(s[k]?.sum ?? 0)}</p>}
-            </button>
-          ))}
+          {statuses.map(([k, l]) => {
+            const active = k === "total" ? !status.length : status.includes(k);
+            const numTone = k === "won" ? "text-success" : k === "lost" ? "text-danger" : k === "open" ? "text-brand" : "text-text";
+            return (
+              <button key={k} onClick={() => setStatus(k === "total" ? [] : [k])} aria-pressed={active}
+                className={`rounded-xl border bg-card p-3 text-right ${active ? "ring-2 ring-accent border-accent" : "border-line"}`}>
+                <p className="text-xs text-hint">{l}</p>
+                <p className={`font-bold ${numTone}`}>{faDigits(s[k]?.count ?? 0)} مورد</p>
+                {kind === "deal" && <p className="text-xs text-hint">{money(s[k]?.sum ?? 0)}</p>}
+              </button>
+            );
+          })}
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
@@ -124,7 +128,12 @@ export default function ListView({ kind, pipelineId, quick, q, filter, refreshKe
             <thead className="bg-card text-hint "><tr>
               <th className="w-8 p-2"><input type="checkbox" aria-label="انتخاب همه" checked={sel.length > 0 && sel.length === items.filter((i) => i.id).length}
                 onChange={(e) => setSel(e.target.checked ? items.filter((i) => i.id).map((i) => i.id) : [])} /></th>
-              {cols.map((c) => <th key={c} className="p-2 text-right font-medium">{COLS.find((x) => x[0] === c)?.[1]}</th>)}
+              {cols.map((c) => (
+                <th key={c} className={cn("p-2 text-right font-medium", c === "amount" && "min-w-[120px] whitespace-nowrap")}>
+                  {COLS.find((x) => x[0] === c)?.[1]}
+                  {c === "health" && <span title="فعالیت بعدی ندارد، عقب‌افتاده، راکد، فاسد شده" aria-label="راهنمای ستون سلامت" className="mr-1 cursor-help text-hint">ⓘ</span>}
+                </th>
+              ))}
             </tr></thead>
             <tbody>
               {items.map((it, i) => it.masked ? (
