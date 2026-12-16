@@ -5,12 +5,11 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Columns3, Filter, Plus, Star } from "lucide-react";
+import { Building2, Columns3, Filter, Plus, Star, Users, UsersRound } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
 import { jDate } from "@/lib/jalali";
-import { PageHeader } from "@/components/ui/page-header";
-import { Badge, Button, Card, Empty, Input, Modal, Select } from "@/components/ui";
+import { Badge, Button, Card, Empty, Glance, Input, Modal, Num, Select } from "@/components/ui";
 import FilterBuilder from "@/components/filter-builder";
 import ContactForm from "@/components/people/contact-form";
 import SendDialog from "@/components/sms/send-dialog";
@@ -110,8 +109,12 @@ function PeopleList() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="اشخاص و شرکت‌ها" description="مخاطبان، سازمان‌ها و گروه‌بندی آن‌ها." className="!mb-0"
-        actions={<><Button variant="outline" onClick={exportNow}>خروجی اکسل</Button><Button onClick={() => setCreate(true)}><Plus size={16} /> {entity === "person" ? "شخص جدید" : "شرکت جدید"}</Button></>} />
+      <Glance title="اشخاص و شرکت‌ها" description="مخاطبان، سازمان‌ها و گروه‌بندی آن‌ها." icon={entity === "person" ? Users : Building2}
+        actions={<><Button variant="outline" onClick={exportNow}>خروجی اکسل</Button><Button onClick={() => setCreate(true)}><Plus size={16} /> {entity === "person" ? "شخص جدید" : "شرکت جدید"}</Button></>}
+        groups={list.data ? [{ caption: entity === "person" ? "اشخاص" : "شرکت‌ها", tiles: [
+          { label: entity === "person" ? "شخص" : "شرکت", value: <Num>{faDigits(list.data.total ?? 0)}</Num>, icon: entity === "person" ? Users : Building2, tone: "brand", zero: !list.data.total },
+          { label: "گروه", value: <Num>{faDigits(Array.isArray(groups.data) ? groups.data.length : 0)}</Num>, icon: UsersRound, tone: "info", zero: !(Array.isArray(groups.data) && groups.data.length) },
+        ] }] : []} />
       <div className="flex flex-wrap items-center gap-2">
         <div role="tablist" className="flex rounded-lg border bg-card p-0.5 ">
           {(["person", "company"] as Entity[]).map((e) => (

@@ -5,6 +5,8 @@ import { forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttribut
 import { cn } from "./cn";
 export { cn };
 export { ToastProvider, useFlash, useToast } from "./toast";
+export { Glance } from "./glance";
+export type { GlanceGroup, GlanceTile, GlanceTone } from "./glance";
 
 /* ---------- Num ----------
    Every number, amount, percent, phone and date renders inside this: LTR-isolated with <bdi>, so the bidi

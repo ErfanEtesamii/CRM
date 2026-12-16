@@ -6,22 +6,12 @@ import { Clock3, Inbox, MessageSquareText, ShieldAlert, Timer, type LucideIcon }
 import { api } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { jDateTime } from "@/lib/jalali";
-import { Badge, Button, Card, Empty, Select, ListSkeleton, Num, Textarea, cn } from "@/components/ui";
-import { PageHeader } from "@/components/ui/page-header";
+import { Badge, Button, Card, Empty, Glance, Select, ListSkeleton, Num, Textarea, cn } from "@/components/ui";
 
 const ST: Record<string, string> = { new: "جدید", in_progress: "در حال بررسی", waiting: "منتظر مشتری", resolved: "حل شده", closed: "بسته" };
 const PR: Record<string, string> = { low: "کم", medium: "متوسط", high: "زیاد", urgent: "فوری" };
 const PR_BAR: Record<string, string> = { low: "var(--hint)", medium: "var(--accent-2)", high: "var(--accent)", urgent: "var(--red-solid)" };
 const ST_TONE: Record<string, "brand" | "info" | "warning" | "success" | "neutral"> = { new: "brand", in_progress: "info", waiting: "warning", resolved: "success", closed: "neutral" };
-
-function Stat({ icon: I, label, value, tone }: { icon: LucideIcon; label: string; value: React.ReactNode; tone: string }) {
-  return (
-    <div className="flex items-center gap-4 rounded-2xl border border-line bg-card p-4 shadow-sm">
-      <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-xl", tone)} aria-hidden><I size={22} /></span>
-      <div><div className="text-xs text-hint">{label}</div><div className="text-2xl font-extrabold"><Num>{value}</Num></div></div>
-    </div>
-  );
-}
 
 export default function Tickets() {
   const qc = useQueryClient();
@@ -34,13 +24,19 @@ export default function Tickets() {
   const min = (v: any) => (v == null ? "—" : faDigits(v));
   return (
     <div className="space-y-5">
-      <PageHeader title="پشتیبانی و تیکت‌ها" description="درخواست‌های مشتریان، مهلت پاسخ و وضعیت رسیدگی." />
-      {rep.data && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat icon={Inbox} label="تیکت‌های ۳۰ روز اخیر" value={faDigits(rep.data.total)} tone="bg-brand-soft text-brand" />
-        <Stat icon={Timer} label="میانه‌ی پاسخ اول (دقیقه)" value={min(rep.data.median_first_response_min)} tone="bg-info-soft text-info" />
-        <Stat icon={Clock3} label="میانه‌ی زمان حل (دقیقه)" value={min(rep.data.median_resolution_min)} tone="bg-success-soft text-success" />
-        <Stat icon={ShieldAlert} label="نرخ تخطی از SLA" value={`${faDigits(rep.data.sla_breach_rate)}٪`} tone="bg-danger-soft text-danger" />
-      </div>}
+      <Glance title="پشتیبانی و تیکت‌ها" description="درخواست‌های مشتریان، مهلت پاسخ و وضعیت رسیدگی." icon={Inbox}
+        groups={[
+          ...(rep.data ? [{ caption: "۳۰ روز اخیر", tiles: [
+            { label: "تیکت", value: <Num>{faDigits(rep.data.total)}</Num>, icon: Inbox, tone: "brand" as const, zero: !rep.data.total },
+            { label: "پاسخ اول (دقیقه)", value: <Num>{min(rep.data.median_first_response_min)}</Num>, icon: Timer, tone: "info" as const },
+            { label: "زمان حل (دقیقه)", value: <Num>{min(rep.data.median_resolution_min)}</Num>, icon: Clock3, tone: "success" as const },
+            { label: "تخطی از SLA", value: <Num>{`${faDigits(rep.data.sla_breach_rate)}٪`}</Num>, icon: ShieldAlert, tone: "danger" as const, zero: !rep.data.sla_breach_rate },
+          ] }] : []),
+          { caption: "فهرست فعلی", tiles: [
+            { label: "باز", value: <Num>{faDigits((list.data ?? []).filter((t) => !["resolved", "closed"].includes(t.status)).length)}</Num>, icon: MessageSquareText, tone: "warning", zero: !(list.data ?? []).some((t) => !["resolved", "closed"].includes(t.status)) },
+            { label: "فقط SLA", value: <Num>{faDigits((list.data ?? []).filter((t) => t.sla?.first_breached || t.sla?.resolve_breached).length)}</Num>, icon: ShieldAlert, tone: "danger", zero: !(list.data ?? []).some((t) => t.sla?.first_breached || t.sla?.resolve_breached), onClick: () => setF({ ...f, breached: !f.breached }), selected: f.breached },
+          ] },
+        ]} />
 
       <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-card p-3 shadow-sm">
         <Select aria-label="وضعیت" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}><option value="">همه وضعیت‌ها</option>{Object.entries(ST).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>

@@ -4,24 +4,13 @@
 // club tasks such as VIP birthdays.
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { AtSign, CalendarPlus, Gift, Plus, Target } from "lucide-react";
+import { AlertTriangle, AtSign, CalendarCheck, CalendarPlus, Gift, HeartPulse, ListChecks, Plus, Target } from "lucide-react";
 import { api } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { ago } from "@/lib/jalali";
-import { Button, Card, CardSkeleton, cn, Empty, ListSkeleton } from "@/components/ui";
-import { PageHeader } from "@/components/ui/page-header";
+import { Button, Card, CardSkeleton, cn, Empty, Glance, ListSkeleton, Num } from "@/components/ui";
 import { HealthIcons } from "@/components/pipelines/item-card";
 import { ActivityLine, useActivityUI } from "@/components/activities/activity-ui";
-
-const KPI_TONE = { brand: "bg-brand-soft text-brand", danger: "bg-danger-soft text-danger", warning: "bg-warning-soft text-warning", success: "bg-success-soft text-success" } as const;
-function Kpi({ href, label, value, tone }: { href: string; label: string; value: number; tone: keyof typeof KPI_TONE }) {
-  return (
-    <a href={href} className="group flex items-center gap-3 rounded-xl border border-line bg-card p-4 shadow-sm transition duration-150 hover:-translate-y-0.5 hover:shadow-lift">
-      <span className={`flex h-12 min-w-12 items-center justify-center rounded-lg px-2 text-2xl font-extrabold num ${KPI_TONE[tone]}`}>{faDigits(value)}</span>
-      <span className="text-sm font-medium text-hint group-hover:text-text">{label}</span>
-    </a>
-  );
-}
 
 export default function MyDay() {
   const me = useQuery<any>({ queryKey: ["me"], queryFn: () => api("/auth/me") });
@@ -33,16 +22,14 @@ export default function MyDay() {
   return (
     <div className="space-y-4">
       {ui.modals}
-      <PageHeader title="کارهای امروز من" description={`سلام ${me.data?.full_name ?? ""}؛ ${day?.date_text ?? ""}`}
-        actions={<Button onClick={() => ui.openNew()}><Plus size={16} aria-hidden /> افزودن فعالیت</Button>} />
-      {day && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Kpi href="#myday-today" label="امروز" value={day.today.length} tone="brand" />
-          <Kpi href="#myday-overdue" label="عقب‌افتاده" value={day.overdue_total ?? day.overdue.length} tone={(day.overdue_total ?? day.overdue.length) > 0 ? "danger" : "success"} />
-          <Kpi href="#myday-no-next" label="بدون قدم بعدی" value={day.no_next.length} tone={day.no_next.length > 0 ? "warning" : "success"} />
-          <Kpi href="#myday-unhealthy" label="راکد و فاسد" value={day.unhealthy.length} tone={day.unhealthy.length > 0 ? "warning" : "success"} />
-        </div>
-      )}
+      <Glance title="کارهای امروز من" description={`سلام ${me.data?.full_name ?? ""}؛ ${day?.date_text ?? ""}`}
+        actions={<Button onClick={() => ui.openNew()}><Plus size={16} aria-hidden /> افزودن فعالیت</Button>}
+        groups={day ? [{ caption: "وضعیت من", tiles: [
+          { label: "امروز", value: <Num>{faDigits(day.today.length)}</Num>, icon: CalendarCheck, tone: "brand", zero: day.today.length === 0, href: "#myday-today" },
+          { label: "عقب‌افتاده", value: <Num>{faDigits(day.overdue_total ?? day.overdue.length)}</Num>, icon: AlertTriangle, tone: "danger", zero: (day.overdue_total ?? day.overdue.length) === 0, href: "#myday-overdue" },
+          { label: "بدون قدم بعدی", value: <Num>{faDigits(day.no_next.length)}</Num>, icon: ListChecks, tone: "warning", zero: day.no_next.length === 0, href: "#myday-no-next" },
+          { label: "راکد و فاسد", value: <Num>{faDigits(day.unhealthy.length)}</Num>, icon: HeartPulse, tone: "warning", zero: day.unhealthy.length === 0, href: "#myday-unhealthy" },
+        ] }] : []} />
       {!day ? <CardSkeleton n={4} /> : (
         <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
           <div className="space-y-4">

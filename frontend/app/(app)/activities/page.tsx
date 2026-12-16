@@ -4,13 +4,12 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, List, Plus } from "lucide-react";
+import { AlertTriangle, CalendarCheck, CalendarDays, List, ListChecks, Plus } from "lucide-react";
 import { api } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { isoToJ, todayIso, useActivityTypes, type Activity } from "@/lib/activities";
 import { useUsers } from "@/lib/pipelines";
-import { PageHeader } from "@/components/ui/page-header";
-import { Avatar, Button, Card, cn, Empty, Select, ListSkeleton } from "@/components/ui";
+import { Avatar, Button, Card, cn, Empty, Glance, Num, Select, ListSkeleton } from "@/components/ui";
 import FilterBuilder from "@/components/filter-builder";
 import { useActivityUI } from "@/components/activities/activity-ui";
 import CalendarView from "@/components/activities/calendar-view";
@@ -56,14 +55,19 @@ function Activities() {
   return (
     <div className="space-y-4">
       {ui.modals}
-      <PageHeader title="فعالیت‌ها" description="تماس‌ها، جلسه‌ها و پیگیری‌ها؛ فهرست یا تقویم." className="!mb-0"
+      <Glance title="فعالیت‌ها" description="تماس‌ها، جلسه‌ها و پیگیری‌ها؛ فهرست یا تقویم." icon={ListChecks}
         actions={<>
           <div className="flex rounded-md bg-field p-0.5" role="tablist" aria-label="نما">
             <button role="tab" aria-selected={view === "list"} onClick={() => setView("list")} className={cn("flex min-h-8 items-center gap-1 rounded-sm px-3 text-sm", view === "list" ? "bg-card font-bold shadow-sm" : "text-hint")}><List size={14} /> لیست</button>
             <button role="tab" aria-selected={view === "calendar"} onClick={() => setView("calendar")} className={cn("flex min-h-8 items-center gap-1 rounded-sm px-3 text-sm", view === "calendar" ? "bg-card font-bold shadow-sm" : "text-hint")}><CalendarDays size={14} /> تقویم</button>
           </div>
           <Button onClick={() => ui.openNew()}><Plus size={16} /> افزودن فعالیت</Button>
-        </>} />
+        </>}
+        groups={q.data ? [{ caption: "وضعیت", tiles: [
+          { label: "عقب‌افتاده", value: <Num>{faDigits(q.data.counts.overdue ?? 0)}</Num>, icon: AlertTriangle, tone: "danger", zero: !q.data.counts.overdue, onClick: () => setTab("overdue"), selected: tab === "overdue" },
+          { label: "امروز", value: <Num>{faDigits(q.data.counts.today ?? 0)}</Num>, icon: CalendarCheck, tone: "warning", zero: !q.data.counts.today, onClick: () => setTab("today"), selected: tab === "today" },
+          { label: "این فهرست", value: <Num>{faDigits(q.data.total ?? 0)}</Num>, icon: ListChecks, tone: "brand", zero: !q.data.total },
+        ] }] : []} />
 
       <Card className="space-y-2 !p-3">
         <div className="flex flex-wrap items-center gap-2 text-sm">

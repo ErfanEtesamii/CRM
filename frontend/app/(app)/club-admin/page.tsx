@@ -9,24 +9,11 @@ import { api, download } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
 import { jDate } from "@/lib/jalali";
 import { baseOption, resolveColors, CHART_COLORS } from "@/components/charts/theme";
-import { Avatar, Badge, Button, Card, CardSkeleton, Empty, ErrorState, Info, ListSkeleton, Num, SearchInput, Select } from "@/components/ui";
-import { PageHeader } from "@/components/ui/page-header";
+import { Avatar, Badge, Button, Card, CardSkeleton, Empty, ErrorState, Glance, Info, ListSkeleton, Num, SearchInput, Select } from "@/components/ui";
 
 const pct = (v: number) => `${faDigits(Math.round(v * 100))}٪`;
 const RANGES = [7, 30, 90, 365];
 
-function Stat({ icon: Icon, label, value, hint, tone = "brand" }: { icon: LucideIcon; label: string; value: React.ReactNode; hint?: string; tone?: "brand" | "success" | "warning" | "info" }) {
-  const t = { brand: "bg-brand-soft text-brand", success: "bg-success-soft text-success", warning: "bg-warning-soft text-warning", info: "bg-info-soft text-info" }[tone];
-  return (
-    <div className="flex items-start gap-3 rounded-xl border border-line bg-card p-4 shadow-sm">
-      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${t}`} aria-hidden><Icon size={20} /></span>
-      <div className="min-w-0">
-        <div className="text-xs text-hint">{label}{hint && <Info text={hint} />}</div>
-        <div className="mt-0.5 text-xl font-extrabold"><Num>{value}</Num></div>
-      </div>
-    </div>
-  );
-}
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => <section className="space-y-2"><h2 className="text-sm font-extrabold text-hint">{title}</h2>{children}</section>;
 
 export default function ClubDashboard() {
@@ -42,12 +29,25 @@ export default function ClubDashboard() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="باشگاه مشتریان" description="وضعیت اعضا، امتیازها، کدهای تخفیف و تعهدات مالی باشگاه در بازه‌ی انتخابی."
-        actions={<>
+      <Glance title="باشگاه مشتریان" description="اعضا، امتیاز، کد تخفیف و تعهدات در بازه‌ی انتخابی." icon={Gift} actions={<>
           <Select aria-label="بازه" value={days} onChange={(e) => setDays(Number(e.target.value))}>{RANGES.map((n) => <option key={n} value={n}>{faDigits(n)} روز اخیر</option>)}</Select>
           <Button variant="outline" onClick={() => download("/club/liability?format=csv", "club-liability.csv")}><Download size={16} aria-hidden /> گزارش تعهدات (CSV)</Button>
           <Link href="/club-admin/in-person"><Button><Store size={16} aria-hidden /> ثبت فروش حضوری</Button></Link>
-        </>} />
+        </>}
+        groups={x && !noMembers ? [
+          { caption: "اعضا و درآمد", tiles: [
+            { label: "اعضای فعال", value: <Num>{faDigits(x.active_members)}</Num>, icon: Users, tone: "brand", zero: !x.active_members },
+            { label: "عضو جدید", value: <Num>{faDigits(x.new_members)}</Num>, icon: UserPlus, tone: "success", zero: !x.new_members },
+            { label: "سهم درآمد", value: <Num>{pct(x.member_revenue_share)}</Num>, icon: TrendingUp, tone: "info", zero: !x.member_revenue_share },
+            { label: "خرید مجدد", value: <Num>{`${pct(x.repeat_rate_members)} / ${pct(x.repeat_rate_non_members)}`}</Num>, icon: Repeat, tone: "warning" },
+          ] },
+          { caption: "امتیاز و کد", tiles: [
+            { label: "امتیاز صادرشده", value: <Num>{faDigits(x.points_issued.toLocaleString("en-US"))}</Num>, icon: Coins, tone: "success", zero: !x.points_issued },
+            { label: "مصرف‌شده", value: <Num>{faDigits(x.points_redeemed.toLocaleString("en-US"))}</Num>, icon: Gift, tone: "neutral", zero: !x.points_redeemed },
+            { label: "منقضی", value: <Num>{faDigits(x.points_expired.toLocaleString("en-US"))}</Num>, icon: Hourglass, tone: "warning", zero: !x.points_expired },
+            { label: "استفاده از کد", value: <Num>{pct(x.coupon_redemption_rate)}</Num>, icon: Ticket, tone: "info", zero: !x.coupon_redemption_rate },
+          ] },
+        ] : []} />
 
       {d.isLoading && <CardSkeleton n={6} />}
       {d.isError && <Card><ErrorState onRetry={() => d.refetch()} /></Card>}
@@ -56,24 +56,6 @@ export default function ClubDashboard() {
         action={<Link href="/club-admin/in-person"><Button>ثبت اولین فروش حضوری</Button></Link>} /></Card>}
 
       {x && !noMembers && <>
-        <Section title="اعضا و درآمد">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Stat icon={Users} label="اعضای فعال" value={faDigits(x.active_members)} />
-            <Stat icon={UserPlus} label="اعضای جدید" value={faDigits(x.new_members)} tone="success" hint="کسانی که در بازه‌ی انتخابی عضو شده‌اند." />
-            <Stat icon={TrendingUp} label="سهم درآمد اعضا" value={pct(x.member_revenue_share)} tone="info" hint="چند درصد از مبلغ معاملات موفق این بازه را اعضای باشگاه پرداخته‌اند." />
-            <Stat icon={Repeat} label="نرخ خرید مجدد (اعضا / غیراعضا)" value={`${pct(x.repeat_rate_members)} / ${pct(x.repeat_rate_non_members)}`} tone="warning" hint="درصد مشتریانی که دست‌کم دو خرید موفق داشته‌اند؛ اعضا در مقابل غیراعضا." />
-          </div>
-        </Section>
-
-        <Section title="امتیاز و کد تخفیف">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Stat icon={Coins} label="امتیاز صادرشده" value={faDigits(x.points_issued.toLocaleString("en-US"))} tone="success" />
-            <Stat icon={Gift} label="امتیاز مصرف‌شده" value={faDigits(x.points_redeemed.toLocaleString("en-US"))} />
-            <Stat icon={Hourglass} label="امتیاز منقضی" value={faDigits(x.points_expired.toLocaleString("en-US"))} tone="warning" hint="امتیازهایی که مهلت استفاده‌شان تمام شده است." />
-            <Stat icon={Ticket} label="نرخ استفاده از کد" value={pct(x.coupon_redemption_rate)} tone="info" hint="از کدهای تخفیف صادرشده در این بازه، چند درصد استفاده شده است." />
-          </div>
-        </Section>
-
         <div className="grid gap-4 lg:grid-cols-2">
           <Card title={<span className="flex items-center gap-2"><PiggyBank size={16} aria-hidden /> تعهد باشگاه <Info text="مجموع چیزی که باشگاه هنوز به اعضا بدهکار است: امتیازهای مصرف‌نشده و موجودی کیف پول." /></span>}>
             <dl className="grid grid-cols-3 gap-3 text-center">

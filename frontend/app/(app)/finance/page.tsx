@@ -11,8 +11,7 @@ import { faDigits, money, toAsciiDigits } from "@/lib/fa";
 import { isoToJ } from "@/lib/activities";
 import { PAY_TONE, QUOTE_TONE } from "@/lib/billing";
 import { useUsers } from "@/lib/pipelines";
-import { Badge, Button, cn, Empty, Input, ListSkeleton, Num, SearchInput, Select, Tabs } from "@/components/ui";
-import { PageHeader } from "@/components/ui/page-header";
+import { Badge, Button, cn, Empty, Glance, Input, ListSkeleton, Num, SearchInput, Select, Tabs } from "@/components/ui";
 import { DateField } from "@/components/activities/activity-form";
 
 const PAY_STATUS: Record<string, string> = { unpaid: "پرداخت نشده", partial: "پرداخت ناقص", paid: "پرداخت شده" };
@@ -21,25 +20,21 @@ const TH = "whitespace-nowrap p-3 font-bold";
 function Chip({ on, onClick, children, testid }: { on: boolean; onClick: () => void; children: React.ReactNode; testid?: string }) {
   return <button onClick={onClick} aria-pressed={on} data-testid={testid} className={cn("rounded-full border px-4 py-1.5 text-sm font-medium transition", on ? "border-brand bg-brand-soft text-brand shadow-sm" : "border-line bg-card text-hint hover:bg-ov hover:text-text")}>{children}</button>;
 }
-function Stat({ icon: I, label, value, tone }: { icon: any; label: string; value: React.ReactNode; tone: string }) {
-  return <div className="flex items-center gap-4 rounded-2xl border border-line bg-card p-4 shadow-sm"><span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-xl", tone)} aria-hidden><I size={22} /></span><div><div className="text-xs text-hint">{label}</div><div className="text-xl font-extrabold"><Num>{value}</Num></div></div></div>;
-}
 const TableWrap = ({ children }: { children: React.ReactNode }) => <div className="overflow-x-auto rounded-2xl border border-line bg-card shadow-sm">{children}</div>;
 
 function Page() {
   const sp = useSearchParams();
   const [tab, setTab] = useState<"documents" | "payments">(sp.get("tab") === "payments" ? "payments" : "documents");
+  const tabs = <Tabs value={tab} onChange={setTab} items={[{ key: "documents", label: "فاکتور و پیش‌فاکتور" }, { key: "payments", label: "پرداخت‌ها" }]} />;
   return (
-    <div className="space-y-5">
-      <PageHeader title="صورت‌های مالی" description="پیش‌فاکتورها، فاکتورها و پرداخت‌ها؛ وضعیت هر سند و قسط را از اینجا دنبال کنید."
-        tabs={<Tabs value={tab} onChange={setTab} items={[{ key: "documents", label: "فاکتور و پیش‌فاکتور" }, { key: "payments", label: "پرداخت‌ها" }]} />} />
-      {tab === "documents" ? <Documents /> : <Payments initialPending={sp.get("status") === "pending"} />}
+    <div className="space-y-4">
+      {tab === "documents" ? <Documents tabs={tabs} /> : <Payments initialPending={sp.get("status") === "pending"} tabs={tabs} />}
     </div>
   );
 }
 export default function FinancePage() { return <Suspense><Page /></Suspense>; }
 
-function Documents() {
+function Documents({ tabs }: { tabs: React.ReactNode }) {
   const users = useUsers();
   const [kind, setKind] = useState("");
   const [q, setQ] = useState("");
@@ -68,12 +63,13 @@ function Documents() {
   const open = items.filter((d) => d.payment_status === "unpaid" || d.payment_status === "partial").length;
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat icon={ReceiptText} label="تعداد سندها" value={faDigits(items.length)} tone="bg-brand-soft text-brand" />
-        <Stat icon={Wallet} label="جمع مبلغ سندها" value={money(sum)} tone="bg-info-soft text-info" />
-        <Stat icon={CircleDollarSign} label="پرداخت‌شده" value={faDigits(paid)} tone="bg-success-soft text-success" />
-        <Stat icon={Clock3} label="در انتظار پرداخت" value={faDigits(open)} tone="bg-warning-soft text-warning" />
-      </div>
+      <Glance title="صورت‌های مالی" description="پیش‌فاکتور، فاکتور و پرداخت؛ وضعیت هر سند در یک نگاه." icon={ReceiptText} range={tabs}
+        groups={[{ caption: "اسناد فهرست", tiles: [
+          { label: "سند", value: <Num>{faDigits(items.length)}</Num>, icon: ReceiptText, tone: "brand", zero: items.length === 0 },
+          { label: "جمع مبلغ", value: <Num>{money(sum)}</Num>, icon: Wallet, tone: "info", zero: sum === 0 },
+          { label: "پرداخت‌شده", value: <Num>{faDigits(paid)}</Num>, icon: CircleDollarSign, tone: "success", zero: paid === 0 },
+          { label: "منتظر پرداخت", value: <Num>{faDigits(open)}</Num>, icon: Clock3, tone: "warning", zero: open === 0 },
+        ] }]} />
 
       <div className="space-y-3 rounded-2xl border border-line bg-card p-3 shadow-sm">
         <div className="flex flex-wrap items-center gap-2">
@@ -117,7 +113,7 @@ function Documents() {
   );
 }
 
-function Payments({ initialPending }: { initialPending: boolean }) {
+function Payments({ initialPending, tabs }: { initialPending: boolean; tabs: React.ReactNode }) {
   const qc = useQueryClient();
   const [status, setStatus] = useState(initialPending ? "pending" : "");
   const [err, setErr] = useState<string | null>(null);
@@ -129,8 +125,16 @@ function Payments({ initialPending }: { initialPending: boolean }) {
     try { await api(`/payments/${id}/approve`, { method: "POST" }); qc.invalidateQueries({ queryKey: ["finance-pay"] }); } catch (e) { setErr(e instanceof ApiError ? e.message : "خطا"); }
   }
   const items: any[] = list.data?.items ?? [];
+  const cnt = (f: (p: any) => boolean) => items.filter(f).length;
   return (
     <div className="space-y-4">
+      <Glance title="صورت‌های مالی" description="پیش‌فاکتور، فاکتور و پرداخت؛ وضعیت هر سند در یک نگاه." icon={Wallet} range={tabs}
+        groups={[{ caption: "پرداخت‌های فهرست", tiles: [
+          { label: "پرداخت", value: <Num>{faDigits(items.length)}</Num>, icon: Wallet, tone: "brand", zero: items.length === 0 },
+          { label: "منتظر تأیید", value: <Num>{faDigits(cnt((p) => p.pending_approval))}</Num>, icon: Clock3, tone: "warning", zero: cnt((p) => p.pending_approval) === 0, onClick: () => setStatus("pending"), selected: status === "pending" },
+          { label: "عقب‌افتاده", value: <Num>{faDigits(cnt((p) => p.status === "overdue"))}</Num>, icon: Clock3, tone: "danger", zero: cnt((p) => p.status === "overdue") === 0, onClick: () => setStatus("overdue"), selected: status === "overdue" },
+          { label: "پرداخت‌شده", value: <Num>{faDigits(cnt((p) => p.status === "paid"))}</Num>, icon: CircleDollarSign, tone: "success", zero: cnt((p) => p.status === "paid") === 0, onClick: () => setStatus("paid"), selected: status === "paid" },
+        ] }]} />
       <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-card p-3 shadow-sm">
         {[["", "همه"], ["pending", "در انتظار تأیید"], ["scheduled", "برنامه‌ریزی‌شده"], ["overdue", "عقب‌افتاده"], ["paid", "پرداخت‌شده"], ["bounced", "برگشتی"]].map(([k, l]) => <Chip key={k} on={status === k} onClick={() => setStatus(k)}>{l}</Chip>)}
       </div>
