@@ -4,8 +4,8 @@ import { cn } from "./cn";
 /** Same hero on every page (matches Glance): accent stripe, title, one line of help, actions at the end, optional tabs inside the card. */
 export function PageHeader({ title, description, actions, tabs, className }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; tabs?: ReactNode; className?: string }) {
   return (
-    <header className={cn("relative mb-4 overflow-hidden rounded-2xl border border-line bg-card p-3 shadow-sm sm:p-4", className)}>
-      <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-accent via-brand to-teal" />
+    <header className={cn("relative mb-4 overflow-hidden rounded-2xl border border-line bg-gradient-to-bl from-brand-soft via-card to-card p-3 shadow-sm sm:p-4", className)}>
+      <span aria-hidden className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-l from-accent via-brand to-teal" />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1">
         <div className="min-w-0 flex-1">
           <h1 className="text-lg font-bold leading-tight sm:text-2xl">{title}</h1>
