@@ -404,3 +404,29 @@ async def test_api_pipeline_editor_and_quick_filter(sm, make_user, client):
         assert sorted(i["title"] for c in board["columns"] for i in c["items"]) == sorted(expect), quick
     r = await client.post(f"/api/v1/pipelines/{pid}/use", headers=h)
     assert (await client.get("/api/v1/pipelines?kind=case", headers=h)).json()["last_used"] == pid
+
+
+async def test_shipment_and_printable_label(sm, make_user, client):
+    await make_user("owner@x.com", role="owner")
+    await make_user("viewer@x.com", role="user")
+    async with sm() as s:
+        p, _ = await mk_pipeline(s)
+        await s.commit()
+    h = await login(client, "owner@x.com")
+    r = await client.post("/api/v1/items", headers=h, json={
+        "kind": "deal", "title": "ارسال پک", "pipeline_id": str(p.id), "new_person": {"name": "سارا نیکو", "mobile": "09121112233"}})
+    iid = r.json()["id"]
+    assert (await client.get(f"/api/v1/items/{iid}/shipment", headers=h)).json() is None
+    r = await client.put(f"/api/v1/items/{iid}/shipment", headers=h, json={"carrier": "پست پیشتاز", "tracking_code": "TR-1", "express": True, "status": "shipped"})
+    assert r.status_code == 200, r.text
+    sh = r.json()
+    assert sh["daily_seq"] == 1 and sh["shipped_at"] and sh["delivered_at"] is None
+    lab = (await client.get(f"/api/v1/items/{iid}/label", headers=h)).json()
+    assert lab["recipient"]["name"] == "سارا نیکو" and lab["recipient"]["phone"] == "09121112233"
+    assert lab["shipment"]["tracking_code"] == "TR-1"
+    first = (await client.get(f"/api/v1/items/{iid}/shipment", headers=h)).json()["label_printed_at"]
+    await client.get(f"/api/v1/items/{iid}/label", headers=h)
+    assert (await client.get(f"/api/v1/items/{iid}/shipment", headers=h)).json()["label_printed_at"] == first
+    # the second save keeps the express number
+    r = await client.put(f"/api/v1/items/{iid}/shipment", headers=h, json={"tracking_code": "TR-2", "express": True, "status": "delivered"})
+    assert r.json()["daily_seq"] == 1 and r.json()["delivered_at"]

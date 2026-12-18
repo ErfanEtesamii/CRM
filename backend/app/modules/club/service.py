@@ -930,6 +930,19 @@ async def campaign_stats(session, c: ClubCampaign) -> dict:
     return {**(c.stats or {}), "redeemed": len(reds), "revenue": rev}
 
 
+def _yearly_due(sch: dict, last_run: datetime | None, now: datetime) -> bool:
+    """Occasion campaigns (Nowruz, Yalda, teacher's day ...): {"mode": "yearly", "jmonth": m, "jday": d, "hour": h}.
+    Due on that Jalali day (Tehran) from the given hour on, once per Jalali year; a missed day is not caught up."""
+    from app.shared import jalali
+    today = jalali.tehran_today(now)
+    jd = jalali.to_jalali(today)
+    if (jd.month, jd.day) != (int(sch.get("jmonth", 1)), int(sch.get("jday", 1))):
+        return False
+    if now.astimezone(jalali.TEHRAN).hour < int(sch.get("hour", 9)):
+        return False
+    return last_run is None or jalali.to_jalali(jalali.tehran_today(last_run)).year != jd.year
+
+
 async def run_due_campaigns(session, now: datetime | None = None) -> int:
     now = now or utcnow()
     n = 0
@@ -941,6 +954,8 @@ async def run_due_campaigns(session, now: datetime | None = None) -> int:
             due = c.last_run_at is None and at <= now
         elif sch.get("mode") == "recurring":
             due = c.last_run_at is None or now - c.last_run_at >= timedelta(days=int(sch.get("every_days", 30)))
+        elif sch.get("mode") == "yearly":
+            due = _yearly_due(sch, c.last_run_at, now)
         if due:
             await run_campaign(session, c, now)
             n += 1

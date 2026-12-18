@@ -216,6 +216,25 @@ async def test_channel_net_revenue_applies_commission(sm, make_user):
         assert (c["website"]["gross"], c["website"]["net"]) == (3_900_000, 3_900_000)
 
 
+async def test_channel_profit_subtracts_cost_of_goods(sm, make_user):
+    from app.modules.billing.models import Product
+    from app.modules.pipelines.models import DealLine
+    await build(sm, make_user)
+    async with sm() as s:
+        dk = (await s.execute(select(FactDeal).where(FactDeal.channel == "digikala", FactDeal.status == "won"))).scalars().first()
+        p = Product(code="P-1", title="هدیه", price=1_500_000, cost_price=600_000)
+        s.add(p)
+        await s.flush()
+        s.add(DealLine(item_id=dk.item_id, product_id=p.id, title_snapshot="هدیه", qty=2, unit_price=1_500_000, line_total=3_000_000))
+        await s.commit()
+        c = {x["channel"]: x for x in await M.channel_net_revenue(s, F())}
+        assert (c["digikala"]["cogs"], c["digikala"]["profit"]) == (1_200_000, 1_500_000)        # 2.7M net - 2 x 600k
+        assert (c["website"]["cogs"], c["website"]["profit"]) == (0, 3_900_000)
+        r = await reports.run_report(s, "channels", F())
+        row = next(x for x in r["table"]["rows"] if x[0] == "دیجی‌کالا")
+        assert row[1:] == [1, 3_000_000, 300_000, 2_700_000, 1_200_000, 1_500_000, 50.0]
+
+
 async def test_activity_done_and_on_time_rate(sm, make_user):
     ids = await build(sm, make_user)
     async with sm() as s:
@@ -232,6 +251,21 @@ async def test_case_close_speed(sm, make_user):
     async with sm() as s:
         r = await M.case_close_speed(s, F())
         assert len(r) == 1 and r[0]["count"] == 2 and r[0]["median"] == pytest.approx(3.5) and r[0]["mean"] == pytest.approx(3.5)     # 2 and 5 days
+
+
+async def test_cases_overview_and_activities_by_time(sm, make_user):
+    """Didar «گزارش کلی کارت‌ها» (open now + closed in the period per stage) and «فعالیت‌های انجام شده» on the time axis."""
+    ids = await build(sm, make_user)
+    async with sm() as s:
+        co = await reports.run_report(s, "cases_overview", F())
+        assert co["totals"] == {"open": 1, "closed": 2}
+        assert [x["values"] for x in co["series"]] == [[1], [2]]
+        assert co["_cells"][f"{co['keys'][0]}|closed"] and len(co["_cells"][f"{co['keys'][0]}|closed"]) == 2
+        at_ = await reports.run_report(s, "activities", F(), axis="time")
+        by_type = {x["key"]: sum(x["values"]) for x in at_["series"]}
+        assert by_type == {str(ids["t1"]): 2, str(ids["t2"]): 1} and at_["totals"]["done"] == 3
+        au = await reports.run_report(s, "activities", F(), axis="users")
+        assert sorted(sum(x["values"]) for x in au["series"]) == [1, 2]
 
 
 async def test_incremental_refresh_follows_events(sm, make_user):

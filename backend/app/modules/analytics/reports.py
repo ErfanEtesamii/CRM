@@ -183,11 +183,22 @@ async def source_report(session, f, user, axis="time", report="sources"):
 
 async def channel_report(session, f, user, axis="time", report="channels"):
     ctx = Ctx(user)
+    from app.modules.club.models import CHANNELS
     data = await M.channel_net_revenue(session, f, user)
-    labels = [d["channel"] for d in data]
-    cells = {f"{d['channel']}|net": d["items"] for d in data}
-    return _result(report, "سودآوری کانال‌ها", f, ctx, labels, [{"key": "net", "label": "درآمد خالص", "values": [d["net"] for d in data]}, {"key": "gross", "label": "ناخالص", "values": [d["gross"] for d in data]}],
-                   ["کانال", "سفارش", "ناخالص", "خالص (پس از کمیسیون)"], [[d["channel"], d["orders"], d["gross"], d["net"]] for d in data], cells, keys=[d["channel"] for d in data])
+    labels = [CHANNELS.get(d["channel"], d["channel"]) for d in data]
+    cells = {f"{d['channel']}|{k}": d["items"] for d in data for k in ("profit", "net", "gross")}
+    series = [{"key": "gross", "label": "ناخالص", "values": [d["gross"] for d in data]},
+              {"key": "net", "label": "خالص", "values": [d["net"] for d in data]},
+              {"key": "profit", "label": "سود", "values": [d["profit"] for d in data]}]
+    rows = [[CHANNELS.get(d["channel"], d["channel"]), d["orders"], d["gross"], d["gross"] - d["net"], d["net"], d["cogs"], d["profit"],
+             round(100 * d["profit"] / d["gross"], 1) if d["gross"] else None] for d in data]
+    totals = {k: sum(d[k] for d in data) for k in ("orders", "gross", "net", "cogs", "profit")}
+    out = _result(report, "سود هر کانال", f, ctx, labels, series,
+                  ["کانال", "سفارش", "ناخالص", "کمیسیون", "خالص", "بهای کالا", "سود", "حاشیه سود"], rows, cells,
+                  totals=totals, keys=[d["channel"] for d in data])
+    out["table"].update(count_cols=[1], pct_cols=[7])
+    out["additive"] = False
+    return out
 
 
 async def funnel_report(session, f, user, axis="time", report="funnel"):
@@ -203,7 +214,41 @@ async def funnel_report(session, f, user, axis="time", report="funnel"):
                    ["مرحله", "وارد شده", "رفته جلو", "تبدیل ٪", "ریزش ٪", "میانگین روز"], rows, cells, chart="funnel", keys=[d["stage_id"] for d in data])
 
 
-async def activities_report(session, f, user, axis="time", report="activities"):
+async def _activity_rows(session, f, user):
+    from app.core.visibility import can, visibility_clause
+    from app.modules.analytics.models import FactActivity
+    lo, hi = f.range_utc
+    conds = [FactActivity.done.is_(True), FactActivity.done_at >= lo, FactActivity.done_at < hi]
+    if f.user_ids:
+        conds.append(FactActivity.owner_id.in_(f.user_ids))
+    if user is not None and not can(user, "visibility.see_all"):
+        vc = visibility_clause(user, "activity", FactActivity)
+        if vc is not None:
+            conds.append(vc)
+    return (await session.execute(select(FactActivity).where(*conds))).scalars().all()
+
+
+async def activities_time_report(session, f, user, report="activities"):
+    """Done activities per period, one series per activity type (Didar: تحلیل فعالیت‌ها بر محور زمان)."""
+    ctx, nm = Ctx(user), await names(session)
+    rows = await _activity_rows(session, f, user)
+    bl = buckets(f.start, f.end, f.granularity)
+    types = sorted({r.type_id for r in rows}, key=lambda t: nm["type"].get(t, ""))
+    cells: dict = defaultdict(list)
+    for r in rows:
+        cells[f"{bucket_key(r.done_at, f.granularity)}|{r.type_id}"].append(r.activity_id)
+    labels = [l for _, l in bl]
+    series = [{"key": str(t), "label": nm["type"].get(t, "؟"), "values": [len(cells.get(f"{k}|{t}", [])) for k, _ in bl]} for t in types]
+    rows_t = [[labels[i]] + [s["values"][i] for s in series] + [sum(s["values"][i] for s in series)] for i in range(len(labels))]
+    on_time = sum(1 for r in rows if r.on_time)
+    return _result(report, "فعالیت‌های انجام شده", f, ctx, labels, series, ["دوره"] + [s["label"] for s in series] + ["جمع"], rows_t,
+                   {k: v for k, v in cells.items()}, {"done": len(rows), "on_time_rate": (on_time / len(rows)) if rows else None},
+                   "stack" if len(series) > 1 else "bar", keys=[k for k, _ in bl])
+
+
+async def activities_report(session, f, user, axis="users", report="activities"):
+    if axis == "time":
+        return await activities_time_report(session, f, user, report)
     ctx = Ctx(user)
     nm = await names(session)
     data = await M.activity_done(session, f, user)
@@ -218,7 +263,7 @@ async def activities_report(session, f, user, axis="time", report="activities"):
     for c in data["cells"]:
         cells.setdefault(f"{c['user_id']}|{c['type_id']}", []).extend(c["items"])
     rows = [[nm["user"].get(c["user_id"], "؟"), nm["type"].get(c["type_id"], "؟"), c["done"], round(c["on_time_rate"] * 100, 2)] for c in data["cells"]]
-    return _result(report, "فعالیت‌های انجام‌شده", f, ctx, labels, series, ["کاربر", "نوع", "انجام‌شده", "on-time ٪"], rows, cells,
+    return _result(report, "فعالیت‌های انجام شده", f, ctx, labels, series, ["کاربر", "نوع", "انجام‌شده", "به‌موقع ٪"], rows, cells,
                    {"done": data["done"], "on_time_rate": data["on_time_rate"]}, "stack", keys=users)
 
 
@@ -231,7 +276,7 @@ async def on_time_report(session, f, user, axis="time", report="on_time"):
         byu[c["user_id"]][0] += c["done"]
         byu[c["user_id"]][1] += c["on_time"]
     us = sorted(byu, key=lambda u: -byu[u][1] / byu[u][0])
-    r.update({"title": "on-time rate", "labels": [nm["user"].get(u, "؟") for u in us], "series": [{"key": "rate", "label": "on-time ٪", "values": [round(byu[u][1] / byu[u][0] * 100, 2) for u in us]}],
+    r.update({"title": "انجام به‌موقع فعالیت‌ها", "labels": [nm["user"].get(u, "؟") for u in us], "series": [{"key": "rate", "label": "به‌موقع ٪", "values": [round(byu[u][1] / byu[u][0] * 100, 2) for u in us]}],
               "chart": "bar"})
     return r
 
@@ -251,6 +296,29 @@ async def cases_report(session, f, user, axis="time", report="cases", closed_onl
     cells = {f"{k}|open": [x.item_id for x in by.get(k, []) if x.status == "open"] for k, _ in bl} | {f"{k}|closed": [x.item_id for x in by.get(k, []) if x.status != "open"] for k, _ in bl}
     return _result(report, "کارت‌های ورودی", f, ctx, labels, [{"key": "open", "label": "باز", "values": opened}, {"key": "closed", "label": "بسته‌شده", "values": closed}],
                    ["دوره", "باز", "بسته‌شده"], [[labels[i], opened[i], closed[i]] for i in range(len(labels))], cells, {"count": len(rows)}, "stack", keys=[k for k, _ in bl])
+
+
+async def cases_overview_report(session, f, user, axis="time", report="cases_overview"):
+    """Didar «گزارش کلی کارت‌ها»: every case pipeline / stage with open cases now and cases closed in the period."""
+    ctx, nm = Ctx(user), await names(session)
+    lo, hi = f.range_utc
+    rows = (await session.execute(select(FactCase).where(*M.deal_conditions(f, user, FactCase)))).scalars().all()
+    from app.modules.pipelines.models import Stage
+    order = {s.id: (s.pipeline_id, s.order) for s in (await session.execute(select(Stage))).scalars()}
+    g: dict = defaultdict(lambda: {"open": [], "closed": []})
+    for r in rows:
+        if r.status == "open":
+            g[r.stage_id]["open"].append(r)
+        elif r.closed_at is not None and lo <= r.closed_at < hi:
+            g[r.stage_id]["closed"].append(r)
+    ks = sorted([k for k in g if g[k]["open"] or g[k]["closed"]], key=lambda k: (str(order.get(k, (None, 0))[0]), order.get(k, (None, 0))[1]))
+    labels = [f"{nm['pipeline'].get(order.get(k, (None,))[0], '')} / {nm['stage'].get(k, '؟')}" for k in ks]
+    opened = [len(g[k]["open"]) for k in ks]
+    closed = [len(g[k]["closed"]) for k in ks]
+    cells = {f"{k}|open": [x.item_id for x in g[k]["open"]] for k in ks} | {f"{k}|closed": [x.item_id for x in g[k]["closed"]] for k in ks}
+    return _result(report, "گزارش کلی کارت‌ها", f, ctx, labels, [{"key": "open", "label": "باز", "values": opened}, {"key": "closed", "label": "بسته‌شده در بازه", "values": closed}],
+                   ["کاریز / مرحله", "باز", "بسته‌شده در بازه", "جمع"], [[labels[i], opened[i], closed[i], opened[i] + closed[i]] for i in range(len(ks))], cells,
+                   {"open": sum(opened), "closed": sum(closed)}, "stack", keys=ks)
 
 
 async def case_speed_report(session, f, user, axis="time", report="case_speed"):
@@ -303,18 +371,27 @@ async def rfm_report(session, f, user, axis="time", report="rfm"):
 
 
 REPORTS = {
-    "incoming": ("تحلیل معاملات", "معاملات ورودی", incoming_report, AXES), "by_stage": ("تحلیل معاملات", "معاملات در مراحل کاریز", stages_report, ()),
-    "conversion": ("تحلیل معاملات", "نرخ تبدیل", conversion_report, ("time",)), "speed": ("تحلیل معاملات", "سرعت تبدیل", speed_report, ("time",)),
+    # Didar order: تحلیل معاملات / تحلیل فروش / تحلیل فعالیت‌ها / گزارشات کارت‌ها, then our extra analyses
+    "incoming": ("تحلیل معاملات", "معاملات ورودی", incoming_report, AXES),
+    "by_stage": ("تحلیل معاملات", "معاملات در مراحل کاریز", stages_report, ()),
+    "conversion": ("تحلیل معاملات", "نرخ تبدیل", conversion_report, ("time",)),
+    "speed": ("تحلیل معاملات", "سرعت تبدیل", speed_report, ("time",)),
     "incoming_sources": ("تحلیل معاملات", "شیوه آشنایی معاملات ورودی", source_report, ()),
     "incoming_loss": ("تحلیل معاملات", "دلایل شکست معاملات ورودی", lambda s, f, u, a="time", report="incoming_loss": loss_reasons_report(s, f, u, a, report, True), ()),
     "sales": ("تحلیل فروش", "گزارش کلی فروش", sales_report, AXES),
-    "sales_loss": ("تحلیل فروش", "دلایل شکست فروش", loss_reasons_report, ()), "sales_sources": ("تحلیل فروش", "شیوه آشنایی", source_report, ()),
+    "sales_loss": ("تحلیل فروش", "دلایل شکست فروش", loss_reasons_report, ()),
+    "sales_sources": ("تحلیل فروش", "شیوه آشنایی", source_report, ()),
     "lost": ("تحلیل فروش", "معاملات ناموفق", lost_report, AXES),
-    "activities": ("تحلیل فعالیت‌ها", "فعالیت‌های انجام شده", activities_report, ()), "on_time": ("تحلیل فعالیت‌ها", "on-time rate", on_time_report, ()),
-    "cases": ("گزارشات کارت‌ها", "کارت‌های ورودی", cases_report, ("time",)), "case_speed": ("گزارشات کارت‌ها", "سرعت بسته شدن", case_speed_report, ()),
+    "activities": ("تحلیل فعالیت‌ها", "فعالیت‌های انجام شده", activities_report, ("users", "time")),
+    "on_time": ("تحلیل فعالیت‌ها", "انجام به‌موقع", on_time_report, ()),
+    "cases": ("گزارشات کارت‌ها", "کارت‌های ورودی", cases_report, ("time",)),
+    "cases_overview": ("گزارشات کارت‌ها", "گزارش کلی کارت‌ها", cases_overview_report, ()),
+    "case_speed": ("گزارشات کارت‌ها", "سرعت بسته شدن", case_speed_report, ()),
     "team": ("گزارشات کارت‌ها", "عملکرد تیم", team_report, ()),
-    "funnel": ("قیف و راکد ماندن", "قیف مراحل", funnel_report, ()), "channels": ("سودآوری کانال‌ها", "سودآوری کانال‌ها", channel_report, ()),
-    "club": ("باشگاه مشتریان", "باشگاه مشتریان", club_report, ()), "rfm": ("RFM", "سگمنت‌بندی RFM", rfm_report, ()),
+    "funnel": ("تحلیل‌های بیشتر", "قیف و راکد ماندن", funnel_report, ()),
+    "channels": ("تحلیل‌های بیشتر", "سود هر کانال", channel_report, ()),
+    "club": ("تحلیل‌های بیشتر", "باشگاه مشتریان", club_report, ()),
+    "rfm": ("تحلیل‌های بیشتر", "سگمنت‌بندی RFM", rfm_report, ()),
 }
 
 

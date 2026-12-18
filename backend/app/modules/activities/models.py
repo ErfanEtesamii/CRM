@@ -10,7 +10,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.base import Base, IdMixin, TenantMixin, TimestampMixin
 
 SOURCES = {"user": "کاربر", "cadence": "کادنس", "automation": "اتوماسیون", "sync": "همگام‌سازی",
-           "followup": "پیگیری دوره‌ای", "payment": "پرداخت"}
+           "followup": "پیگیری دوره‌ای", "payment": "پرداخت",
+           "booking": "رزرو آنلاین", "occasion": "یادآوری مناسبت"}
 CHANNELS = {"inapp": "داخل نرم‌افزار", "telegram": "تلگرام", "bale": "بله", "sms_to_owner": "پیامک به مسئول"}
 OUTCOMES = {"answered": "پاسخ داد", "no_answer": "پاسخ نداد", "busy": "مشغول", "wrong_number": "شماره اشتباه",
             "done": "انجام شد"}

@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { toAsciiDigits } from "@/lib/fa";
 import { useSmsLines, useSmsTemplates } from "@/lib/sms";
-import { Button, Input, Label, Modal, Num, Select } from "@/components/ui";
+import { Button, Input, JalaliDateInput, Label, Modal, Num, Select } from "@/components/ui";
 
 type Pick = { id: string; title: string };
 
@@ -25,7 +25,9 @@ export default function SendDialog({ open, onClose, person, initialPeople, itemI
   const [lineId, setLineId] = useState("");
   const [tplId, setTplId] = useState("");
   const [body, setBody] = useState("");
-  const [when, setWhen] = useState("");
+  const [whenDate, setWhenDate] = useState("");
+  const [whenTime, setWhenTime] = useState("09:00");
+  const when = whenDate ? `${whenDate}T${whenTime || "09:00"}` : "";
   const [marketing, setMarketing] = useState(false);
   const [prev, setPrev] = useState<any>(null);
   const [err, setErr] = useState("");
@@ -96,7 +98,7 @@ export default function SendDialog({ open, onClose, person, initialPeople, itemI
           <textarea aria-label="متن پیامک" rows={4} value={body} onChange={(e) => setBody(e.target.value)} placeholder="می‌توانید از {{person.first_name}} استفاده کنید"
             className="w-full rounded-lg border border-line bg-card p-2 text-sm " /></div>}
         <div className="grid gap-2 md:grid-cols-2">
-          <div><Label>زمان‌بندی (اختیاری)</Label><Input type="datetime-local" aria-label="زمان‌بندی" dir="ltr" value={when} onChange={(e) => setWhen(e.target.value)} /></div>
+          <div><Label>زمان‌بندی (اختیاری)</Label><div className="flex gap-2"><JalaliDateInput ariaLabel="تاریخ ارسال" className="flex-1" clearable placeholder="الان" value={whenDate} onChange={setWhenDate} /><Input type="time" aria-label="ساعت ارسال" dir="ltr" className="w-28" value={whenTime} disabled={!whenDate} onChange={(e) => setWhenTime(e.target.value)} /></div></div>
           <label className="flex items-center gap-2 pt-6 text-sm"><input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} /> پیامک تبلیغاتی (رعایت لغو عضویت و ساعت سکوت)</label>
         </div>
         {prev && !prev.error && <div className="rounded-lg bg-card p-3 text-sm " data-testid="sms-preview">

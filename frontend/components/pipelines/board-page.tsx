@@ -14,6 +14,7 @@ import ListView from "@/components/pipelines/list-view";
 import ForecastView from "@/components/pipelines/forecast-view";
 import QuickFilter from "@/components/pipelines/quick-filter";
 import QuickAdd from "@/components/pipelines/quick-add";
+import BoardGlance from "@/components/pipelines/board-glance";
 import { KIND, usePipelines, type Card, type Kind, type Quick } from "@/lib/pipelines";
 
 const emptyFilter = { op: "and" as const, items: [] as any[] };
@@ -97,6 +98,7 @@ export default function BoardPage({ kind }: { kind: Kind }) {
         <Button variant="ghost" aria-label="بازخوانی" onClick={() => { setRk((k) => k + 1); qc.invalidateQueries({ queryKey: ["board"] }); }}><RefreshCw size={16} /></Button>
         <Button className="mr-auto" onClick={() => setAdd(true)}><Plus size={16} /> {KIND[kind].add}</Button>
       </div>
+      {pid && <BoardGlance kind={kind} pipelineId={pid} quick={quick} setQuick={setQuick} refreshKey={rk} />}
       <div className="flex gap-3">
         {showQuick && <QuickFilter kind={kind} value={quick} onChange={setQuick} onClose={() => setShowQuick(false)} onAdvanced={() => { setAdvOpen(true); setView("list"); }} />}
         <div className="min-w-0 flex-1">

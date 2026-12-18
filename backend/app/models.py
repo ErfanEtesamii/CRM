@@ -48,6 +48,9 @@ from app.modules.tickets import service as tickets_service  # noqa: F401  (statu
 from app.modules.surveys import service as surveys_service  # noqa: F401
 from app.modules.forms import service as forms_service  # noqa: F401
 from app.modules.warranty import service as warranty_service  # noqa: F401
+from app.modules.acquisition import models as acquisition_models  # noqa: F401
+from app.modules.acquisition import service as acquisition_service  # noqa: F401  (telephony defaults)
+
 
 def load_all():
     return True

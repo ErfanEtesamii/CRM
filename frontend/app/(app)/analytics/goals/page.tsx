@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
-import { Badge, Button, Card, Input, Label } from "@/components/ui";
+import { Badge, Button, Card, Input, JalaliDateInput, Label } from "@/components/ui";
 
 const KINDS: Record<string, string> = { deals_added: "معاملات افزوده‌شده", deals_advanced: "معاملات جلو رفته (به یک مرحله)", deals_won: "معاملات موفق", activities_done: "فعالیت‌های انجام‌شده" };
 const PERIOD: Record<string, string> = { monthly: "ماهانه", seasonal: "فصلی", yearly: "سالانه" };
@@ -39,7 +39,7 @@ export default function Goals() {
           <select aria-label="کاریز" className={sel} value={f.pipeline_id} onChange={(e) => setF({ ...f, pipeline_id: e.target.value, stage_id: "" })}><option value="">همه‌ی کاریزها</option>{(pipes.data ?? []).filter((p: any) => p.kind === "deal").map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
           {f.kind === "deals_advanced" && <select aria-label="مرحله" className={sel} value={f.stage_id} onChange={(e) => setF({ ...f, stage_id: e.target.value })}><option value="">مرحله…</option>{stages.map((s: any) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>}
           <select aria-label="دوره" className={sel} value={f.period} onChange={(e) => setF({ ...f, period: e.target.value })}>{Object.entries(PERIOD).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-          <Input type="date" dir="ltr" className="w-40" value={f.start_date} onChange={(e) => setF({ ...f, start_date: e.target.value })} />
+          <JalaliDateInput ariaLabel="تاریخ شروع" className="w-40" value={f.start_date} onChange={(v) => setF({ ...f, start_date: v })} />
           <Input placeholder="هدف" className="w-32" value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })} />
         </div>
         <label className="flex gap-2 text-sm"><input type="checkbox" checked={f.recurring} onChange={(e) => setF({ ...f, recurring: e.target.checked })} />تکرار در هر دوره</label>

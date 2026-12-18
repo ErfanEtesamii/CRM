@@ -6,7 +6,7 @@ from statistics import mean, median
 from typing import Any
 import uuid
 
-from sqlalchemy import and_, select
+from sqlalchemy import func, and_, select
 
 from app.core.visibility import can, visibility_clause
 from app.modules.analytics.models import FactActivity, FactCase, FactDeal, FactStageMove
@@ -317,13 +317,30 @@ async def source_performance(session, f, user=None) -> list[dict]:
 
 
 async def channel_net_revenue(session, f, user=None) -> list[dict]:
-    """sum(won amount * (1 - commission_percent/100)) per channel (net_amount already carries the commission)."""
+    """Per channel: gross won amount, net after marketplace commission (net_amount carries it), cost of goods
+    (sum of line qty x product cost price) and profit = net - cost of goods. Rows whose amount the user may not
+    see count as zero everywhere, so the profit never leaks a hidden amount."""
+    from app.modules.billing.models import Product
+    from app.modules.pipelines.models import DealLine
     ctx = Ctx(user)
+    rows = await deals_won(session, f, user)
+    visible = {r.item_id for r in rows if user is None or can(user, "deals.see_others_amount") or r.owner_id == user.id}
+    cogs: dict = defaultdict(int)
+    if visible:
+        q = (select(DealLine.item_id, func.sum(DealLine.qty * Product.cost_price))
+             .join(Product, Product.id == DealLine.product_id).where(DealLine.item_id.in_(visible)).group_by(DealLine.item_id))
+        for item_id, c in (await session.execute(q)).all():
+            cogs[item_id] = int(c or 0)
     g: dict = defaultdict(list)
-    for r in await deals_won(session, f, user):
+    for r in rows:
         g[r.channel].append(r)
-    return sorted([{"channel": k, "orders": len(v), "gross": sum(ctx.amt(x) for x in v), "net": sum(ctx.amt(x, "net_amount") for x in v),
-                    "items": [x.item_id for x in v]} for k, v in g.items()], key=lambda x: -x["net"])
+    out = []
+    for k, v in g.items():
+        net = sum(ctx.amt(x, "net_amount") for x in v)
+        cost = sum(cogs[x.item_id] for x in v)
+        out.append({"channel": k, "orders": len(v), "gross": sum(ctx.amt(x) for x in v), "net": net, "cogs": cost,
+                    "profit": net - cost, "items": [x.item_id for x in v]})
+    return sorted(out, key=lambda x: -x["net"])
 
 
 async def activity_done(session, f, user=None) -> dict:

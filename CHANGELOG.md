@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2026-12-19 — Didar parity round: customer acquisition
+- New module `acquisition`: booking links (رزرواسیون) with public page `/b/[slug]`, exhibition lead capture (لیدا) with offline booth form and visitor QR page `/l/[slug]`, B2B occasion reminders (daily job), caller ID webhook + live popup; hub page `/acquisition`. Migration 0015, permission `acquisition.manage`, owner demo seed, `tests/test_acquisition.py`.
+- Sidebar personalisation (hide/reorder per user).
+- Board at-a-glance strip on deals/cases (`/pipelines/{id}/glance`); forms and surveys pages redesigned with Glance heroes (forms page could not pick a pipeline before: fixed).
+- Glance: hero icon colour fixed, icons hidden on mobile so tiles fit the first screen; shipment card toast fix; bots test made timezone-safe.
+
 ## [0.13.4] — 2026-12-13 — Report, club dashboard and in-person screens polished; new «آموزش» tab
 
 ### Added

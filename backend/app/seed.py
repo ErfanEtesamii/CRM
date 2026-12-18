@@ -405,6 +405,7 @@ async def seed():
         await seed_club(session)
         await seed_part11(session, owner, javad, sara)
         await seed_analytics(session)
+        await seed_acquisition(session, owner, javad, sara)
 
         if not owner.settings.get("demo_seeded"):
             await notify(session, owner, "system", "به Faraz CRM خوش آمدید", "بخش ۱ (کاربران، دسترسی‌ها و موتورهای مشترک) آماده است.")
@@ -731,6 +732,62 @@ async def seed_activities(session, owner, javad, sara, reza, maryam):
                           person_id=it.person_id, mentions=[owner.id])
     await pv.recompute_all_health(session)
     owner.settings = {**owner.settings, "activities_seeded": True}
+
+
+async def seed_acquisition(session, owner, javad, sara):
+    """Owner demo for customer acquisition: booking links with bookings, an exhibition with leads, B2B occasions,
+    caller ID switched on with a few calls (idempotent)."""
+    from datetime import timedelta
+    from app.modules.acquisition import service as acq
+    from app.modules.acquisition.models import BookingPage, CallEvent, CaptureEvent, OccasionReminder
+    from app.modules.integrations import settings as modset
+    from app.modules.people.models import ContactGroup
+    from app.modules.pipelines.models import Pipeline
+    if (await session.execute(select(BookingPage).where(BookingPage.slug == "erfan"))).first() is not None:
+        return
+    full = {"5": [["09:00", "13:00"], ["14:00", "18:00"]], "6": [["09:00", "13:00"], ["14:00", "18:00"]], "0": [["09:00", "13:00"], ["14:00", "18:00"]],
+            "1": [["09:00", "13:00"], ["14:00", "18:00"]], "2": [["09:00", "13:00"], ["14:00", "18:00"]], "3": [["09:00", "13:00"]], "4": []}
+    p1 = BookingPage(user_id=owner.id, slug="erfan", title="مشاوره هدایای سازمانی", duration_min=30, buffer_min=10, horizon_days=14,
+                     min_notice_hours=2, weekly=full, location="دفتر فرازهنر، اصفهان",
+                     intro="برای انتخاب هدیه سازمانی، یک جلسه کوتاه رزرو کنید.",
+                     confirmation_sms="{name} عزیز، جلسه شما {date} ساعت {time} ثبت شد. فرازهنر")
+    p2 = BookingPage(user_id=javad.id, slug="javad", title="جلسه حضوری فروش سازمانی", duration_min=45, horizon_days=10, min_notice_hours=4,
+                     weekly=full, location="دفتر تهران")
+    session.add_all([p1, p2])
+    await session.flush()
+    now = acq.utcnow()
+    for page, name, mobile, note, pick in [(p1, "کامران نیکو", "09131112233", "هدیه نوروزی برای ۸۰ نفر", (1, 2)),
+                                           (p1, "الهام صدری", "09125556677", "پک هدیه پایان سال", (2, 4)),
+                                           (p2, "مهدی فرهادی", "09367778899", None, (1, 1))]:
+        days = await acq.free_slots(session, page, now)
+        if len(days) > pick[0] and len(days[pick[0]]["slots"]) > pick[1]:
+            await acq.book(session, page, start_iso=days[pick[0]]["slots"][pick[1]]["start"], name=name, mobile=mobile, note=note, now=now)
+    lead_pl = (await session.execute(select(Pipeline).where(Pipeline.name == "سرنخ تازه"))).scalar_one_or_none()
+    grp = (await session.execute(select(ContactGroup).where(ContactGroup.name == "نمایشگاه الکامپ"))).scalar_one_or_none()
+    ev = CaptureEvent(name="نمایشگاه صنایع دستی تهران", slug="expo-tehran", place="مصلی تهران، سالن ۸", starts_on=now.date() - timedelta(days=2),
+                      ends_on=now.date() + timedelta(days=3), pipeline_id=lead_pl.id if lead_pl else None, owner_id=sara.id,
+                      group_id=grp.id if grp else None, interests=["خاتم‌کاری", "مینا‌کاری", "هدیه سازمانی", "تابلو"],
+                      welcome_sms="{name} عزیز، از بازدید شما از غرفه فرازهنر در {event} ممنونیم.")
+    session.add(ev)
+    await session.flush()
+    for d, by in [({"first_name": "نازنین", "last_name": "رحیمی", "mobile": "09123334455", "company": "بانک سپه", "rating": "hot",
+                    "interests": ["هدیه سازمانی"], "note": "برای ۲۰۰ نفر کارمند، فروردین"}, sara),
+                  ({"first_name": "سعید", "last_name": "کاظمی", "mobile": "09351239876", "rating": "warm", "interests": ["خاتم‌کاری"]}, sara),
+                  ({"first_name": "مهسا", "last_name": "نوری", "mobile": "09196667788", "rating": "cold", "interests": ["تابلو"]}, javad),
+                  ({"name": "پویا شریفی", "mobile": "09171234567", "interests": ["مینا‌کاری"]}, None)]:
+        await acq.capture(session, ev, d, user=by)
+    corp = (await session.execute(select(ContactGroup).where(ContactGroup.entity == "company", ContactGroup.name == "مشتریان سازمانی"))).scalar_one_or_none()
+    for name, m, dd, lead in acq.DEFAULT_OCCASIONS:
+        session.add(OccasionReminder(name=name, jmonth=m, jday=dd, lead_days=lead, entity="company",
+                                     group_ids=[corp.id] if corp else [], fallback_owner_id=javad.id, active=True))
+    await session.flush()
+    await acq.run_occasions(session)
+    await modset.put(session, "telephony", {"enabled": True, "extensions": {"101": str(owner.id), "102": str(javad.id)}, "popup_unmapped": True})
+    await acq.ensure_token(session)
+    for caller, ext, st in [("09124445566", "101", "answered"), ("09131112233", "101", "missed"), ("02133334444", "102", "answered")]:
+        ev_ = await acq.incoming_call(session, caller=caller, extension=ext, status=st)
+        ev_.created_at = now - timedelta(hours=3)
+    await session.flush()
 
 
 if __name__ == "__main__":

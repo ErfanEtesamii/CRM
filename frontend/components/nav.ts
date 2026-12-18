@@ -1,4 +1,4 @@
-import { Award, BookOpen, BarChart3, Bot, CalendarCheck, ClipboardList, Contact, Copy, FileCog, FileSpreadsheet, FileUp, Gift, Handshake, History, Home, KanbanSquare, KeySquare, Landmark, LayoutDashboard, LifeBuoy, Link2, MessageSquare, Package, Receipt, Settings, ShieldCheck, Sparkles, Store, Tags, Target, Users, Users2, Workflow, type LucideIcon } from "lucide-react";
+import { Award, BookOpen, CalendarHeart, Magnet, PhoneIncoming, BarChart3, Bot, CalendarCheck, ClipboardList, Contact, Copy, FileCog, FileSpreadsheet, FileUp, Gift, Handshake, History, Home, KanbanSquare, KeySquare, Landmark, LayoutDashboard, LifeBuoy, Link2, MessageSquare, Package, Receipt, Settings, ShieldCheck, Sparkles, Store, Tags, Target, Users, Users2, Workflow, type LucideIcon } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; match?: string[] };
 export type NavGroup = { key: string; label: string; items: NavItem[] };
@@ -24,6 +24,7 @@ export const NAV_GROUPS: NavGroup[] = [
     { href: "/settings/bots", label: "ربات‌ها", icon: Bot },
   ] },
   { key: "customers", label: "مشتریان", items: [
+    { href: "/acquisition", label: "جذب مشتری", icon: Magnet },
     { href: "/club-admin", label: "باشگاه مشتریان", icon: Gift, match: ["/club-admin"] },
     { href: "/warranty", label: "گارانتی", icon: ShieldCheck },
   ] },
@@ -46,6 +47,19 @@ export const BOTTOM_TABS: NavItem[] = [
   { href: "/people", label: "اشخاص", icon: Contact },
   { href: "/tickets", label: "تیکت", icon: LifeBuoy },
 ];
+
+/** Sidebar personalisation (Didar: «منوی کناری قابل شخصی‌سازی»): hidden items and per-group order, kept in user settings. */
+export type MenuPrefs = { hidden?: string[]; order?: Record<string, string[]> };
+export const LOCKED = new Set(["/", "/settings"]);
+export function applyMenu(groups: NavGroup[], prefs?: MenuPrefs | null): NavGroup[] {
+  const hidden = new Set((prefs?.hidden ?? []).filter((h) => !LOCKED.has(h)));
+  return groups.map((g) => {
+    const ord = prefs?.order?.[g.key] ?? [];
+    const rank = (h: string) => { const i = ord.indexOf(h); return i < 0 ? 1000 : i; };
+    const items = g.items.map((it, i) => ({ it, i })).sort((a, b) => rank(a.it.href) - rank(b.it.href) || a.i - b.i).map((x) => x.it).filter((it) => !hidden.has(it.href));
+    return { ...g, items };
+  }).filter((g) => g.items.length);
+}
 
 export function isActive(path: string, it: NavItem) {
   if (it.href === "/") return path === "/";
@@ -77,6 +91,8 @@ export const SETTINGS_GROUPS: { label: string; items: { href: string; label: str
     { href: "/settings/automation", label: "اتوماسیون", icon: Workflow, desc: "برنامه‌های پیگیری و اتوماسیون" },
     { href: "/settings/bots", label: "ربات‌ها", icon: Bot, desc: "ربات تلگرام و بله" },
     { href: "/settings/club", label: "تنظیمات باشگاه", icon: Gift, desc: "سطح‌ها، امتیاز و قواعد باشگاه مشتریان" },
+    { href: "/acquisition?tab=calls", label: "کالر آی‌دی", icon: PhoneIncoming, desc: "نمایش پرونده‌ی تماس‌گیرنده هنگام زنگ خوردن" },
+    { href: "/acquisition?tab=occasions", label: "مناسبت‌های سازمانی", icon: CalendarHeart, desc: "پیگیری هدیه پیش از نوروز، یلدا و روز کارمند" },
   ] },
   { label: "یکپارچه‌سازی", items: [
     { href: "/settings/sync", label: "همگام‌سازی سفارش‌ها", icon: Copy, desc: "اتصال به ووکامرس و همگام‌سازی موجودی" },

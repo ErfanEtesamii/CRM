@@ -246,6 +246,15 @@ async def integrations_nightly(ctx):
     await _per_tenant(run)
 
 
+async def occasions_daily(ctx):
+    """B2B occasion reminders: one follow-up activity per corporate contact, N days before Nowruz, Yalda..."""
+    from app.modules.acquisition.service import run_occasions
+
+    async def run(s):
+        await run_occasions(s)
+    await _per_tenant(run)
+
+
 async def startup(ctx):
     setup_logging()
 
@@ -274,4 +283,5 @@ class WorkerSettings:
         cron(webhook_tick, second={5, 15, 25, 35, 45, 55}),
         cron(integrations_nightly, hour={23}, minute={50}),
         cron(sync_stock, minute={0, 15, 30, 45}, second={40}),
+        cron(occasions_daily, hour={4}, minute={0}),             # 07:30 Tehran
     ]

@@ -28,14 +28,14 @@ function Tile({ t }: { t: GlanceTile }) {
   const Icon = t.icon;
   const interactive = !!(t.href || t.onClick);
   const cls = cn(
-    "group relative flex min-w-0 flex-col justify-center overflow-hidden rounded-xl border px-3 py-2 pe-3 text-start transition duration-150 sm:px-3.5 sm:py-2.5",
-    tone.bg, Icon && "ps-11 sm:ps-12",
+    "group relative flex min-w-0 flex-col justify-center overflow-hidden rounded-xl border px-2 py-2 text-start transition duration-150 sm:px-3.5 sm:py-2.5",
+    tone.bg, Icon && "sm:ps-12",
     t.selected ? "border-accent ring-2 ring-accent" : "border-transparent",
     interactive && "hover:-translate-y-0.5 hover:border-accent hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
   );
   const body = (
     <>
-      {Icon && <span aria-hidden className={cn("absolute start-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg bg-card shadow-sm sm:h-8 sm:w-8", tone.chip.split(" ").filter((c) => c.startsWith("text-")).join(" "))}><Icon size={16} /></span>}
+      {Icon && <span aria-hidden className={cn("absolute start-2 top-1/2 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg bg-card shadow-sm sm:flex", tone.chip.split(" ").filter((c) => c.startsWith("text-")).join(" "))}><Icon size={16} /></span>}
       <span aria-hidden className={cn("absolute inset-x-3 bottom-0 h-0.5 rounded-full opacity-70", tone.bar)} />
       <span className="truncate text-[10.5px] font-bold text-hint sm:text-[12.5px]">{t.label}</span>
       <span className={cn("num text-[19px] font-extrabold leading-tight sm:text-[24px]", tone.num)}>{t.value}</span>
@@ -47,8 +47,9 @@ function Tile({ t }: { t: GlanceTile }) {
   return <div className={cls} data-testid={t.testId}>{body}</div>;
 }
 
-// mobile: 2 columns for 1, 2 or 4 tiles, otherwise 3 (no orphan holes); desktop: one column per tile, up to 5
-const mobileCols = (n: number) => (n <= 2 || n === 4 ? "grid-cols-2" : "grid-cols-3");
+// mobile (icons hidden, so tiles are narrow): 2 columns for 1-2 tiles, 4 for 4, otherwise 3 (no orphan holes);
+// desktop: one column per tile, up to 5
+const mobileCols = (n: number) => (n <= 2 ? "grid-cols-2" : n === 4 ? "grid-cols-4" : "grid-cols-3");
 
 export function Glance({ title, description, icon: HeroIcon, tags, actions, range, groups, className }: {
   title: ReactNode; description?: ReactNode; icon?: LucideIcon; tags?: ReactNode; actions?: ReactNode; range?: ReactNode;
@@ -59,8 +60,8 @@ export function Glance({ title, description, icon: HeroIcon, tags, actions, rang
     <section className={cn("relative overflow-hidden rounded-2xl border border-line bg-gradient-to-bl from-brand-soft via-card to-card p-3 shadow-sm sm:p-4", className)}>
       <span aria-hidden className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-l from-accent via-brand to-teal" />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1">
-        {HeroIcon && <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand text-on-brand shadow-lift sm:h-12 sm:w-12"><HeroIcon size={20} /></span>}
-        <div className="min-w-0 flex-1">
+        {HeroIcon && <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand text-brand-on shadow-lift sm:h-12 sm:w-12"><HeroIcon size={20} /></span>}
+        <div className="min-w-[10rem] flex-1">
           <h1 className="text-lg font-bold leading-tight sm:text-2xl">{title}</h1>
           {description && <p className="mt-0.5 max-w-[70ch] truncate text-xs text-hint sm:text-sm">{description}</p>}
         </div>

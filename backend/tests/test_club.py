@@ -496,3 +496,18 @@ async def test_staff_api_permissions_and_adjust(sm, client, make_user):
     assert (await client.post(f"/api/v1/club/members/{mid}/adjust", headers=h, json={"points": -500, "reason": "x"})).status_code == 409
     d = (await client.get("/api/v1/club/dashboard", headers=h)).json()
     assert d["active_members"] == 1 and d["liability"]["points"] == 150
+
+
+def test_yearly_occasion_campaign_due_once_per_jalali_year():
+    from datetime import datetime, timezone
+    from app.modules.club.service import _yearly_due
+    from app.shared import jalali
+    yalda = {"mode": "yearly", "jmonth": 9, "jday": 30, "hour": 9}
+    morning = datetime(2026, 12, 21, 4, 0, tzinfo=timezone.utc)           # 1405/09/30 07:30 Tehran: before 9
+    noon = datetime(2026, 12, 21, 8, 0, tzinfo=timezone.utc)              # 11:30 Tehran
+    assert jalali.to_jalali(jalali.tehran_today(noon)).day == 30
+    assert not _yearly_due(yalda, None, morning)
+    assert _yearly_due(yalda, None, noon)
+    assert not _yearly_due(yalda, noon, noon.replace(hour=10))            # already ran this year
+    assert _yearly_due(yalda, datetime(2025, 12, 21, 8, 0, tzinfo=timezone.utc), noon)   # last run was last Yalda
+    assert not _yearly_due(yalda, None, datetime(2026, 12, 22, 8, 0, tzinfo=timezone.utc))

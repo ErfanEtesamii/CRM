@@ -21,6 +21,7 @@ from app.modules.warranty.router import public as warranty_public_router, router
 from app.modules.ai.router import router as ai_router
 from app.modules.integrations.router import router as integrations_router
 from app.modules.integrations.open_api import router as open_router
+from app.modules.acquisition.router import public as acquisition_public_router, router as acquisition_router
 
 api_router = APIRouter()
 api_router.include_router(identity_router)
@@ -51,3 +52,5 @@ api_router.include_router(warranty_public_router)
 api_router.include_router(ai_router)
 api_router.include_router(integrations_router)
 api_router.include_router(open_router)
+api_router.include_router(acquisition_router)
+api_router.include_router(acquisition_public_router)

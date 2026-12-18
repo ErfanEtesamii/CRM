@@ -16,6 +16,7 @@ export function toAsciiDigits(v: string): string {
 // chrome (kanban, lists, dashboards, club...). Printed invoices/quotes format their own amounts server-side and
 // are unaffected. Set once per session by <CurrencySync> from the billing settings; never read mid-render elsewhere.
 let _displayToman = true;
+export function displayToman() { return _displayToman; }
 export function setDisplayCurrency(unit: "toman" | "rial") { _displayToman = unit !== "rial"; }
 
 export function money(rials: number | null | undefined, toman?: boolean): string {

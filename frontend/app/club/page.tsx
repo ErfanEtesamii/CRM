@@ -1,7 +1,7 @@
 "use client";
 // Public member portal (OTP login): card + QR, tier progress, points, wallet, coupons, purchases, referral, profile, rules.
 // Uses its own token (never the staff session).
-import { ListSkeleton, Num } from "@/components/ui";
+import { JalaliDateInput, ListSkeleton, Num } from "@/components/ui";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { faDigits, money } from "@/lib/fa";
@@ -68,7 +68,7 @@ function Home({ out }: { out: () => void }) {
     <section className={`${box} space-y-2`}><h2 className="font-medium">پروفایل</h2>
       <input aria-label="نام" className="w-full rounded border p-2 text-sm" placeholder="نام" value={prof.first_name} onChange={(e) => setProf({ ...prof, first_name: e.target.value })} />
       <input aria-label="نام خانوادگی" className="w-full rounded border p-2 text-sm" placeholder="نام خانوادگی" value={prof.last_name} onChange={(e) => setProf({ ...prof, last_name: e.target.value })} />
-      <input aria-label="تاریخ تولد" type="date" className="w-full rounded border p-2 text-sm" value={prof.birthday} onChange={(e) => setProf({ ...prof, birthday: e.target.value })} />
+      <JalaliDateInput ariaLabel="تاریخ تولد" placeholder="تاریخ تولد" clearable value={prof.birthday ?? ""} onChange={(v) => setProf({ ...prof, birthday: v })} />
       <button className="rounded bg-accent px-3 py-1 text-sm text-on-accent" onClick={save}>ذخیره</button>{msg && <p role="status" className="text-xs text-success">{msg}</p>}</section>
     <section className={`${box} text-xs text-hint`}><h2 className="mb-1 text-sm font-medium">قوانین باشگاه</h2>
       <p>هر <Num>{money(m.rules.earn_rate)}</Num> خرید = ۱ امتیاز · ارزش هر امتیاز <Num>{money(m.rules.point_value_rials)}</Num> · حداقل مصرف <Num>{faDigits(m.rules.min_redeem_points)}</Num> امتیاز · سقف <Num>{faDigits(m.rules.max_redeem_percent)}٪</Num> سفارش · فعال‌شدن پس از <Num>{faDigits(m.rules.pending_days)}</Num> روز · انقضا <Num>{faDigits(m.rules.expiry_months)}</Num> ماه.</p>

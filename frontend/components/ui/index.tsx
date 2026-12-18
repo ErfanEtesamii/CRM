@@ -284,3 +284,4 @@ export function MenuItem({ children, onClick, danger, href }: { children: ReactN
   return href ? <a role="menuitem" href={href} className={cls}>{children}</a> : <button role="menuitem" type="button" onClick={onClick} className={cls}>{children}</button>;
 }
 export { Check, ChevronDown };
+export { JalaliDateInput } from "./jalali-date";

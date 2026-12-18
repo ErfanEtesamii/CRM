@@ -18,6 +18,7 @@ import PersonCompanyCard from "./detail/person-company-card";
 import PaymentsPanel from "@/components/billing/payments-panel";
 import { Card as Box } from "@/components/ui";
 import ClubCard from "./detail/club-card";
+import ShipmentCard from "./detail/shipment-card";
 import OpportunityProfile from "./detail/opportunity-profile";
 import CustomFieldsCard from "./detail/custom-fields-card";
 import InvolvedPeople from "./detail/involved-people";
@@ -112,6 +113,7 @@ export default function ItemDetail({ id }: { id: string }) {
           <PersonCompanyCard it={it} patch={patch} />
           {kind === "deal" && <Box><PaymentsPanel it={it} onChanged={refresh} /></Box>}
           {kind === "deal" && it.person && <ClubCard itemId={id} personId={it.person.id} />}
+          {kind === "deal" && <ShipmentCard itemId={id} canEdit={it.can.edit} />}
           <OpportunityProfile id={id} profile={it.profile} />
           <CustomFieldsCard kind={kind} values={it.custom} canCreate={it.can.create_field} onSave={(c) => patch({ custom: c })} />
           <InvolvedPeople kind={kind} people={it.people} onAdd={(pid, role) => call("/people", { person_id: pid, role })} onRemove={(pid) => call(`/people/${pid}`, undefined, "DELETE")} />

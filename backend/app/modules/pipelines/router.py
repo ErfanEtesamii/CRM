@@ -1101,3 +1101,108 @@ async def bulk(body: BulkIn, user=Depends(current_user), session: AsyncSession =
                 meta={"bulk": True, "count": done, "action": body.action, "skipped": len(skipped)})
     await session.commit()
     return {"done": done, "skipped": skipped, "not_visible": len(body.ids) - len(items)}
+
+
+# ---------------------------------------------------------------- shipment and printable label (Faraz feature 9)
+
+class ShipmentIn(BaseModel):
+    carrier: str | None = Field(None, max_length=80)
+    tracking_code: str | None = Field(None, max_length=80)
+    ship_from_city: str | None = Field(None, max_length=60)
+    express: bool = False
+    status: str | None = None          # shipped | delivered | None (leave as is)
+
+
+def _ship_out(sh) -> dict | None:
+    if sh is None:
+        return None
+    return {"carrier": sh.carrier, "tracking_code": sh.tracking_code, "ship_from_city": sh.ship_from_city, "express": sh.express,
+            "daily_seq": sh.daily_seq, "label_printed_at": sh.label_printed_at, "shipped_at": sh.shipped_at, "delivered_at": sh.delivered_at}
+
+
+@router.get("/items/{iid}/shipment")
+async def get_shipment(iid: uuid.UUID, user=Depends(current_user), session: AsyncSession = Depends(db)):
+    from app.modules.sync.models import Shipment
+    it = await _item(session, user, iid)
+    return _ship_out((await session.execute(select(Shipment).where(Shipment.item_id == it.id))).scalar_one_or_none())
+
+
+@router.put("/items/{iid}/shipment")
+async def put_shipment(iid: uuid.UUID, body: ShipmentIn, user=Depends(current_user), session: AsyncSession = Depends(db)):
+    from app.modules.sync.models import Shipment
+    from app.modules.sync.service import next_express_seq
+    it = await _item(session, user, iid)
+    if not can(user, svc.MANAGE[it.kind]):
+        raise HTTPException(403, detail={"code": "forbidden", "message": "اجازه ویرایش این معامله را ندارید"})
+    sh = (await session.execute(select(Shipment).where(Shipment.item_id == it.id))).scalar_one_or_none()
+    if sh is None:
+        sh = Shipment(item_id=it.id)
+        session.add(sh)
+    if body.express and not sh.daily_seq:
+        sh.daily_seq, sh.seq_day = await next_express_seq(session), utcnow()
+    sh.carrier, sh.tracking_code, sh.ship_from_city, sh.express = body.carrier, body.tracking_code, body.ship_from_city, body.express
+    now = utcnow()
+    if body.status == "shipped" and not sh.shipped_at:
+        sh.shipped_at = now
+    if body.status == "delivered":
+        sh.shipped_at, sh.delivered_at = sh.shipped_at or now, sh.delivered_at or now
+    await session.commit()
+    return _ship_out(sh)
+
+
+@router.get("/items/{iid}/label")
+async def shipping_label(iid: uuid.UUID, user=Depends(current_user), session: AsyncSession = Depends(db)):
+    """Everything the printable label needs; marks the label printed (first print time is kept)."""
+    from app.modules.identity.models import Tenant
+    from app.modules.people.models import Address
+    from app.modules.sync.models import Shipment
+    it = await _item(session, user, iid)
+    sh = (await session.execute(select(Shipment).where(Shipment.item_id == it.id))).scalar_one_or_none()
+    person = await session.get(Person, it.person_id) if it.person_id else None
+    phone = addr = None
+    if person:
+        phone = (await session.execute(select(ContactPhone.number_raw).where(ContactPhone.owner_type == "person", ContactPhone.owner_id == person.id)
+                                       .order_by(ContactPhone.is_primary.desc()).limit(1))).scalar_one_or_none()
+        a = (await session.execute(select(Address).where(Address.owner_type == "person", Address.owner_id == person.id)
+                                   .order_by(Address.is_default.desc()).limit(1))).scalar_one_or_none()
+        if a:
+            addr = {"province": a.province, "city": a.city, "line": a.address_line, "postal_code": a.postal_code}
+    lines = await svc.get_lines(session, it.id)
+    tenant = await session.get(Tenant, it.tenant_id)
+    if sh is not None and sh.label_printed_at is None:
+        sh.label_printed_at = utcnow()
+        await session.commit()
+    return {"number": it.number, "title": it.title, "external_ref": it.external_ref, "sender": tenant.name if tenant else "",
+            "recipient": {"name": person.display_name if person else None, "phone": phone, "address": addr},
+            "items": [{"title": ln.title_snapshot, "qty": float(ln.qty)} for ln in lines], "shipment": _ship_out(sh)}
+
+
+# ---------------------------------------------------------------- at-a-glance numbers for the board hero
+
+@router.get("/pipelines/{pid}/glance")
+async def pipeline_glance(pid: uuid.UUID, user=Depends(current_user), session: AsyncSession = Depends(db)):
+    """One row of numbers a manager reads before the board: open (count, sum, weighted), won/lost this month and the
+    health flags (no next activity, overdue, stagnant, rotten). Only what the user may see; sums follow amount rights."""
+    p = await session.get(Pipeline, pid)
+    if p is None or p.tenant_id != svc.current_tenant_id():
+        raise HTTPException(404, detail={"code": "not_found", "message": "کاریز پیدا نشد"})
+    base = visible(select(I).where(I.tenant_id == svc.current_tenant_id(), I.pipeline_id == pid, I.deleted_at.is_(None)), user, p.kind, I)
+    m0 = jalali.local_day_start_utc(jalali.month_bounds(jalali.tehran_today())[0])
+    sub = base.subquery()
+    o = sub.c.status == "open"
+    row = (await session.execute(select(
+        func.count().filter(o), func.count().filter(sub.c.status == "won", sub.c.won_at >= m0),
+        func.count().filter(sub.c.status == "lost", sub.c.lost_at >= m0), func.count().filter(sub.c.status == "closed", sub.c.closed_at >= m0),
+        func.count().filter(o, sub.c.has_next_activity.is_(False)), func.count().filter(o, sub.c.has_overdue.is_(True)),
+        func.count().filter(o, sub.c.is_stagnant.is_(True)), func.count().filter(o, sub.c.is_rotten.is_(True)),
+        func.count().filter(sub.c.created_at >= m0)))).one()
+    asub = _amount_scope(base, user).subquery()
+    ao = asub.c.status == "open"
+    money = (await session.execute(select(
+        func.coalesce(func.sum(asub.c.amount).filter(ao), 0),
+        func.coalesce(func.sum(asub.c.amount * func.coalesce(asub.c.probability, 0) / 100).filter(ao), 0),
+        func.coalesce(func.sum(asub.c.amount).filter(asub.c.status == "won", asub.c.won_at >= m0), 0)))).one()
+    return {"kind": p.kind, "open": row[0], "won_month": row[1], "lost_month": row[2], "closed_month": row[3], "no_next": row[4],
+            "overdue": row[5], "stagnant": row[6], "rotten": row[7], "new_month": row[8], "open_sum": int(money[0]),
+            "weighted": int(money[1]), "won_sum": int(money[2]), "use_probability": p.use_probability,
+            "month": jalali.month_name(jalali.tehran_today())}

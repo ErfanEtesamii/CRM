@@ -1,6 +1,7 @@
 """Part 7 bots: link codes, commands, callbacks, dedupe, broadcast, express counter (fake HTTP, never the real API)."""
 from datetime import timedelta
 
+from app.shared.jalali import tehran_today
 import pytest
 from sqlalchemy import select, update
 
@@ -58,8 +59,8 @@ async def test_commands_callbacks_and_dedupe(sm, make_user, sent):
         user = await s.get(User, owner.id)
         await link(s, user)
         assert user.telegram_chat_id == "555"
-        a = Activity(type_id=types["تماس جدید"].id, title="تماس با علی", owner_id=owner.id, due_date=utcnow().date(), due_at=utcnow() + timedelta(hours=1))
-        b = Activity(type_id=types["تماس جدید"].id, title="مال دیگری", owner_id=other.id, due_date=utcnow().date(), due_at=utcnow() + timedelta(hours=1))
+        a = Activity(type_id=types["تماس جدید"].id, title="تماس با علی", owner_id=owner.id, due_date=tehran_today(), due_at=utcnow() + timedelta(hours=1))
+        b = Activity(type_id=types["تماس جدید"].id, title="مال دیگری", owner_id=other.id, due_date=tehran_today(), due_at=utcnow() + timedelta(hours=1))
         s.add_all([a, b])
         await s.flush()
         n = len(sent)

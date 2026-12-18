@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, Ellipsis, Keyboard, BookOpen, LogOut, Menu as MenuIcon, Monitor, Moon, PanelRightClose, PanelRightOpen, Plus, Sun, UserRound, WifiOff } from "lucide-react";
+import { ChevronDown, Ellipsis, Keyboard, BookOpen, LayoutList, LogOut, Menu as MenuIcon, Monitor, Moon, PanelRightClose, PanelRightOpen, Plus, Sun, UserRound, WifiOff } from "lucide-react";
 import { api, hasToken, logout } from "@/lib/api";
 import { useBillingSettings } from "@/lib/billing";
 import { setDisplayCurrency } from "@/lib/fa";
@@ -12,7 +12,9 @@ import NotificationBell from "@/components/notification-bell";
 import GlobalSearch from "@/components/global-search";
 import Shortcuts from "@/components/shortcuts";
 import { useTheme } from "@/components/providers";
-import { BOTTOM_TABS, NAV_GROUPS, isActive } from "@/components/nav";
+import { BOTTOM_TABS, NAV_GROUPS, applyMenu, isActive, type MenuPrefs } from "@/components/nav";
+import MenuCustomizer from "@/components/menu-customizer";
+import CallPopup from "@/components/acquisition/call-popup";
 
 function ThemeToggle() {
   const { mode, setMode } = useTheme();
@@ -25,13 +27,13 @@ function ThemeToggle() {
   );
 }
 
-function NavList({ path, collapsed, onNavigate }: { path: string; collapsed?: boolean; onNavigate?: () => void }) {
+function NavList({ path, collapsed, onNavigate, menu }: { path: string; collapsed?: boolean; onNavigate?: () => void; menu?: MenuPrefs | null }) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   useEffect(() => { try { setOpen(JSON.parse(localStorage.getItem("faraz-nav") ?? "{}")); } catch { /* ignore */ } }, []);
   const toggle = (k: string) => setOpen((o) => { const n = { ...o, [k]: !(o[k] ?? true) }; try { localStorage.setItem("faraz-nav", JSON.stringify(n)); } catch { /* ignore */ } return n; });
   return (
     <nav className="rail-scroll flex-1 space-y-4 overflow-y-auto px-3 py-3" aria-label="منوی اصلی">
-      {NAV_GROUPS.map((g) => {
+      {applyMenu(NAV_GROUPS, menu).map((g) => {
         const hasActive = g.items.some((i) => isActive(path, i));
         const expanded = collapsed || hasActive || (open[g.key] ?? true);
         const single = g.items.length === 1;
@@ -95,6 +97,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const [drawer, setDrawer] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [online, setOnline] = useState(true);
+  const [customize, setCustomize] = useState(false);
   // deals/cases/forecast are wide work screens: the rail defaults to the icon-only rail there, remembered
   // separately per page type ("work" vs everywhere else) so a user choice on one doesn't affect the other.
   const railKey = (p: string) => (/^\/(deals|cases|forecast)(\/|$)/.test(p) ? "faraz-rail-work" : "faraz-rail");
@@ -123,7 +126,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <aside className={cn("fixed inset-y-0 right-0 z-30 hidden flex-col border-l border-rail-hover bg-rail text-rail-text shadow-lg transition-[width] duration-300 ease-out lg:flex", collapsed ? "w-[76px]" : "w-[264px]")}
         style={{ background: "linear-gradient(180deg, var(--rail) 0%, color-mix(in srgb, var(--rail) 82%, black) 100%)" }}>
         <Brand collapsed={collapsed} />
-        <NavList path={path} collapsed={collapsed} />
+        <NavList path={path} collapsed={collapsed} menu={me.data?.settings?.menu} />
         <UserCard me={me.data} collapsed={collapsed} />
         <button onClick={toggleRail} aria-label={collapsed ? "باز کردن منو" : "جمع کردن منو"} className="mx-3 mb-3 flex min-h-10 items-center justify-center gap-2 rounded-xl text-sm text-rail-text opacity-80 transition hover:bg-rail-hover hover:text-rail-fg">
           {collapsed ? <PanelRightOpen size={18} aria-hidden /> : <><PanelRightClose size={18} aria-hidden /> <span className="flex-1 text-start">جمع کردن</span></>}
@@ -132,7 +135,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
       <Drawer open={drawer} onClose={() => setDrawer(false)} title="منو">
         <Brand />
-        <NavList path={path} onNavigate={() => setDrawer(false)} />
+        <NavList path={path} onNavigate={() => setDrawer(false)} menu={me.data?.settings?.menu} />
         <button onClick={logout} className="m-3 flex min-h-11 items-center gap-2 rounded-md px-3 text-sm hover:bg-rail-hover"><LogOut size={18} aria-hidden /> خروج</button>
       </Drawer>
 
@@ -146,11 +149,13 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             <Menu trigger={<span className="flex h-9 items-center gap-1 rounded-md bg-accent px-3 text-sm font-bold text-on-accent hover:bg-accent-dark"><Plus size={16} aria-hidden /><span className="max-sm:hidden">افزودن</span></span>}>
               <MenuItem href="/deals?new=1">معامله</MenuItem><MenuItem href="/cases?new=1">کارت</MenuItem>
               <MenuItem href="/people?new=1">شخص یا شرکت</MenuItem><MenuItem href="/activities?new=1">فعالیت</MenuItem><MenuItem href="/sms">پیامک</MenuItem>
+              <MenuItem href="/acquisition?tab=events">سرنخ نمایشگاه</MenuItem>
             </Menu>
             <NotificationBell />
             <ThemeToggle />
             <Menu trigger={<span className="flex h-11 items-center gap-2 px-1"><Avatar name={me.data?.full_name} id={me.data?.id} size={32} /><span className="max-md:hidden text-sm">{me.data?.full_name}</span></span>}>
               <MenuItem href="/settings/users"><UserRound size={16} aria-hidden /> پروفایل و رمز عبور</MenuItem>
+              <MenuItem onClick={() => setCustomize(true)}><LayoutList size={16} aria-hidden /> شخصی‌سازی منو</MenuItem>
               <MenuItem href="/help"><BookOpen size={16} aria-hidden /> آموزش</MenuItem>
               <MenuItem onClick={() => window.dispatchEvent(new CustomEvent("faraz:help"))}><Keyboard size={16} aria-hidden /> میانبرهای صفحه‌کلید <span className="mr-auto"><Kbd>?</Kbd></span></MenuItem>
               <MenuItem onClick={logout} danger><LogOut size={16} aria-hidden /> خروج</MenuItem>
@@ -159,6 +164,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         </header>
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1440px] p-4 outline-none md:p-6">{children}</main>
       </div>
+      <CallPopup />
+      <MenuCustomizer open={customize} onClose={() => setCustomize(false)} prefs={me.data?.settings?.menu} />
 
       <nav aria-label="دسترسی سریع" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
         {BOTTOM_TABS.map((it) => {
