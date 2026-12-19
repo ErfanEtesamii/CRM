@@ -28,9 +28,11 @@ main table { width: 100%; border-collapse: separate; border-spacing: 0; font-var
 main table thead th { position: sticky; top: 0; z-index: 1; background: var(--card-2); color: var(--hint); font-weight: 700; font-size: var(--fs-xs); white-space: nowrap; padding: 10px 12px; text-align: start; }
 main table thead th:first-child { border-start-start-radius: 10px; } main table thead th:last-child { border-start-end-radius: 10px; }
 main table tbody td { padding: 10px 12px; border-top: 1px solid var(--border); }
-main table tbody tr { transition: background-color .12s; }
+main table tbody tr { transition: background-color .15s; }
+main table tbody tr:nth-child(even) { background: var(--ov-02, rgba(127,127,127,.025)); }
 main table tbody tr:hover { background: var(--ov-04); }
 main table td.num, main table th.num { text-align: end; }
+main table tbody tr:last-child td:first-child { border-end-start-radius: 10px; } main table tbody tr:last-child td:last-child { border-end-end-radius: 10px; }
 main .overflow-x-auto { scrollbar-width: thin; }
 /* card titles written as <h2 class="font-bold"> inside a card get the amber bar like <Card title> */
 main section.rounded-xl > h2.font-bold:first-child::before, main section.rounded-xl > div > h2.font-bold:first-child::before { content: ""; display: inline-block; width: 4px; height: 16px; border-radius: 4px; background: var(--accent); margin-inline-end: 8px; vertical-align: -2px; }
