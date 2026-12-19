@@ -31,7 +31,7 @@ async def bootstrap():
         await ensure_sequences(session)
         roles = await svc.seed_roles(session)
         await svc.get_security(session)
-        if (await session.execute(select(User).where(User.email == s.seed_owner_email))).scalar_one_or_none() is None:
+        if (await session.execute(select(User).where(User.email == s.seed_owner_email, User.tenant_id == current_tenant_id()))).scalar_one_or_none() is None:
             await svc.create_user(session, s.seed_owner_email, "مالک سیستم", s.seed_owner_password, roles["owner"])
             log.warning("owner account created: %s — change the password after the first login", s.seed_owner_email)
         for jy in (1405, 1406, 1407):

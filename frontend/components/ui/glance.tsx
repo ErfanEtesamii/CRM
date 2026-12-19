@@ -3,7 +3,7 @@
 // page without scrolling. Tiles are numbers with a 1-2 word label; a tile with href/onClick drills down.
 // Token colours only (tailwind semantic classes); dynamic column counts go through a CSS custom property.
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "./cn";
 
@@ -28,7 +28,7 @@ function Tile({ t }: { t: GlanceTile }) {
   const Icon = t.icon;
   const interactive = !!(t.href || t.onClick);
   const cls = cn(
-    "group relative flex min-w-0 flex-col justify-center overflow-hidden rounded-xl border px-2 py-2 text-start transition duration-150 sm:px-3.5 sm:py-2.5",
+    "group relative flex w-[7.1rem] shrink-0 flex-col justify-center overflow-hidden rounded-xl border px-2 py-2 text-start transition duration-150 sm:w-40 sm:px-3.5 sm:py-2.5",
     tone.bg, Icon && "sm:ps-12",
     t.selected ? "border-accent ring-2 ring-accent" : "border-transparent",
     interactive && "hover:-translate-y-0.5 hover:border-accent hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
@@ -46,10 +46,6 @@ function Tile({ t }: { t: GlanceTile }) {
   if (t.onClick) return <button type="button" onClick={t.onClick} aria-pressed={t.selected} className={cls} data-testid={t.testId}>{body}</button>;
   return <div className={cls} data-testid={t.testId}>{body}</div>;
 }
-
-// mobile (icons hidden, so tiles are narrow): 2 columns for 1-2 tiles, 4 for 4, otherwise 3 (no orphan holes);
-// desktop: one column per tile, up to 5
-const mobileCols = (n: number) => (n <= 2 ? "grid-cols-2" : n === 4 ? "grid-cols-4" : "grid-cols-3");
 
 export function Glance({ title, description, icon: HeroIcon, tags, actions, range, groups, className }: {
   title: ReactNode; description?: ReactNode; icon?: LucideIcon; tags?: ReactNode; actions?: ReactNode; range?: ReactNode;
@@ -70,15 +66,15 @@ export function Glance({ title, description, icon: HeroIcon, tags, actions, rang
       </div>
       {range && <div className="mt-2.5 flex flex-wrap items-center gap-2">{range}</div>}
       {live.length > 0 && (
-        <div className="mt-3 grid gap-3 lg:flex">
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-3">
           {live.map((g, gi) => (
-            <div key={gi} className="min-w-0 lg:flex-[var(--n)]" style={{ "--n": g.tiles.length } as CSSProperties}>
+            <div key={gi} className="min-w-0">
               {g.caption && (
                 <div className="mb-1.5 flex items-center gap-2 text-[11px] font-bold text-hint sm:text-xs">
                   <span className="h-3.5 w-1 rounded-full bg-accent" aria-hidden /><span className="rounded-full bg-card px-2 py-0.5 shadow-sm">{g.caption}</span>
                 </div>
               )}
-              <div className={cn("grid gap-2 sm:gap-2.5", mobileCols(g.tiles.length), "sm:grid-cols-[repeat(var(--n),minmax(0,1fr))]")} style={{ "--n": Math.min(g.tiles.length, 6) } as CSSProperties}>
+              <div className="flex flex-wrap gap-2 sm:gap-2.5">
                 {g.tiles.map((t, i) => <Tile key={`${t.label}${i}`} t={t} />)}
               </div>
             </div>

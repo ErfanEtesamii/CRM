@@ -365,7 +365,7 @@ async def seed():
             groups[name] = g
 
         async def user(email, name, role, group=None, mobile=None, password=DEMO_PASSWORD):
-            u = (await session.execute(select(User).where(User.email == email))).scalar_one_or_none()
+            u = (await session.execute(select(User).where(User.email == email, User.tenant_id == current_tenant_id()))).scalar_one_or_none()
             if u is None:
                 u = await svc.create_user(session, email, name, password, roles[role], mobile,
                                           groups[group].id if group else None)
