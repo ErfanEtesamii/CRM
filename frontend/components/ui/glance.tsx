@@ -78,7 +78,7 @@ export function Glance({ title, description, icon: HeroIcon, tags, actions, rang
                   <span className="h-3.5 w-1 rounded-full bg-accent" aria-hidden /><span className="rounded-full bg-card px-2 py-0.5 shadow-sm">{g.caption}</span>
                 </div>
               )}
-              <div className={cn("grid gap-2 sm:gap-2.5", mobileCols(g.tiles.length), "sm:grid-cols-[repeat(var(--n),minmax(0,1fr))]")} style={{ "--n": Math.min(g.tiles.length, 5) } as CSSProperties}>
+              <div className={cn("grid gap-2 sm:gap-2.5", mobileCols(g.tiles.length), "sm:grid-cols-[repeat(var(--n),minmax(0,1fr))]")} style={{ "--n": Math.min(g.tiles.length, 6) } as CSSProperties}>
                 {g.tiles.map((t, i) => <Tile key={`${t.label}${i}`} t={t} />)}
               </div>
             </div>
