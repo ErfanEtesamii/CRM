@@ -6,7 +6,8 @@ import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { useSmsCounts, useSmsLines, MSG_TONE, BATCH_TONE } from "@/lib/sms";
-import { PageHeader } from "@/components/ui/page-header";
+import { Glance, Num } from "@/components/ui";
+import { Clock3, Inbox, MailOpen, MessageSquare, Send, ShieldCheck, XCircle } from "lucide-react";
 import { Badge, Button, Empty, Input, Select, cn } from "@/components/ui";
 import SendDialog from "@/components/sms/send-dialog";
 
@@ -50,7 +51,20 @@ export default function SmsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="پیامک" description="صندوق ورودی و ارسال، پیام‌های زمان‌بندی‌شده و دسته‌ها." className="!mb-0" actions={<Button onClick={() => setDlg(true)}>پیامک جدید</Button>} />
+      <Glance title="پیامک" icon={MessageSquare} description="صندوق ورودی و ارسال، پیام‌های زمان‌بندی‌شده و دسته‌ها."
+        actions={<Button onClick={() => setDlg(true)}><Send size={15} aria-hidden /> پیامک جدید</Button>}
+        groups={counts.data ? [
+          { caption: "امروز", tiles: [
+            { label: "دریافت", value: <Num>{fa(counts.data.received_today ?? 0)}</Num>, icon: Inbox, tone: "info", zero: !counts.data.received_today },
+            { label: "ارسال", value: <Num>{fa(counts.data.sent_today ?? 0)}</Num>, icon: Send, tone: "success", zero: !counts.data.sent_today, onClick: () => { setFolder("sent"); setNumber(null); }, selected: folder === "sent" },
+            { label: "ناموفق", value: <Num>{fa(counts.data.failed_today ?? 0)}</Num>, icon: XCircle, tone: "danger", zero: !counts.data.failed_today },
+          ] },
+          { caption: "منتظر", tiles: [
+            { label: "خوانده‌نشده", value: <Num>{fa(counts.data.inbox)}</Num>, icon: MailOpen, tone: "brand", zero: !counts.data.inbox, onClick: () => { setFolder("inbox"); setUnread(true); setNumber(null); }, selected: folder === "inbox" && unread },
+            { label: "زمان‌بندی", value: <Num>{fa(counts.data.scheduled)}</Num>, icon: Clock3, tone: "info", zero: !counts.data.scheduled, onClick: () => { setFolder("scheduled"); setNumber(null); }, selected: folder === "scheduled" },
+            { label: "تأیید دسته", value: <Num>{fa(counts.data.batches_waiting + counts.data.review)}</Num>, icon: ShieldCheck, tone: "warning", zero: !(counts.data.batches_waiting + counts.data.review), onClick: () => { setFolder(counts.data.batches_waiting ? "batches" : "review"); setNumber(null); } },
+          ] },
+        ] : []} />
       <div className="flex flex-wrap items-center gap-2">
         <nav aria-label="پوشه‌های پیامک" className="flex flex-wrap gap-1 rounded-lg border border-line bg-card p-1">
           {FOLDERS.map((f) => (

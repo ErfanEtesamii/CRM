@@ -3,7 +3,7 @@ comments, reactions and attachments."""
 from datetime import date, datetime, time
 import uuid
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, Integer, String, Text, Time
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, Integer, String, Text, Time, UniqueConstraint
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -138,3 +138,13 @@ class Attachment(IdMixin, TenantMixin, TimestampMixin, Base):
     mime: Mapped[str | None] = mapped_column(String(120))
     uploaded_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     extra: Mapped[dict] = mapped_column(JSONB, default=dict)
+
+
+class Hashtag(IdMixin, TenantMixin, TimestampMixin, Base):
+    """Note hashtags (Didar settings «یادداشت‌ها»): active ones are offered in the note composer; used ones register themselves."""
+    __tablename__ = "hashtags"
+    __table_args__ = (UniqueConstraint("tenant_id", "name"),)
+    __audited__ = True
+    __label__ = "هشتگ"
+    name: Mapped[str] = mapped_column(String(60), info={"label": "عنوان"})
+    active: Mapped[bool] = mapped_column(Boolean, default=True, info={"label": "فعال"})

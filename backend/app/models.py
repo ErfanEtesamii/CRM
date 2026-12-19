@@ -50,6 +50,8 @@ from app.modules.forms import service as forms_service  # noqa: F401
 from app.modules.warranty import service as warranty_service  # noqa: F401
 from app.modules.acquisition import models as acquisition_models  # noqa: F401
 from app.modules.acquisition import service as acquisition_service  # noqa: F401  (telephony defaults)
+from app.modules.acquisition import aida as acquisition_aida  # noqa: F401  (assistant defaults)
+from app.modules.acquisition import accounting as acquisition_accounting  # noqa: F401  (invoice.issued subscriber)
 
 
 def load_all():

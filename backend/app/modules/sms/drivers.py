@@ -28,10 +28,11 @@ HttpFn = Callable[..., Awaitable[tuple[int, dict]]]
 
 
 async def default_http(method: str, url: str, json: dict | None = None, auth: tuple[str, str] | None = None,
-                       headers: dict | None = None, timeout: float = 15) -> tuple[int, dict]:
+                       headers: dict | None = None, timeout: float = 15, data: dict | None = None,
+                       params: dict | None = None) -> tuple[int, dict]:
     try:
         async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as c:
-            r = await c.request(method, url, json=json, auth=auth, headers=headers)
+            r = await c.request(method, url, json=json, auth=auth, headers=headers, data=data, params=params)
     except httpx.HTTPError as e:
         raise NetworkError(str(e)) from e
     try:
@@ -167,7 +168,123 @@ class FakeDriver:
         return self.up
 
 
-DRIVERS = {"android_gateway": AndroidGatewayDriver, "panel_modirpayamak": PanelDriver, "panel_generic": PanelDriver}
+class _ProviderBase:
+    """Common shape of the Iranian bulk-SMS providers (Didar «اتصال به عموم سرویس‌دهندگان پیامک»): config holds
+    api_key (or username/password) and sender line. Each subclass maps one documented send call."""
+    needs_internet = True
+    label = ""
+
+    def __init__(self, cfg: dict, http: HttpFn | None = None):
+        self.cfg = cfg or {}
+        self.http = http or default_http
+
+    def _fail(self, code: int, err: str) -> SendResult:
+        return SendResult(ok=False, retryable=code >= 500 or code in (0, 408, 429), error=err)
+
+    async def status(self, provider_id: str) -> DeliveryStatus:
+        return DeliveryStatus("unknown")
+
+    async def health(self) -> bool:
+        return bool(self.cfg.get("api_key") or (self.cfg.get("username") and self.cfg.get("password")))
+
+
+class KavenegarDriver(_ProviderBase):
+    label = "کاوه‌نگار"
+
+    async def send(self, to: str, text: str) -> SendResult:
+        key = self.cfg.get("api_key")
+        if not key:
+            return SendResult(ok=False, retryable=False, error="kavenegar_no_key")
+        try:
+            code, data = await self.http("POST", f"https://api.kavenegar.com/v1/{key}/sms/send.json",
+                                         data={"receptor": to, "message": text, "sender": self.cfg.get("sender") or ""})
+        except NetworkError:
+            return SendResult(ok=False, retryable=True, error="kavenegar_unreachable")
+        st = (data.get("return") or {}).get("status")
+        if code == 200 and st == 200:
+            entries = data.get("entries") or [{}]
+            return SendResult(ok=True, provider_id=str(entries[0].get("messageid") or ""))
+        return self._fail(code, f"kavenegar_{st or code}")
+
+    async def status(self, provider_id: str) -> DeliveryStatus:
+        try:
+            code, data = await self.http("POST", f"https://api.kavenegar.com/v1/{self.cfg.get('api_key')}/sms/status.json",
+                                         data={"messageid": provider_id})
+        except NetworkError:
+            return DeliveryStatus("unknown")
+        st = ((data.get("entries") or [{}])[0]).get("status")
+        return DeliveryStatus({10: "delivered", 1: "sent", 2: "sent", 4: "sent", 5: "sent", 6: "failed", 11: "failed", 13: "failed", 14: "failed"}.get(st, "unknown"))
+
+
+class SmsIrDriver(_ProviderBase):
+    label = "SMS.ir"
+
+    async def send(self, to: str, text: str) -> SendResult:
+        try:
+            code, data = await self.http("POST", "https://api.sms.ir/v1/send/bulk", headers={"X-API-KEY": self.cfg.get("api_key") or ""},
+                                         json={"lineNumber": self.cfg.get("sender"), "messageText": text, "mobiles": [to]})
+        except NetworkError:
+            return SendResult(ok=False, retryable=True, error="smsir_unreachable")
+        if code == 200 and data.get("status") == 1:
+            ids = (data.get("data") or {}).get("messageIds") or [""]
+            return SendResult(ok=True, provider_id=str(ids[0]))
+        return self._fail(code, f"smsir_{data.get('status') or code}")
+
+
+class IppanelDriver(_ProviderBase):
+    """IPPanel (فراز اس‌ام‌اس، ملی‌پیامک نسل جدید و دیگر پنل‌های IPPanel)."""
+    label = "IPPanel / فراز اس‌ام‌اس"
+
+    async def send(self, to: str, text: str) -> SendResult:
+        try:
+            code, data = await self.http("POST", self.cfg.get("api_url") or "https://api2.ippanel.com/api/v1/sms/send/webservice/single",
+                                         headers={"apikey": self.cfg.get("api_key") or ""},
+                                         json={"recipient": [to], "sender": self.cfg.get("sender"), "message": text})
+        except NetworkError:
+            return SendResult(ok=False, retryable=True, error="ippanel_unreachable")
+        if code in (200, 201) and str(data.get("status", "OK")).upper() in ("OK", "SUCCESS", "TRUE"):
+            return SendResult(ok=True, provider_id=str((data.get("data") or {}).get("message_id") or ""))
+        return self._fail(code, f"ippanel_{code}")
+
+
+class MelipayamakDriver(_ProviderBase):
+    """Melipayamak / Modir Payamak REST (rest.payamak-panel.com)."""
+    label = "ملی‌پیامک / مدیر پیامک"
+
+    async def send(self, to: str, text: str) -> SendResult:
+        try:
+            code, data = await self.http("POST", self.cfg.get("api_url") or "https://rest.payamak-panel.com/api/SendSMS/SendSMS",
+                                         data={"username": self.cfg.get("username"), "password": self.cfg.get("password"),
+                                               "to": to, "from": self.cfg.get("sender"), "text": text, "isflash": "false"})
+        except NetworkError:
+            return SendResult(ok=False, retryable=True, error="melipayamak_unreachable")
+        if code == 200 and str(data.get("RetStatus")) == "1":
+            return SendResult(ok=True, provider_id=str(data.get("Value") or ""))
+        return self._fail(code, f"melipayamak_{data.get('RetStatus', code)}")
+
+
+class GhasedakDriver(_ProviderBase):
+    label = "قاصدک"
+
+    async def send(self, to: str, text: str) -> SendResult:
+        try:
+            code, data = await self.http("POST", "https://api.ghasedak.me/v2/sms/send/simple", headers={"apikey": self.cfg.get("api_key") or ""},
+                                         data={"message": text, "receptor": to, "linenumber": self.cfg.get("sender") or ""})
+        except NetworkError:
+            return SendResult(ok=False, retryable=True, error="ghasedak_unreachable")
+        res = data.get("result") or {}
+        if code == 200 and res.get("code") == 200:
+            items = (data.get("items") or [""])
+            return SendResult(ok=True, provider_id=str(items[0]))
+        return self._fail(code, f"ghasedak_{res.get('code') or code}")
+
+
+DRIVERS = {"android_gateway": AndroidGatewayDriver, "panel_modirpayamak": MelipayamakDriver, "panel_generic": PanelDriver,
+           "kavenegar": KavenegarDriver, "smsir": SmsIrDriver, "ippanel": IppanelDriver, "melipayamak": MelipayamakDriver,
+           "ghasedak": GhasedakDriver}
+DRIVER_LABELS = {"android_gateway": "سیم‌کارت شرکت (گیت‌وی اندروید)", "panel_generic": "پنل عمومی (نشانی دلخواه)",
+                 "panel_modirpayamak": "مدیر پیامک", "kavenegar": "کاوه‌نگار", "smsir": "SMS.ir", "ippanel": "IPPanel / فراز اس‌ام‌اس",
+                 "melipayamak": "ملی‌پیامک", "ghasedak": "قاصدک"}
 # tests / dev: {line_id: driver instance} or a single instance under key None
 OVERRIDES: dict = {}
 

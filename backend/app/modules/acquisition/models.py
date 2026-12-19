@@ -125,6 +125,44 @@ class CallEvent(IdMixin, TenantMixin, Base):
     user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)   # None = every user sees it
     person_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     company_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
-    status: Mapped[str] = mapped_column(String(12), default="ringing")          # ringing | answered | missed
+    status: Mapped[str] = mapped_column(String(12), default="ringing")          # ringing | answered | missed | dialed
+    direction: Mapped[str] = mapped_column(String(4), default="in", server_default="in")     # in | out
     activity_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class ChatSession(IdMixin, TenantMixin, Base):
+    """One website visitor talking to the sales assistant (Didar «آیدا»)."""
+    __tablename__ = "chat_sessions"
+    token: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    page_url: Mapped[str | None] = mapped_column(String(500))
+    ip: Mapped[str | None] = mapped_column(String(64))
+    name: Mapped[str | None] = mapped_column(String(150))
+    mobile: Mapped[str | None] = mapped_column(String(30))
+    person_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
+    item_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    messages: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(12), default="open", index=True)       # open | lead
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    last_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class ChatMessage(IdMixin, TenantMixin, Base):
+    __tablename__ = "chat_messages"
+    session_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("chat_sessions.id", ondelete="CASCADE"), index=True)
+    role: Mapped[str] = mapped_column(String(10))            # visitor | bot | staff
+    text: Mapped[str] = mapped_column(Text)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AccountingPush(IdMixin, TenantMixin, Base):
+    """One document or contact sent to the accounting software (Hesabfa), so nothing is sent twice."""
+    __tablename__ = "accounting_pushes"
+    __table_args__ = (UniqueConstraint("tenant_id", "provider", "entity", "entity_id"),)
+    provider: Mapped[str] = mapped_column(String(20))
+    entity: Mapped[str] = mapped_column(String(12))          # invoice | contact
+    entity_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    remote_ref: Mapped[str | None] = mapped_column(String(80))
+    ok: Mapped[bool] = mapped_column(Boolean, default=False)
+    error: Mapped[str | None] = mapped_column(Text)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

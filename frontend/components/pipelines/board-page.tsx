@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Filter, Pencil, Plus, RefreshCw } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
-import { Button, cn, Empty, Input, Modal, ListSkeleton, useFlash } from "@/components/ui";
+import { Button, cn, Empty, Input, Modal, ListSkeleton, Select, useFlash } from "@/components/ui";
 import FilterBuilder from "@/components/filter-builder";
 import Kanban from "@/components/pipelines/kanban";
 import ListView from "@/components/pipelines/list-view";
@@ -34,6 +34,8 @@ export default function BoardPage({ kind }: { kind: Kind }) {
   const [adv, setAdv] = useState<any>(emptyFilter);
   const [advOpen, setAdvOpen] = useState(false);
   const [q, setQ] = useState("");
+  const [sort, setSort] = useState<string>(() => { try { return localStorage.getItem(`faraz-board-sort-${kind}`) || "stage_entered"; } catch { return "stage_entered"; } });
+  const changeSort = (v: string) => { setSort(v); try { localStorage.setItem(`faraz-board-sort-${kind}`, v); } catch { /* ignore */ } };
   const [rk, setRk] = useState(0);
   const setToast = useFlash();
   const [won, setWon] = useState<Card | null>(null);
@@ -93,6 +95,9 @@ export default function BoardPage({ kind }: { kind: Kind }) {
           </div>
         )}
         <Input className="w-52" placeholder="جستجو: عنوان، شماره، شخص" value={q} onChange={(e) => setQ(e.target.value)} aria-label="جستجو" />
+        {view === "kanban" && <Select aria-label="ترتیب نمایش" title="ترتیب نمایش کارت‌ها" value={sort} onChange={(e) => changeSort(e.target.value)}>
+          {[["stage_entered", "ورود به مرحله"], ["created", "تاریخ ثبت"], ["next_activity", "فعالیت بعدی"], ["last_activity", "آخرین فعالیت"], ...(kind === "deal" ? [["amount", "مبلغ"], ["close_date", "تاریخ احتمالی بستن"]] : []), ["title", "عنوان"]].map(([k, l]) => <option key={k} value={k}>ترتیب: {l}</option>)}
+        </Select>}
         <Button variant={showQuick ? "primary" : "outline"} onClick={() => setShowQuick((s) => !s)}><Filter size={16} /> فیلتر سریع</Button>
         {advFilter && <Button variant="ghost" onClick={() => setAdv(emptyFilter)}>حذف فیلتر پیشرفته</Button>}
         <Button variant="ghost" aria-label="بازخوانی" onClick={() => { setRk((k) => k + 1); qc.invalidateQueries({ queryKey: ["board"] }); }}><RefreshCw size={16} /></Button>
@@ -102,7 +107,7 @@ export default function BoardPage({ kind }: { kind: Kind }) {
       <div className="flex gap-3">
         {showQuick && <QuickFilter kind={kind} value={quick} onChange={setQuick} onClose={() => setShowQuick(false)} onAdvanced={() => { setAdvOpen(true); setView("list"); }} />}
         <div className="min-w-0 flex-1">
-          {view === "kanban" && pid && <Kanban kind={kind} pipelineId={pid} quick={quick} todayOnly={today} q={q} filter={advFilter} refreshKey={rk} onToast={setToast} onOfferWon={setWon} />}
+          {view === "kanban" && pid && <Kanban kind={kind} pipelineId={pid} sort={sort} quick={quick} todayOnly={today} q={q} filter={advFilter} refreshKey={rk} onToast={setToast} onOfferWon={setWon} />}
           {view === "list" && <ListView kind={kind} pipelineId={pid} quick={quick} q={q} filter={advFilter} refreshKey={rk} onToast={setToast} />}
           {view === "forecast" && pid && <ForecastView pipelineId={pid} quick={quick} filter={advFilter} refreshKey={rk} onToast={setToast} />}
         </div>

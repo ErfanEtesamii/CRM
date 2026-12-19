@@ -5,6 +5,7 @@ import { AlertTriangle, CircleAlert, Hourglass, Leaf, Package } from "lucide-rea
 import { faDigits, money } from "@/lib/fa";
 import { KIND, type Card } from "@/lib/pipelines";
 import { Avatar, cn } from "@/components/ui";
+import CardPeek from "./card-peek";
 
 export function HealthIcons({ h, kind }: { h: Card["health"]; kind?: string }) {
   return (
@@ -39,6 +40,7 @@ export default function ItemCard({ c, progress, overlay }: { c: Card; progress?:
   return (
     <Link href={`${base}/${c.id}`} draggable={false} data-testid="item-card" data-id={c.id}
       className={cn("group relative block cursor-grab select-none overflow-hidden rounded-xl border border-line bg-card text-sm shadow-sm transition duration-150 hover:-translate-y-0.5 hover:shadow-lift hover:text-text active:cursor-grabbing", overlay && "rotate-[1.5deg] cursor-grabbing shadow-pop")}>
+      {!overlay && <CardPeek c={c} />}
       <div className="space-y-1.5 p-3">
         {tags.length > 0 && <div className="flex flex-wrap gap-1">{tags.map((t) => <span key={t.id} className="inline-flex items-center gap-1 rounded-full bg-ov px-2 py-0.5 text-[10px] text-hint"><span className="h-1.5 w-1.5 rounded-full" style={{ background: t.color }} aria-hidden />{t.name}</span>)}</div>}
         <p className="line-clamp-2 font-bold leading-6">{c.title}</p>

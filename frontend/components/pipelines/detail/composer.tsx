@@ -2,6 +2,7 @@
 // Composer: starts collapsed (one row of tabs + a single input); a tab or the input expands the full form in place.
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import HashtagChips from "@/components/activities/hashtag-chips";
 import { Button, Card as Box, cn, Input, Select } from "@/components/ui";
 import DealDocuments from "@/components/billing/deal-documents";
 import { useUsers } from "@/lib/pipelines";
@@ -45,7 +46,8 @@ export default function Composer({ it, ui, onNote }: { it: any; ui: ActivityUI; 
               }
               close(); onNote();
             }}>
-              <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} autoFocus aria-label="متن یادداشت" placeholder="یادداشت بنویسید… (#برچسب و @همکار)" className="w-full rounded-lg border p-2 text-sm" />
+              <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} autoFocus aria-label="متن یادداشت" placeholder="یادداشت بنویسید… (#برچسب و @همکار)" className="w-full rounded-lg border border-line bg-field p-2 text-sm" />
+              <HashtagChips body={body} onAdd={(t) => setBody((b) => `${b.trimEnd()} #${t} `.trimStart())} />
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <Select aria-label="نام بردن از همکار" value="" onChange={(e) => { const u = (users.data ?? []).find((x) => x.id === e.target.value); if (u) { setMentions((m) => [...m, u.id]); setBody((b) => `${b} @${u.full_name} `); } }}>
                   <option value="">@ نام بردن از همکار</option>

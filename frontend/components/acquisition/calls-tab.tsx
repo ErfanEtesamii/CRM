@@ -58,7 +58,7 @@ function Setup() {
   const [test, setTest] = useState("09124445566");
   useEffect(() => {
     if (!s.data) return;
-    setV({ enabled: s.data.enabled, popup_unmapped: s.data.popup_unmapped });
+    setV({ enabled: s.data.enabled, popup_unmapped: s.data.popup_unmapped, preset: s.data.preset ?? "issabel", dial_url: s.data.dial_url ?? "", dial_method: s.data.dial_method ?? "GET" });
     setRows(Object.entries(s.data.extensions ?? {}).map(([ext, user]) => ({ ext, user: String(user) })));
   }, [s.data]);
   const save = useMutation({
@@ -77,6 +77,13 @@ function Setup() {
     <Card title="راه‌اندازی کالر آی‌دی" action={<Switch checked={v.enabled} onChange={(x) => setV({ ...v, enabled: x })} label="روشن" />}>
       <div className="space-y-4 text-sm">
         <div>
+          <div className="mb-1 font-medium text-hint">سامانه‌ی تلفن</div>
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">{Object.entries(s.data.presets ?? {}).map(([k, p]: any) => (
+            <button key={k} type="button" aria-pressed={v.preset === k} onClick={() => setV({ ...v, preset: k })}
+              className={`rounded-xl border-2 px-2 py-1.5 text-xs font-bold transition ${v.preset === k ? "border-accent bg-brand-soft" : "border-line hover:border-accent"}`}>{p.label}</button>))}</div>
+          {s.data.presets?.[v.preset] && <p className="mt-1 text-[11px] text-hint" dir="rtl">شماره در پارامتر <code dir="ltr">{s.data.presets[v.preset].caller}</code> و داخلی در <code dir="ltr">{s.data.presets[v.preset].ext}</code> فرستاده شود.</p>}
+        </div>
+        <div>
           <div className="mb-1 flex items-center gap-1 font-medium text-hint">نشانی وبهوک سامانه‌ی تلفن <Info text="در ایزابل/استریسک یا پنل VoIP، هنگام زنگ خوردن این نشانی را با شماره‌ی تماس‌گیرنده (caller) و داخلی (ext) صدا بزنید. GET و POST هر دو پذیرفته می‌شوند." /></div>
           <LinkRow url={s.data.webhook_url} />
           <div className="mt-1 flex items-center gap-2"><span dir="ltr" className="min-w-0 flex-1 truncate text-[11px] text-hint">{s.data.example_get.replace(/^https?:\/\//, "")}</span>
@@ -94,6 +101,13 @@ function Setup() {
               </div>
             ))}
             <Button size="sm" variant="ghost" onClick={() => setRows([...rows, { ext: "", user: "" }])}><Plus size={14} aria-hidden /> داخلی</Button>
+          </div>
+        </div>
+        <div>
+          <div className="mb-1 flex items-center gap-1 font-medium text-hint">تماس با یک کلیک <Info text="نشانی‌ای که سانترال برای برقراری تماس صدا می‌زند؛ {ext} داخلی همکار و {number} شماره‌ی مشتری است. خالی = دکمه‌ی تماس فقط شماره‌گیر گوشی را باز می‌کند." /></div>
+          <div className="flex gap-1.5">
+            <Select aria-label="روش" value={v.dial_method} onChange={(e) => setV({ ...v, dial_method: e.target.value })}><option>GET</option><option>POST</option></Select>
+            <Input aria-label="نشانی تماس با یک کلیک" dir="ltr" className="flex-1" placeholder="https://pbx.example.com/originate?from={ext}&to={number}" value={v.dial_url} onChange={(e) => setV({ ...v, dial_url: e.target.value })} />
           </div>
         </div>
         <label className="flex items-center gap-2"><Switch checked={v.popup_unmapped} onChange={(x) => setV({ ...v, popup_unmapped: x })} label="نمایش به همه" /> تماس بدون داخلی برای همه نمایش داده شود</label>

@@ -439,6 +439,17 @@ class BoardIn(BaseModel):
     filter: dict | None = None
     today_and_past: bool = False
     q: str | None = None
+    sort: str = "stage_entered"     # Didar «تغییر ترتیب نمایش»
+
+
+BOARD_SORTS = {"stage_entered": lambda: (I.stage_entered_at.desc(), I.id), "created": lambda: (I.created_at.desc(), I.id),
+               "amount": lambda: (I.amount.desc(), I.id), "next_activity": lambda: (I.next_activity_at.asc().nulls_last(), I.id),
+               "last_activity": lambda: (I.last_activity_done_at.desc().nulls_last(), I.id), "title": lambda: (I.title.asc(), I.id),
+               "close_date": lambda: (I.expected_close_date.asc().nulls_last(), I.id)}
+
+
+def _board_order(sort: str):
+    return BOARD_SORTS.get(sort, BOARD_SORTS["stage_entered"])()
 
 
 @router.post("/items/board")
@@ -461,7 +472,7 @@ async def board(body: BoardIn, user=Depends(current_user), session: AsyncSession
             a = sums_mine.get(st.id, 0)
         rows = (await session.execute(with_visibility_flag(
             base.where(I.stage_id == st.id), user, body.kind, I)
-            .order_by(I.stage_entered_at.desc(), I.id).limit(PAGE))).all()
+            .order_by(*_board_order(body.sort)).limit(PAGE))).all()
         cols.append({"stage": _stage_out(st), "count": n, "sum": int(a) if body.kind == "deal" else None,
                      "items": await _cards(session, user, rows)})
     return {"pipeline": await _pipeline_out(session, pl), "columns": cols, "page_size": PAGE}
@@ -477,7 +488,7 @@ async def column(body: ColumnIn, user=Depends(current_user), session: AsyncSessi
     node = _and(quick_filter(body.kind, body.quick), body.filter)
     base = await _base(session, user, body.kind, node, body.q, body.pipeline_id, "open", body.today_and_past)
     rows = (await session.execute(with_visibility_flag(base.where(I.stage_id == body.stage_id), user, body.kind, I)
-                                  .order_by(I.stage_entered_at.desc(), I.id).offset(body.offset).limit(PAGE))).all()
+                                  .order_by(*_board_order(body.sort)).offset(body.offset).limit(PAGE))).all()
     return {"items": await _cards(session, user, rows)}
 
 

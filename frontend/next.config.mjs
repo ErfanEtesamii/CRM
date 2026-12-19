@@ -15,7 +15,9 @@ export default {
     return [
       // the public web form is meant to be embedded in the company site (SPEC 12.1); everything else must not be framed
       { source: "/f/:id", headers: [...common, { key: "Content-Security-Policy", value: "frame-ancestors *" }] },
-      { source: "/((?!f/).*)", headers: [...common, { key: "X-Frame-Options", value: "DENY" }, { key: "Content-Security-Policy", value: "frame-ancestors 'none'" }] },
+      // the website assistant opens inside the floating widget on the company site
+      { source: "/chat", headers: [...common, { key: "Content-Security-Policy", value: "frame-ancestors *" }] },
+      { source: "/((?!f/|chat$).*)", headers: [...common, { key: "X-Frame-Options", value: "DENY" }, { key: "Content-Security-Policy", value: "frame-ancestors 'none'" }] },
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }, { key: "Service-Worker-Allowed", value: "/" }] },
     ];
   },

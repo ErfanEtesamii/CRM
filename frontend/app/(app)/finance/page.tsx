@@ -13,6 +13,7 @@ import { PAY_TONE, QUOTE_TONE } from "@/lib/billing";
 import { useUsers } from "@/lib/pipelines";
 import { Badge, Button, cn, Empty, Glance, Input, ListSkeleton, Num, SearchInput, Select, Tabs } from "@/components/ui";
 import { DateField } from "@/components/activities/activity-form";
+import { shortMoney } from "@/components/pipelines/board-glance";
 
 const PAY_STATUS: Record<string, string> = { unpaid: "پرداخت نشده", partial: "پرداخت ناقص", paid: "پرداخت شده" };
 const TH = "whitespace-nowrap p-3 font-bold";
@@ -66,7 +67,7 @@ function Documents({ tabs }: { tabs: React.ReactNode }) {
       <Glance title="صورت‌های مالی" description="پیش‌فاکتور، فاکتور و پرداخت؛ وضعیت هر سند در یک نگاه." icon={ReceiptText} range={tabs}
         groups={[{ caption: "اسناد فهرست", tiles: [
           { label: "سند", value: <Num>{faDigits(items.length)}</Num>, icon: ReceiptText, tone: "brand", zero: items.length === 0 },
-          { label: "جمع مبلغ", value: <Num>{money(sum)}</Num>, icon: Wallet, tone: "info", zero: sum === 0 },
+          { label: "جمع مبلغ", value: shortMoney(sum).split(" ").slice(0, -1).join(" ") || "۰", hint: shortMoney(sum).split(" ").slice(-1)[0], icon: Wallet, tone: "info", zero: sum === 0 },
           { label: "پرداخت‌شده", value: <Num>{faDigits(paid)}</Num>, icon: CircleDollarSign, tone: "success", zero: paid === 0 },
           { label: "منتظر پرداخت", value: <Num>{faDigits(open)}</Num>, icon: Clock3, tone: "warning", zero: open === 0 },
         ] }]} />

@@ -16,14 +16,16 @@ export function resolveColors(vars: string[]): string[] {
 /** Base option shared by every chart: RTL-aware legend/tooltip placement, token colours, Persian digits. */
 export function baseOption(overrides: Record<string, any> = {}) {
   const hint = cssVar("--hint");
-  const line = cssVar("--line");
+  // `legend` (boolean) and `tooltipTrigger` are switches for this helper, not ECharts options; spreading
+  // `legend: true` into the option crashed ECharts ("Cannot use 'in' operator ... in true").
+  const { legend: _legend, tooltipTrigger: _trigger, ...rest } = overrides;
   return {
     textStyle: { fontFamily: "Vazirmatn, sans-serif", color: cssVar("--text") },
     color: resolveColors(CHART_COLORS),
     grid: { containLabel: true, right: 48, left: 12, top: overrides.legend === false ? 24 : 48, bottom: 28 },
     legend: overrides.legend === false ? undefined : { top: 0, textStyle: { color: hint, fontFamily: "Vazirmatn, sans-serif" }, itemGap: 16 },
     tooltip: { trigger: overrides.tooltipTrigger ?? "axis", textStyle: { fontFamily: "Vazirmatn, sans-serif" }, valueFormatter: (v: any) => faDigits(typeof v === "number" ? Math.round(v).toLocaleString("en-US") : v) },
-    ...overrides,
+    ...rest,
   };
 }
 

@@ -36,7 +36,7 @@ export default function ProductsPage() {
           <Button onClick={() => setEdit("new")}><Plus size={16} aria-hidden /> افزودن محصول</Button></>} />
       <SearchInput className="max-w-xl" value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ("")} placeholder="جستجو در همه محصولات (کد، عنوان، کد بازار)…" aria-label="جستجوی محصول" />
       {err && <p role="alert" className="text-sm text-danger">{err}</p>}
-      <div className="grid gap-4 md:grid-cols-[14rem_1fr]">
+      <div className="grid gap-4 md:grid-cols-[14rem_minmax(0,1fr)]">
         <aside className="h-fit space-y-1 rounded-2xl border border-line bg-card p-3 text-sm shadow-sm md:sticky md:top-20" aria-label="گروه‌ها">
           <div className="mb-2 flex items-center gap-2 px-1 text-xs font-extrabold text-hint"><Layers size={14} aria-hidden /> گروه‌های محصول</div>
           <button onClick={() => setGid("")} className={cn("flex w-full items-center justify-between rounded-xl px-3 py-2 font-medium transition", !gid ? "bg-brand-soft font-extrabold text-brand" : "hover:bg-ov")}>همه محصولات <Badge tone={!gid ? "brand" : "neutral"}>{faDigits(groups.data?.total ?? 0)}</Badge></button>

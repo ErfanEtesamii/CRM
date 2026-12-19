@@ -153,6 +153,27 @@ async def _list_extras(session, entity, ids):
     return out
 
 
+@router.get("/contacts/stats", tags=["people"])
+async def contact_stats(user=Depends(current_user), session: AsyncSession = Depends(db)):
+    """At-a-glance numbers for the people/companies list header."""
+    from datetime import datetime, timedelta, timezone
+    from app.core.context import current_tenant_id
+    since = datetime.now(timezone.utc) - timedelta(days=30)
+    out = {}
+    for entity in ("person", "company"):
+        M = svc.MODELS[entity]
+        stmt = visible(select(
+            func.count(),
+            func.count().filter(M.vip.is_(True)),
+            func.count().filter(M.created_at >= since),
+            func.count().filter(M.owner_id.is_(None)),
+            func.count().filter(M.owner_id == user.id),
+        ).where(M.deleted_at.is_(None), M.tenant_id == current_tenant_id()), user, entity, M)
+        row = (await session.execute(stmt)).one()
+        out[entity] = dict(zip(("total", "vip", "new_month", "no_owner", "mine"), row))
+    return out
+
+
 @router.post("/people/query", tags=["people"])
 async def query_people(body: QueryIn, user=Depends(current_user), session: AsyncSession = Depends(db)):
     return await _list(session, user, "person", body)

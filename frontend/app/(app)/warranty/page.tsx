@@ -7,8 +7,7 @@ import { ListChecks, Printer, QrCode, ShieldCheck, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { jDate } from "@/lib/jalali";
-import { Button, Card, Empty, Field, Input, ListSkeleton, Num, Progress } from "@/components/ui";
-import { PageHeader } from "@/components/ui/page-header";
+import { Button, Card, Empty, Field, Glance, Input, ListSkeleton, Num, Progress } from "@/components/ui";
 
 export default function Warranty() {
   const qc = useQueryClient();
@@ -18,9 +17,16 @@ export default function Warranty() {
   const create = useMutation({ mutationFn: () => api("/warranty/batches", { method: "POST", json: f }), onSuccess: () => { setErr(null); setF({ ...f, name: "" }); qc.invalidateQueries({ queryKey: ["wbatches"] }); }, onError: (e: any) => setErr(e.message) });
   const open = async (id: string) => setSerials({ batch: id, rows: await api(`/warranty/batches/${id}/serials`) });
   const batches = b.data ?? [];
+  const total = batches.reduce((a, x) => a + (x.count || 0), 0), act = batches.reduce((a, x) => a + (x.activated || 0), 0);
   return (
     <div className="space-y-6">
-      <PageHeader title="گارانتی" description="برای هر دسته کالا سریال یکتا بسازید، برگه‌ی QR را چاپ کنید و فعال‌سازی مشتریان را دنبال کنید." />
+      <Glance title="گارانتی" icon={ShieldCheck} description="سریال یکتا برای هر دسته کالا، برگه‌ی QR برای چاپ و فعال‌سازی مشتری با اسکن."
+        groups={batches.length ? [{ tiles: [
+          { label: "دسته", value: <Num>{faDigits(batches.length)}</Num>, icon: QrCode, tone: "brand" },
+          { label: "سریال", value: <Num>{faDigits(total)}</Num>, icon: ListChecks, tone: "info" },
+          { label: "فعال‌شده", value: <Num>{faDigits(act)}</Num>, icon: ShieldCheck, tone: "success", zero: !act },
+          { label: "نرخ فعال‌سازی", value: <Num>{`${faDigits(total ? Math.round((act / total) * 100) : 0)}٪`}</Num>, icon: Printer, tone: "warning", zero: !act },
+        ] }] : []} />
       <Card title={<span className="flex items-center gap-2"><ShieldCheck size={16} aria-hidden /> ساخت دسته‌ی جدید</span>}>
         <div className="grid items-end gap-3 sm:grid-cols-[1fr_140px_140px_auto]">
           <Field label="نام دسته">{(a) => <Input {...a} placeholder="مثلاً: ساعت مینا، پاییز ۱۴۰۵" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />}</Field>

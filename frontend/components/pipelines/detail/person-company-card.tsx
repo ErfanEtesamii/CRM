@@ -1,4 +1,5 @@
 "use client";
+import CallButton from "@/components/acquisition/call-button";
 import Link from "next/link";
 import { Copy, Phone } from "lucide-react";
 import { faDigits } from "@/lib/fa";
@@ -15,7 +16,7 @@ export default function PersonCompanyCard({ it, patch }: { it: any; patch: (data
           {it.person.phones.map((p: any) => (
             <div key={p.number} className="flex items-center gap-2 text-xs" dir="ltr">
               <span>{faDigits(p.number)}</span>
-              <a href={`tel:${p.norm}`} aria-label="تماس"><Phone size={12} /></a>
+              <CallButton number={p.norm} size={12} className="" />
               <button aria-label="کپی" onClick={() => navigator.clipboard?.writeText(p.norm)}><Copy size={12} /></button>
             </div>
           ))}

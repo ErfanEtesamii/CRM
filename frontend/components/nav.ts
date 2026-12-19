@@ -1,4 +1,4 @@
-import { Award, BookOpen, CalendarHeart, Magnet, PhoneIncoming, BarChart3, Bot, CalendarCheck, ClipboardList, Contact, Copy, FileCog, FileSpreadsheet, FileUp, Gift, Handshake, History, Home, KanbanSquare, KeySquare, Landmark, LayoutDashboard, LifeBuoy, Link2, MessageSquare, Package, Receipt, Settings, ShieldCheck, Sparkles, Store, Tags, Target, Users, Users2, Workflow, type LucideIcon } from "lucide-react";
+import { Award, Blocks, BookOpen, Calculator, CalendarHeart, Hash, Magnet, PhoneIncoming, StickyNote, BarChart3, Bot, CalendarCheck, ClipboardList, Contact, Copy, FileCog, FileSpreadsheet, FileUp, Gift, Handshake, History, Home, KanbanSquare, KeySquare, Landmark, LayoutDashboard, LifeBuoy, Link2, MessageSquare, Package, Receipt, Settings, ShieldCheck, Sparkles, Store, Tags, Target, Users, Users2, Workflow, type LucideIcon } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; match?: string[] };
 export type NavGroup = { key: string; label: string; items: NavItem[] };
@@ -8,6 +8,7 @@ export const NAV_GROUPS: NavGroup[] = [
   { key: "daily", label: "کار روزانه", items: [
     { href: "/", label: "کارهای امروز من", icon: Home },
     { href: "/activities", label: "فعالیت‌ها", icon: CalendarCheck },
+    { href: "/notes", label: "یادداشت‌ها", icon: StickyNote },
   ] },
   { key: "sales", label: "فروش", items: [
     { href: "/deals", label: "معاملات", icon: Handshake },
@@ -25,6 +26,7 @@ export const NAV_GROUPS: NavGroup[] = [
   ] },
   { key: "customers", label: "مشتریان", items: [
     { href: "/acquisition", label: "جذب مشتری", icon: Magnet },
+    { href: "/marketplace", label: "بازارچه", icon: Blocks },
     { href: "/club-admin", label: "باشگاه مشتریان", icon: Gift, match: ["/club-admin"] },
     { href: "/warranty", label: "گارانتی", icon: ShieldCheck },
   ] },
@@ -82,6 +84,7 @@ export const SETTINGS_GROUPS: { label: string; items: { href: string; label: str
     { href: "/settings/billing", label: "تنظیمات مالی", icon: Landmark, desc: "فاکتور، پیش‌فاکتور و واحد نمایش مبالغ" },
     { href: "/pipelines/edit", label: "کاریزها", icon: Workflow, desc: "ویرایش مراحل کاریز معاملات و کارت‌ها" },
     { href: "/settings/activity-types", label: "انواع فعالیت", icon: CalendarCheck, desc: "انواع فعالیت و آیکون‌های آن‌ها" },
+    { href: "/settings/hashtags", label: "هشتگ یادداشت‌ها", icon: Hash, desc: "هشتگ‌های پیشنهادی هنگام نوشتن یادداشت" },
     { href: "/settings/lookups", label: "برچسب و دلایل", icon: Tags, desc: "برچسب‌ها، شیوه آشنایی و دلایل شکست" },
     { href: "/settings/groups", label: "گروه‌بندی", icon: FileCog, desc: "دسته‌بندی محصولات و موارد" },
     { href: "/settings/assignment", label: "تخصیص خودکار", icon: Sparkles, desc: "قواعد تخصیص خودکار معاملات به کاربران" },
@@ -97,6 +100,8 @@ export const SETTINGS_GROUPS: { label: string; items: { href: string; label: str
   { label: "یکپارچه‌سازی", items: [
     { href: "/settings/sync", label: "همگام‌سازی سفارش‌ها", icon: Copy, desc: "اتصال به ووکامرس و همگام‌سازی موجودی" },
     { href: "/settings/api", label: "API و وبهوک", icon: Link2, desc: "کلید API و اعلان رویدادها به سامانه‌های دیگر" },
+    { href: "/settings/accounting", label: "حسابداری", icon: Calculator, desc: "ارسال فاکتور به حسابفا و خروجی سپیدار" },
+    { href: "/marketplace", label: "بازارچه", icon: Blocks, desc: "همه‌ی اتصال‌ها و وضعیتشان" },
     { href: "/settings/migration", label: "مهاجرت از دیدار", icon: FileUp, desc: "ورود داده از دیدار" },
   ] },
   { label: "داده", items: [

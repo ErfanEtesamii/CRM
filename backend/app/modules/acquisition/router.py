@@ -70,11 +70,16 @@ async def overview(user=Depends(current_user), session: AsyncSession = Depends(d
     pages_n = await cnt(select(func.count()).select_from(BookingPage).where(BookingPage.tenant_id == tid, BookingPage.active.is_(True)))
     events_n = await cnt(select(func.count()).select_from(CaptureEvent).where(CaptureEvent.tenant_id == tid, CaptureEvent.active.is_(True)))
     tel = await svc.tel_settings(session)
-    total = forms_n + bookings_n + leads_n + warranty_n + club_n
+    from app.modules.acquisition import aida
+    from app.modules.acquisition.models import ChatSession
+    chat_n = await cnt(select(func.count()).select_from(ChatSession).where(ChatSession.tenant_id == tid, ChatSession.messages > 0, ChatSession.created_at >= since))
+    chat_leads = await cnt(select(func.count()).select_from(ChatSession).where(ChatSession.tenant_id == tid, ChatSession.status == "lead", ChatSession.created_at >= since))
+    total = forms_n + bookings_n + leads_n + warranty_n + club_n + chat_leads
     return {"month": jalali.month_name(jalali.tehran_today()), "total": total,
             "channels": {"forms": {"count": forms_n, "active": active_forms}, "bookings": {"count": bookings_n, "pages": pages_n},
                          "capture": {"count": leads_n, "hot": hot_n, "events": events_n}, "warranty": {"count": warranty_n},
-                         "club": {"count": club_n}, "calls": {"count": calls_n, "new": new_callers, "enabled": bool(tel.get("enabled"))}},
+                         "club": {"count": club_n}, "calls": {"count": calls_n, "new": new_callers, "enabled": bool(tel.get("enabled"))},
+                         "chat": {"count": chat_n, "leads": chat_leads, "enabled": bool((await aida.settings(session)).get("enabled"))}},
             "my_booking": _page_out(my_page) if my_page else None}
 
 
@@ -526,6 +531,9 @@ class TelIn(BaseModel):
     enabled: bool = False
     extensions: dict[str, str] = {}
     popup_unmapped: bool = True
+    preset: str = "issabel"
+    dial_url: str = ""
+    dial_method: str = "GET"
 
 
 @router.get("/telephony")
@@ -533,7 +541,8 @@ async def get_tel(user=Depends(MANAGE), session: AsyncSession = Depends(db)):
     s = await svc.ensure_token(session)
     await session.commit()
     url = f"{_base()}/api/v1/acquisition-public/call/{s['token']}"
-    return {**s, "webhook_url": url, "example_get": f"{url}?caller=09121234567&ext=101"}
+    return {**s, "webhook_url": url, "example_get": f"{url}?caller=09121234567&ext=101",
+            "presets": {k: {"label": v["label"], "caller": v["caller"][0], "ext": v["ext"][0]} for k, v in svc.PRESETS.items()}}
 
 
 @router.put("/telephony")
@@ -543,7 +552,12 @@ async def put_tel(body: TelIn, user=Depends(MANAGE), session: AsyncSession = Dep
         k = "".join(ch for ch in str(k) if ch.isdigit())
         if k and v:
             ext[k] = str(uuid.UUID(str(v)))
-    s = await modset.put(session, "telephony", {"enabled": body.enabled, "extensions": ext, "popup_unmapped": body.popup_unmapped})
+    if body.preset not in svc.PRESETS:
+        raise bad(Conflict("سامانه‌ی تلفن نامعتبر است"))
+    if body.dial_url and not body.dial_url.startswith(("http://", "https://")):
+        raise bad(Conflict("نشانی تماس با یک کلیک باید با http شروع شود"))
+    s = await modset.put(session, "telephony", {"enabled": body.enabled, "extensions": ext, "popup_unmapped": body.popup_unmapped,
+                                                "preset": body.preset, "dial_url": body.dial_url.strip(), "dial_method": "POST" if body.dial_method == "POST" else "GET"})
     await session.commit()
     return s
 
@@ -605,11 +619,16 @@ async def log(cid: uuid.UUID, body: LogIn, user=Depends(current_user), session: 
     return {"activity_id": a.id, "person_id": ev.person_id}
 
 
-async def _call_in(token: str, caller: str | None, ext: str | None, call_id: str | None, status: str | None):
+async def _call_in(token: str, data: dict):
     async def fn(session):
         s = await svc.tel_settings(session)
         if not s.get("enabled") or not s.get("token") or not secrets.compare_digest(token, s["token"]):
             raise nf()
+        p = svc.PRESETS.get(s.get("preset") or "generic", svc.PRESETS["generic"])
+        caller, ext = svc.pick(data, p["caller"]), svc.pick(data, p["ext"])
+        call_id = svc.pick(data, ["call_id", "callid", "uniqueid", "UniqueID", "id"])
+        status = {"answer": "answered", "answered": "answered", "hangup": "missed", "noanswer": "missed", "missed": "missed",
+                  "ringing": "ringing", "ring": "ringing"}.get((svc.pick(data, ["status", "event", "state"]) or "").lower())
         if not caller:
             raise Conflict("شماره تماس‌گیرنده لازم است")
         ev = await svc.incoming_call(session, caller=caller, extension=ext, call_id=call_id, status=status)
@@ -618,18 +637,320 @@ async def _call_in(token: str, caller: str | None, ext: str | None, call_id: str
 
 
 @public.get("/call/{token}")
-async def call_get(token: str, caller: str | None = None, ext: str | None = None, call_id: str | None = None, status: str | None = None):
-    """For PBXs that can only call a URL (Issabel/Asterisk dialplan with curl)."""
-    return await _call_in(token, caller, ext, call_id, status)
-
-
-class CallIn(BaseModel):
-    caller: str
-    extension: str | None = None
-    call_id: str | None = None
-    status: str | None = None
+async def call_get(token: str, request: Request):
+    """For PBXs that can only call a URL (Issabel/Asterisk dialplan with curl). Field names follow the chosen preset."""
+    return await _call_in(token, dict(request.query_params))
 
 
 @public.post("/call/{token}")
-async def call_post(token: str, body: CallIn):
-    return await _call_in(token, body.caller, body.extension, body.call_id, body.status)
+async def call_post(token: str, request: Request):
+    """JSON or form body (Gap, Telephonchi and other VoIP webhooks)."""
+    try:
+        data = await request.json()
+    except ValueError:
+        data = dict(await request.form())
+    if not isinstance(data, dict):
+        data = {}
+    data = {**dict(request.query_params), **{k: v for k, v in data.items() if not isinstance(v, (dict, list))}}
+    return await _call_in(token, data)
+
+
+class DialIn(BaseModel):
+    number: str = Field(min_length=5, max_length=30)
+
+
+@router.post("/calls/dial")
+async def dial(body: DialIn, user=Depends(current_user), session: AsyncSession = Depends(db)):
+    try:
+        ev = await svc.dial(session, user, body.number)
+    except Conflict as e:
+        raise bad(e)
+    await session.commit()
+    return {"ok": True, "id": ev.id}
+
+
+@router.get("/calls/can-dial")
+async def can_dial(user=Depends(current_user), session: AsyncSession = Depends(db)):
+    s = await svc.tel_settings(session)
+    ext = next((k for k, v in (s.get("extensions") or {}).items() if str(v) == str(user.id)), None)
+    return {"enabled": bool(s.get("enabled") and s.get("dial_url") and ext), "extension": ext}
+
+
+# ---------------------------------------------------------------- website sales assistant (آیدا)
+
+class AidaIn(BaseModel):
+    enabled: bool = False
+    name: str = Field("آیدا", min_length=1, max_length=40)
+    color: str = Field("#f59e0b", max_length=20)
+    greeting: str = Field(min_length=2, max_length=400)
+    about: str = Field("", max_length=6000)
+    faq: list[dict] = []
+    ask_contact_after: int = Field(2, ge=1, le=10)
+    contact_prompt: str = Field(min_length=2, max_length=400)
+    fallback: str = Field(min_length=2, max_length=400)
+    thanks: str = Field(min_length=2, max_length=400)
+    pipeline_id: str = ""
+    owner_id: str = ""
+    notify_user_ids: list[str] = []
+
+
+@router.get("/aida")
+async def aida_get(user=Depends(MANAGE), session: AsyncSession = Depends(db)):
+    from app.modules.acquisition import aida
+    from app.modules.ai import service as ai
+    cfg = await aida.settings(session)
+    base = _base()
+    return {**cfg, "ai_enabled": bool((await ai.get_config(session)).get("enabled")),
+            "embed_code": f'<script src="{base}/api/v1/acquisition-public/chat/widget.js" async></script>', "chat_link": f"{base}/chat"}
+
+
+@router.put("/aida")
+async def aida_put(body: AidaIn, user=Depends(MANAGE), session: AsyncSession = Depends(db)):
+    from app.modules.acquisition import aida
+    from app.modules.pipelines.models import Pipeline
+    d = body.model_dump()
+    d["faq"] = [{"q": str(f.get("q", "")).strip()[:300], "a": str(f.get("a", "")).strip()[:1000]} for f in body.faq if f.get("q") and f.get("a")][:60]
+    if d["pipeline_id"]:
+        pl = await session.get(Pipeline, uuid.UUID(d["pipeline_id"]))
+        if pl is None or pl.kind != "case":
+            raise bad(Conflict("کاریز مقصد باید کاریز کارت باشد"))
+    out = await modset.put(session, "aida", d)
+    await session.commit()
+    return out
+
+
+@router.get("/chats")
+async def chats(status: str | None = None, user=Depends(current_user), session: AsyncSession = Depends(db)):
+    from app.modules.acquisition.models import ChatSession
+    q = select(ChatSession).where(ChatSession.tenant_id == _tid(), ChatSession.messages > 0)
+    if status in ("open", "lead"):
+        q = q.where(ChatSession.status == status)
+    rows = (await session.execute(q.order_by(ChatSession.last_at.desc()).limit(100))).scalars().all()
+    since = _month_start()
+    month = (await session.execute(select(func.count()).select_from(ChatSession).where(ChatSession.tenant_id == _tid(), ChatSession.messages > 0,
+                                                                                         ChatSession.created_at >= since))).scalar_one()
+    leads = (await session.execute(select(func.count()).select_from(ChatSession).where(ChatSession.tenant_id == _tid(), ChatSession.status == "lead",
+                                                                                         ChatSession.created_at >= since))).scalar_one()
+    return {"items": [{"id": c.id, "name": c.name, "mobile": c.mobile, "status": c.status, "messages": c.messages, "page_url": c.page_url,
+                       "person_id": c.person_id, "item_id": c.item_id, "created_at": c.created_at, "last_at": c.last_at} for c in rows],
+            "month": month, "leads": leads}
+
+
+@router.get("/chats/{cid}")
+async def chat_detail(cid: uuid.UUID, user=Depends(current_user), session: AsyncSession = Depends(db)):
+    from app.modules.acquisition.models import ChatMessage, ChatSession
+    c = await session.get(ChatSession, cid)
+    if c is None or c.tenant_id != _tid():
+        raise nf()
+    msgs = (await session.execute(select(ChatMessage).where(ChatMessage.session_id == c.id).order_by(ChatMessage.at))).scalars().all()
+    return {"id": c.id, "name": c.name, "mobile": c.mobile, "status": c.status, "page_url": c.page_url, "person_id": c.person_id, "item_id": c.item_id,
+            "messages": [{"role": m.role, "text": m.text, "at": m.at} for m in msgs]}
+
+
+@public.get("/chat/config")
+async def chat_config():
+    async def fn(session):
+        from app.modules.acquisition import aida
+        from app.modules.identity.models import Tenant
+        cfg = await aida.settings(session)
+        t = await session.get(Tenant, _tid())
+        return {"enabled": bool(cfg.get("enabled")), "name": cfg["name"], "color": cfg["color"], "greeting": cfg["greeting"], "company": t.name if t else ""}
+    return await public_call(fn, "گفتگوی سایت")
+
+
+class ChatStartIn(BaseModel):
+    page_url: str | None = Field(None, max_length=500)
+
+
+@public.post("/chat/start")
+async def chat_start(body: ChatStartIn, request: Request):
+    async def fn(session):
+        from app.modules.acquisition import aida
+        s = await aida.start(session, body.page_url, client_ip(request))
+        return {"token": s.token, "greeting": (await aida.settings(session))["greeting"]}
+    return await public_call(fn, "گفتگوی سایت")
+
+
+class ChatMsgIn(BaseModel):
+    text: str = Field(min_length=1, max_length=1000)
+
+
+async def _chat(session, token: str):
+    from app.modules.acquisition.models import ChatSession
+    s = (await session.execute(select(ChatSession).where(ChatSession.token == token))).scalar_one_or_none()
+    if s is None or s.tenant_id != _tid():
+        raise nf("گفتگو پیدا نشد")
+    return s
+
+
+@public.post("/chat/{token}/message")
+async def chat_message(token: str, body: ChatMsgIn):
+    async def fn(session):
+        from app.modules.acquisition import aida
+        return await aida.message(session, await _chat(session, token), body.text)
+    return await public_call(fn, "گفتگوی سایت")
+
+
+class ChatContactIn(BaseModel):
+    name: str = Field(min_length=2, max_length=150)
+    mobile: str = Field(min_length=10, max_length=20)
+
+
+@public.post("/chat/{token}/contact")
+async def chat_contact(token: str, body: ChatContactIn):
+    async def fn(session):
+        from app.modules.acquisition import aida
+        from app.modules.acquisition.models import ChatMessage
+        s = await _chat(session, token)
+        svc.valid_mobile(body.mobile)
+        await aida.capture_contact(session, s, body.name, body.mobile)
+        thanks = (await aida.settings(session))["thanks"]
+        session.add(ChatMessage(session_id=s.id, role="bot", text=thanks))
+        return {"ok": True, "reply": thanks}
+    return await public_call(fn, "گفتگوی سایت")
+
+
+@public.get("/chat/widget.js")
+async def chat_widget():
+    """A floating chat button for any website: <script src=".../chat/widget.js" async></script>."""
+    from fastapi.responses import Response
+    base = _base()
+    js = ("(function(){if(window.__farazChat)return;window.__farazChat=1;var B='" + base + "';"
+          "fetch(B+'/api/v1/acquisition-public/chat/config').then(function(r){return r.json()}).then(function(c){if(!c.enabled)return;"
+          "var b=document.createElement('button');b.setAttribute('aria-label','گفتگو با '+c.name);b.innerHTML='💬';"
+          "b.style.cssText='position:fixed;bottom:20px;left:20px;z-index:2147483000;width:58px;height:58px;border-radius:50%;border:0;font-size:26px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.25);background:'+c.color;"
+          "var f=null;b.onclick=function(){if(f){f.style.display=f.style.display==='none'?'block':'none';return;}f=document.createElement('iframe');"
+          "f.src=B+'/chat?embed=1&from='+encodeURIComponent(location.href);f.title='گفتگو';"
+          "f.style.cssText='position:fixed;bottom:88px;left:20px;z-index:2147483000;width:360px;max-width:calc(100vw - 40px);height:520px;max-height:calc(100vh - 120px);border:0;border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.3);background:#fff';"
+          "document.body.appendChild(f);};document.body.appendChild(b);});})();")
+    return Response(js, media_type="application/javascript", headers={"Cache-Control": "public, max-age=300"})
+
+
+# ---------------------------------------------------------------- accounting (حسابفا / سپیدار)
+
+class AccIn(BaseModel):
+    provider: str = "none"
+    auto_push: bool = False
+    api_url: str | None = None
+    api_key: str | None = None
+    login_token: str | None = None
+
+
+@router.get("/accounting")
+async def acc_get(user=Depends(require("settings.manage")), session: AsyncSession = Depends(db)):
+    from app.modules.acquisition import accounting as acc
+    from app.modules.acquisition.models import AccountingPush
+    pushes = (await session.execute(select(AccountingPush).where(AccountingPush.tenant_id == _tid()).order_by(AccountingPush.at.desc()).limit(30))).scalars().all()
+    ok = (await session.execute(select(func.count()).select_from(AccountingPush).where(AccountingPush.tenant_id == _tid(), AccountingPush.ok.is_(True)))).scalar_one()
+    failed = (await session.execute(select(func.count()).select_from(AccountingPush).where(AccountingPush.tenant_id == _tid(), AccountingPush.ok.is_(False)))).scalar_one()
+    from app.modules.billing.models import Invoice
+    numbers = dict((await session.execute(select(Invoice.id, Invoice.number).where(Invoice.id.in_([p.entity_id for p in pushes])))).all()) if pushes else {}
+    return {**acc.public(await acc.get_cfg(session)), "sent": ok, "failed": failed,
+            "log": [{"id": p.id, "invoice_id": p.entity_id, "number": numbers.get(p.entity_id), "ok": p.ok, "error": p.error, "ref": p.remote_ref, "at": p.at} for p in pushes]}
+
+
+@router.put("/accounting")
+async def acc_put(body: AccIn, user=Depends(require("settings.manage")), session: AsyncSession = Depends(db)):
+    from app.modules.acquisition import accounting as acc
+    try:
+        out = await acc.save(session, body.model_dump())
+    except Conflict as e:
+        raise bad(e)
+    await session.commit()
+    return out
+
+
+@router.post("/accounting/test")
+async def acc_test(user=Depends(require("settings.manage")), session: AsyncSession = Depends(db)):
+    from app.modules.acquisition import accounting as acc
+    try:
+        out = await acc.test(session)
+    except Conflict as e:
+        raise bad(e)
+    await session.commit()
+    return out
+
+
+@router.post("/accounting/push/{invoice_id}")
+async def acc_push(invoice_id: uuid.UUID, user=Depends(require("invoices.manage")), session: AsyncSession = Depends(db)):
+    from app.modules.acquisition import accounting as acc
+    try:
+        rec = await acc.push_invoice(session, invoice_id, force=True)
+    except Conflict as e:
+        raise bad(e)
+    await session.commit()
+    if not rec.ok:
+        raise bad(Conflict(rec.error or "ارسال نشد"))
+    return {"ok": True, "ref": rec.remote_ref}
+
+
+@router.get("/accounting/sepidar.xlsx")
+async def acc_sepidar(start: date | None = None, end: date | None = None, user=Depends(require("invoices.manage")), session: AsyncSession = Depends(db)):
+    from fastapi.responses import Response
+    from app.modules.acquisition import accounting as acc
+    data = await acc.sepidar_workbook(session, start, end)
+    return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": 'attachment; filename="sepidar-invoices.xlsx"'})
+
+
+# ---------------------------------------------------------------- marketplace (بازارچه)
+
+@router.get("/marketplace")
+async def marketplace(user=Depends(current_user), session: AsyncSession = Depends(db)):
+    """Every integration with its live state, like Didar's «بازارچه»: on/off, a one-line status and where to set it up."""
+    from app.modules.acquisition import accounting as acc, aida
+    from app.modules.forms.models import WebForm
+    from app.modules.integrations.models import ApiToken, WebhookSubscription
+    from app.modules.sms.models import SmsLine
+    from app.modules.sync.models import SyncSource
+    tid = _tid()
+
+    async def cnt(model, *where):
+        return (await session.execute(select(func.count()).select_from(model).where(model.tenant_id == tid, *where))).scalar_one()
+    tel = await svc.tel_settings(session)
+    a = await aida.settings(session)
+    ac = await acc.get_cfg(session)
+    tokens = await cnt(ApiToken)
+    hooks = await cnt(WebhookSubscription)
+    sources = (await session.execute(select(SyncSource).where(SyncSource.tenant_id == tid))).scalars().all()
+    woo = [s for s in sources if s.active and s.key.startswith(("woo", "farazhonar"))]
+    live = [s for s in sources if s.active]
+    lines = (await session.execute(select(SmsLine).where(SmsLine.tenant_id == tid))).scalars().all()
+    forms = await cnt(WebForm, WebForm.active.is_(True))
+    pages = await cnt(BookingPage, BookingPage.active.is_(True))
+    events = await cnt(CaptureEvent, CaptureEvent.active.is_(True))
+    from app.modules.sms.drivers import DRIVER_LABELS as SMS_LABELS
+    return [
+        {"key": "aida", "group": "هوش مصنوعی", "title": f"فروشنده‌ی هوشمند {a['name']}", "desc": "گفتگوی ۲۴ساعته با بازدیدکننده‌های سایت، پاسخ از پرسش‌های پرتکرار و ثبت سرنخ.",
+         "on": bool(a.get("enabled")), "status": "روی سایت فعال است" if a.get("enabled") else "خاموش", "href": "/acquisition?tab=aida"},
+        {"key": "lida", "group": "جذب مشتری", "title": "لیدا: سرنخ در نمایشگاه", "desc": "ثبت سریع بازدیدکننده‌ها با موبایل، حتی بی‌اینترنت، و QR برای ثبت‌نام خودشان.",
+         "on": events > 0, "status": f"{events} رویداد فعال" if events else "رویدادی تعریف نشده", "href": "/acquisition?tab=events"},
+        {"key": "booking", "group": "جذب مشتری", "title": "رزرواسیون جلسه", "desc": "لینک رزرو برای هر همکار؛ مشتری زمان آزاد را خودش انتخاب می‌کند.",
+         "on": pages > 0, "status": f"{pages} لینک فعال" if pages else "لینکی ساخته نشده", "href": "/acquisition?tab=booking"},
+        {"key": "forms", "group": "جذب مشتری", "title": "فرم‌ساز", "desc": "فرم اختصاصی برای سایت و شبکه‌های اجتماعی که سرنخ می‌سازد.",
+         "on": forms > 0, "status": f"{forms} فرم فعال" if forms else "فرمی نیست", "href": "/forms"},
+        {"key": "gravity", "group": "وردپرس", "title": "گرویتی فرم", "desc": "فرم‌های گرویتی وردپرس با وبهوک فرم به سرنخ تبدیل می‌شوند.",
+         "on": forms > 0, "status": "از دکمه «وبهوک» هر فرم" , "href": "/forms"},
+        {"key": "woocommerce", "group": "وردپرس", "title": "ووکامرس", "desc": "سفارش‌ها، مشتریان و موجودی فروشگاه ووکامرس خودکار همگام می‌شوند.",
+         "on": bool(woo), "status": f"{len(live)} فروشگاه/بازار وصل" if live else "وصل نیست", "href": "/settings/sync"},
+        {"key": "hesabfa", "group": "حسابداری", "title": "حسابفا", "desc": "فاکتورهای صادرشده و مشتریان خودکار به حسابفا ارسال می‌شوند.",
+         "on": ac["provider"] == "hesabfa", "status": ("ارسال خودکار روشن" if ac.get("auto_push") else "ارسال دستی") if ac["provider"] == "hesabfa" else "وصل نیست", "href": "/settings/accounting"},
+        {"key": "sepidar", "group": "حسابداری", "title": "سپیدار", "desc": "خروجی اکسل فاکتورهای فروش با ستون‌های ورود اطلاعات سپیدار.",
+         "on": ac["provider"] == "sepidar", "status": "خروجی آماده" if ac["provider"] == "sepidar" else "انتخاب نشده", "href": "/settings/accounting"},
+        {"key": "callerid", "group": "ویپ و تلفن", "title": "پاپ‌آپ کالر آی‌دی", "desc": "با زنگ خوردن تلفن، پرونده‌ی تماس‌گیرنده روی صفحه باز می‌شود.",
+         "on": bool(tel.get("enabled")), "status": svc.PRESETS.get(tel.get("preset") or "issabel", {}).get("label", "") if tel.get("enabled") else "خاموش", "href": "/acquisition?tab=calls"},
+        {"key": "gap", "group": "ویپ و تلفن", "title": "گپ و تلفنچی", "desc": "اتصال سانترال ابری گپ یا تلفنچی؛ کالر آی‌دی و تماس با یک کلیک.",
+         "on": bool(tel.get("enabled")) and tel.get("preset") in ("gap", "telephonchi"), "status": "تماس با یک کلیک روشن" if tel.get("dial_url") else "تنظیم نشده", "href": "/acquisition?tab=calls"},
+        {"key": "sms", "group": "پیامک", "title": "سرویس‌دهنده‌های پیامک", "desc": "سیم‌کارت شرکت، کاوه‌نگار، SMS.ir، ملی‌پیامک، IPPanel، قاصدک و مدیر پیامک.",
+         "on": any(l.active for l in lines), "status": "، ".join(sorted({SMS_LABELS.get(l.driver, l.driver) for l in lines if l.active})) or "خطی تعریف نشده", "href": "/settings/sms"},
+        {"key": "api", "group": "اینتگریشن", "title": "API دیدار-سازگار", "desc": "هر نرم‌افزار دیگری با توکن API اطلاعات می‌فرستد و می‌خواند.",
+         "on": tokens > 0, "status": f"{tokens} توکن" if tokens else "توکنی ساخته نشده", "href": "/settings/api"},
+        {"key": "webhook", "group": "اینتگریشن", "title": "وبهوک و n8n", "desc": "رویدادهای CRM به n8n یا هر سامانه‌ی دیگری فرستاده می‌شود.",
+         "on": hooks > 0, "status": f"{hooks} اشتراک" if hooks else "اشتراکی نیست", "href": "/settings/api"},
+        {"key": "porsline", "group": "اینتگریشن", "title": "پرس‌لاین", "desc": "پاسخ فرم‌های پرس‌لاین با وبهوک فرم به سرنخ و شخص تبدیل می‌شود.",
+         "on": forms > 0, "status": "از وبهوک فرم‌ها", "href": "/forms"},
+        {"key": "sandbox", "group": "توسعه‌دهندگان", "title": "سندباکس", "desc": "توکن آزمایشی برای برنامه‌نویس‌ها، بدون اثر روی داده‌ی واقعی.",
+         "on": tokens > 0, "status": "در صفحه‌ی API", "href": "/settings/api"},
+        {"key": "tickets", "group": "امکانات ویژه", "title": "تیکتینگ و پرتال مشتری", "desc": "مشتری درخواستش را ثبت و پیگیری می‌کند؛ رایگان و نامحدود.",
+         "on": True, "status": "فعال", "href": "/tickets"},
+    ]

@@ -45,10 +45,29 @@ DEFAULT_TEMPLATE = """<div class="doc">
 <div class="stamp">{{stamp}}</div></div>"""
 
 
-def _css(paper: str) -> str:
+_FONT_CACHE: dict[str, str] = {}
+
+
+def _font_src(name: str, browser: bool) -> str:
+    """WeasyPrint reads fonts from disk; a browser preview cannot load file:// URLs, so it gets a data URI."""
+    if not browser:
+        return f"file://{FONT_DIR}/{name}"
+    if name not in _FONT_CACHE:
+        import base64, os
+        path = os.path.join(str(FONT_DIR), name)
+        try:
+            with open(path, "rb") as f:
+                _FONT_CACHE[name] = "data:font/woff2;base64," + base64.b64encode(f.read()).decode()
+        except OSError:
+            _FONT_CACHE[name] = ""
+    return _FONT_CACHE[name]
+
+
+def _css(paper: str, browser: bool = False) -> str:
+    a, l = _font_src("vazirmatn-arabic-wght-normal.woff2", browser), _font_src("vazirmatn-latin-wght-normal.woff2", browser)
     return f"""
-@font-face {{ font-family: VazirA; src: url('file://{FONT_DIR}/vazirmatn-arabic-wght-normal.woff2'); font-weight: 100 900; }}
-@font-face {{ font-family: VazirL; src: url('file://{FONT_DIR}/vazirmatn-latin-wght-normal.woff2'); font-weight: 100 900; }}
+@font-face {{ font-family: VazirA; src: url('{a}'); font-weight: 100 900; }}
+@font-face {{ font-family: VazirL; src: url('{l}'); font-weight: 100 900; }}
 @page {{ size: {paper}; margin: 12mm; }}
 html {{ direction: rtl; }}
 body {{ font-family: VazirA, VazirL, sans-serif; font-size: 10.5pt; color: #111; direction: rtl; text-align: right; }}
@@ -125,7 +144,7 @@ def context(doc, st: BillingSettings, kind: str) -> dict:
     }
 
 
-def render_html(doc, st: BillingSettings, kind: str, full: bool = True) -> str:
+def render_html(doc, st: BillingSettings, kind: str, full: bool = True, browser: bool = False) -> str:
     tpl = st.template_html or DEFAULT_TEMPLATE
     ctx = context(doc, st, kind)
     body = tpl
@@ -133,7 +152,7 @@ def render_html(doc, st: BillingSettings, kind: str, full: bool = True) -> str:
         body = body.replace("{{" + k + "}}", v)
     if ctx["status"] and "{{status}}" not in tpl:
         body = ctx["status"] + body
-    return (f"<!doctype html><html lang='fa' dir='rtl'><head><meta charset='utf-8'><style>{_css(st.paper)}</style></head>"
+    return (f"<!doctype html><html lang='fa' dir='rtl'><head><meta charset='utf-8'><style>{_css(st.paper, browser)}</style></head>"
             f"<body>{body}</body></html>") if full else body
 
 

@@ -68,6 +68,8 @@ function LineCard({ l, save, test, drivers }: { l: any; save: (l: any, p: any) =
       <div className="flex flex-wrap items-center gap-2"><b>{l.name}</b><Badge tone={l.active ? "green" : "stone"}>{l.active ? "فعال" : "غیرفعال"}</Badge>{l.is_default && <Badge tone="brand">پیش‌فرض</Badge>}<span className="text-xs text-hint">{drivers[l.driver] ?? l.driver}</span></div>
       <div className="grid gap-2 md:grid-cols-3">
         {gateway ? <>{f("local_url", "نشانی محلی گوشی (Local)")}{f("cloud_url", "نشانی ابری (Cloud)")}{f("username", "نام کاربری")}{f("password", "رمز")}</>
+          : ["kavenegar", "smsir", "ippanel", "ghasedak"].includes(l.driver) ? <>{f("api_key", "کلید API")}{f("sender", "شماره فرستنده")}</>
+          : ["melipayamak", "panel_modirpayamak"].includes(l.driver) ? <>{f("username", "نام کاربری پنل")}{f("password", "رمز / کلید API")}{f("sender", "شماره فرستنده")}</>
           : <>{f("api_url", "نشانی سرویس")}{f("username", "نام کاربری")}{f("password", "رمز / کلید")}{f("sender", "شماره فرستنده")}</>}
         <div><Label>فاصله‌ی ارسال (ثانیه)</Label><Input dir="ltr" aria-label={`فاصله ${l.name}`} value={interval} onChange={(e) => setInterval_(toAsciiDigits(e.target.value))} /></div>
       </div>

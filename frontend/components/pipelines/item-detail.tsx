@@ -106,7 +106,7 @@ export default function ItemDetail({ id }: { id: string }) {
       />
       <StageBar stages={stages} curIdx={curIdx} currentStageId={it.stage_id} isOpen={isOpen} canEdit={it.can.edit} onMove={(stageId) => call("/move", { stage_id: stageId, version: it.version })} />
 
-      <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
+      <div className="grid gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
         {/* right column */}
         <div className="space-y-4">
           <InfoPanel it={it} kind={kind} tags={tags.data ?? []} sources={sources.data ?? []} users={users.data ?? []} patch={patch} onOpenLines={() => setLinesOpen(true)} />

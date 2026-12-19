@@ -21,7 +21,24 @@ TZ = ZoneInfo("Asia/Tehran")
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$")
 WEEKDAYS_FA = {5: "شنبه", 6: "یکشنبه", 0: "دوشنبه", 1: "سه‌شنبه", 2: "چهارشنبه", 3: "پنجشنبه", 4: "جمعه"}
 RATINGS = {"hot": "داغ", "warm": "گرم", "cold": "سرد"}
-TELEPHONY_DEFAULTS = {"enabled": False, "token": "", "extensions": {}, "popup_unmapped": True}
+TELEPHONY_DEFAULTS = {"enabled": False, "token": "", "extensions": {}, "popup_unmapped": True, "preset": "issabel",
+                      "dial_url": "", "dial_method": "GET"}
+# how each phone system names the fields of its call notification (Didar «ویپ: گپ، تلفنچی، کالر آی‌دی»)
+PRESETS = {
+    "issabel": {"label": "ایزابل / استریسک", "caller": ["caller", "callerid", "CallerIDNum", "src"], "ext": ["ext", "exten", "extension", "dst"]},
+    "gap": {"label": "گپ (Gap)", "caller": ["caller", "from", "source_number", "src"], "ext": ["ext", "to", "destination", "agent"]},
+    "telephonchi": {"label": "تلفنچی", "caller": ["caller", "number", "from", "phone"], "ext": ["ext", "extension", "agent", "to"]},
+    "generic": {"label": "سامانه‌ی دیگر", "caller": ["caller", "from", "number", "phone", "src"], "ext": ["ext", "extension", "to", "dst"]},
+}
+
+
+def pick(data: dict, keys: list[str]) -> str | None:
+    for k in keys:
+        for kk in (k, k.lower()):
+            v = data.get(kk)
+            if v not in (None, ""):
+                return str(v)
+    return None
 modset.DEFAULTS.setdefault("telephony", TELEPHONY_DEFAULTS)
 
 
@@ -408,6 +425,7 @@ async def describe_call(session, ev: CallEvent) -> dict:
     person = await session.get(Person, ev.person_id) if ev.person_id else None
     company = await session.get(Company, ev.company_id) if ev.company_id else None
     out = {"id": ev.id, "caller": ev.caller_norm or ev.caller_raw, "extension": ev.extension, "status": ev.status, "at": ev.created_at,
+           "direction": ev.direction,
            "person": None, "company": {"id": company.id, "name": company.name} if company else None, "deals": [], "last_activity": None,
            "logged": ev.activity_id is not None}
     if person is not None:
@@ -434,7 +452,7 @@ async def live_calls(session, user, seconds: int = 120) -> list[dict]:
         cond.append(CallEvent.user_id.is_(None))
     rows = (await session.execute(select(CallEvent).where(
         CallEvent.tenant_id == tid(), CallEvent.created_at >= utcnow() - timedelta(seconds=seconds), or_(*cond),
-        CallEvent.status != "missed").order_by(CallEvent.created_at.desc()).limit(3))).scalars().all()
+        CallEvent.status != "missed", CallEvent.direction == "in").order_by(CallEvent.created_at.desc()).limit(3))).scalars().all()
     return [await describe_call(session, e) for e in rows]
 
 
@@ -454,3 +472,32 @@ async def log_call(session, ev: CallEvent, user, result: str | None = None, crea
     ev.activity_id, ev.status = a.id, "answered"
     await session.flush()
     return a
+
+
+async def dial(session, user, number: str):
+    """Click-to-call: ask the PBX to ring the user's extension and then dial the number (Didar «تماس با یک کلیک»)."""
+    import httpx
+    s = await tel_settings(session)
+    url_t = (s.get("dial_url") or "").strip()
+    if not s.get("enabled") or not url_t:
+        raise Conflict("تماس با یک کلیک تنظیم نشده است")
+    ext = next((k for k, v in (s.get("extensions") or {}).items() if str(v) == str(user.id)), None)
+    if not ext:
+        raise Conflict("برای شما داخلی تعریف نشده است")
+    num = normalize_phone(number)
+    if not re.fullmatch(r"0\d{9,11}", num or ""):
+        raise Conflict("شماره معتبر نیست")
+    url = url_t.replace("{ext}", ext).replace("{number}", num)
+    try:
+        async with httpx.AsyncClient(timeout=10) as c:
+            r = await (c.post(url) if s.get("dial_method") == "POST" else c.get(url))
+        if r.status_code >= 400:
+            raise Conflict(f"سامانه‌ی تلفن خطا داد ({r.status_code})")
+    except httpx.HTTPError as e:
+        raise Conflict("سامانه‌ی تلفن در دسترس نیست") from e
+    person, company = await lookup_caller(session, num)
+    ev = CallEvent(caller_raw=number[:40], caller_norm=num, extension=ext, user_id=user.id, direction="out", status="dialed",
+                   person_id=person.id if person else None, company_id=company.id if company else None)
+    session.add(ev)
+    await session.flush()
+    return ev

@@ -87,7 +87,10 @@ async def progress(session, g: Goal, today: date | None = None) -> dict:
         per_user.append({"user_id": uid, "target": int(t), "achieved": a, "ratio": (a / int(t)) if int(t) else None})
     return {"id": str(g.id), "name": g.name, "kind": g.kind, "unit": g.unit, "period": g.period, "start": start.isoformat(), "end": end.isoformat(), "target": target,
             "achieved": done, "ratio": (done / target) if target else None, "expected": round(expected, 2), "elapsed_share": round(share, 4),
-            "behind": bool(target) and done < expected, "finished": today > end, "per_user": per_user}
+            "behind": bool(target) and done < expected, "finished": today > end, "per_user": per_user,
+            "config": {"pipeline_id": str(g.pipeline_id) if g.pipeline_id else None, "stage_id": str(g.stage_id) if g.stage_id else None,
+                       "activity_type_ids": [str(x) for x in g.activity_type_ids or []], "scope": g.scope, "scope_id": str(g.scope_id) if g.scope_id else None,
+                       "recurring": g.recurring, "start_date": g.start_date.isoformat(), "active": g.active, "target": int(g.target)}}
 
 
 async def alerts(session, today: date | None = None) -> int:

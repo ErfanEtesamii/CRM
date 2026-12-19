@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 2026-12-19 — Didar parity round 2: connectors, notes center, strict UI pass
+- Notes center `/notes` (filters by author, hashtag, record type, date, attachments; pin; paging) and a hashtag catalogue `/settings/hashtags` (rename rewrites notes). Migration 0016.
+- Aida-style website assistant: FAQ + optional AI replies, asks for contact details and turns the chat into a lead; public `/chat`, embeddable `widget.js`, conversations tab. Migration 0017.
+- Accounting: Hesabfa invoice push (manual + automatic on issue, recorded once) and Sepidar Excel export, `/settings/accounting`.
+- VoIP: Issabel / Gap / Telephonchi / generic presets for caller ID and click-to-call buttons on people and cards.
+- SMS drivers: Kavenegar, sms.ir, IPPanel, Melipayamak, Ghasedak.
+- Marketplace page `/marketplace` with live status of 16 integrations.
+- Kanban: sort order selector and «در یک نگاه» quick view on every card.
+- UI: My Day, goals, settings hub, SMS, warranty, activities and people redesigned with at-a-glance tiles; support portal restyled; finance total uses short money; badges never wrap.
+- Fixes: ECharts crash when `legend: true` was passed to `baseOption` (club dashboard tier chart and other charts); quote/invoice HTML preview loads fonts as data URIs instead of `file://`; favicon added; wide tables no longer push grid pages sideways (`minmax(0,1fr)`).
+
 ## 2026-12-19 — Didar parity round: customer acquisition
 - New module `acquisition`: booking links (رزرواسیون) with public page `/b/[slug]`, exhibition lead capture (لیدا) with offline booth form and visitor QR page `/l/[slug]`, B2B occasion reminders (daily job), caller ID webhook + live popup; hub page `/acquisition`. Migration 0015, permission `acquisition.manage`, owner demo seed, `tests/test_acquisition.py`.
 - Sidebar personalisation (hide/reorder per user).

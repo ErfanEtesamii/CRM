@@ -126,7 +126,7 @@ const LEGACY: Record<string, Tone> = { stone: "neutral", green: "success", red: 
 export function Badge({ children, tone = "neutral", dot }: { children: ReactNode; tone?: Tone | "stone" | "green" | "red" | "amber"; dot?: boolean }) {
   const t = (LEGACY[tone] ?? tone) as Tone;
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium", TONES[t])}>
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium", TONES[t])}>
       {dot && <span className={cn("h-1.5 w-1.5 rounded-full", DOT[t])} aria-hidden />}{children}
     </span>
   );

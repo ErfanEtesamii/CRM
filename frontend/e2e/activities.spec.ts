@@ -29,6 +29,7 @@ test("my day: add an activity for a deal, complete it, plan the next one", async
   await login(page);
   await freshDeal(page, dealTitle);
   await expect(page.getByRole("heading", { name: "کارهای امروز من" })).toBeVisible();
+  await page.getByTestId("myday-tab-today").click();
   await expect(page.getByTestId("myday-today")).toBeVisible();
   await page.getByRole("button", { name: "افزودن فعالیت" }).click();
   const form = page.getByRole("form", { name: "فرم فعالیت" });

@@ -364,7 +364,7 @@ async def preview_template(body: PreviewIn, user=Depends(require("settings.manag
     tmp = N(**{k: getattr(s, k) for k in ("seller_name", "economic_code", "national_id", "postal_code", "province",
                                           "city", "address", "phone", "paper", "logo_key", "stamp_key")},
             template_html=body.template_html or s.template_html)
-    return HTMLResponse(pdf.render_html(d, tmp, "quote"))
+    return HTMLResponse(pdf.render_html(d, tmp, "quote", browser=True))
 
 
 # ======================= documents =======================
@@ -601,7 +601,7 @@ async def _render(session, doc, kind: str, as_pdf: bool):
         await session.commit()
         return Response(data, media_type="application/pdf",
                         headers={"Content-Disposition": f'inline; filename="{kind}-{doc.number}.pdf"'})
-    return HTMLResponse(pdf.render_html(doc, st, kind))
+    return HTMLResponse(pdf.render_html(doc, st, kind, browser=True))
 
 
 @router.get("/quotes/{qid}/pdf")

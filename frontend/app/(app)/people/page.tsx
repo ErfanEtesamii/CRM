@@ -5,7 +5,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, Columns3, Filter, Plus, Star, Users, UsersRound } from "lucide-react";
+import { Building2, Columns3, Filter, Plus, Star, UserCheck, UserPlus, Users, UsersRound, UserX } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
 import { jDate } from "@/lib/jalali";
@@ -58,6 +58,8 @@ function PeopleList() {
   const groups = useQuery({ queryKey: ["contact-groups", entity], queryFn: () => api(`/contact-groups?entity=${entity}`) });
   const views = useQuery({ queryKey: ["saved-filters", entity], queryFn: () => api(`/saved-filters/${entity}`) });
   const users = useQuery({ queryKey: ["users"], queryFn: () => api("/users") });
+  const stats = useQuery({ queryKey: ["contacts", "stats"], queryFn: () => api("/contacts/stats") });
+  const st = stats.data?.[entity] ?? {};
   const items = list.data?.items ?? [];
   const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / 25));
   const visibleIds = items.filter((i: any) => i.id).map((i: any) => i.id);
@@ -112,8 +114,12 @@ function PeopleList() {
       <Glance title="اشخاص و شرکت‌ها" description="مخاطبان، سازمان‌ها و گروه‌بندی آن‌ها." icon={entity === "person" ? Users : Building2}
         actions={<><Button variant="outline" onClick={exportNow}>خروجی اکسل</Button><Button onClick={() => setCreate(true)}><Plus size={16} /> {entity === "person" ? "شخص جدید" : "شرکت جدید"}</Button></>}
         groups={list.data ? [{ caption: entity === "person" ? "اشخاص" : "شرکت‌ها", tiles: [
-          { label: entity === "person" ? "شخص" : "شرکت", value: <Num>{faDigits(list.data.total ?? 0)}</Num>, icon: entity === "person" ? Users : Building2, tone: "brand", zero: !list.data.total },
-          { label: "گروه", value: <Num>{faDigits(Array.isArray(groups.data) ? groups.data.length : 0)}</Num>, icon: UsersRound, tone: "info", zero: !(Array.isArray(groups.data) && groups.data.length) },
+          { label: entity === "person" ? "شخص" : "شرکت", value: <Num>{faDigits(st.total ?? list.data.total ?? 0)}</Num>, icon: entity === "person" ? Users : Building2, tone: "brand", zero: !(st.total ?? list.data.total) },
+          { label: "جدید ۳۰ روز", value: <Num>{faDigits(st.new_month ?? 0)}</Num>, icon: UserPlus, tone: "success", zero: !st.new_month },
+          { label: "VIP", value: <Num>{faDigits(st.vip ?? 0)}</Num>, icon: Star, tone: "warning", zero: !st.vip },
+          { label: "بی‌مسئول", value: <Num>{faDigits(st.no_owner ?? 0)}</Num>, icon: UserX, tone: "danger", zero: !st.no_owner },
+          { label: "مال من", value: <Num>{faDigits(st.mine ?? 0)}</Num>, icon: UserCheck, tone: "info", zero: !st.mine },
+          { label: "گروه", value: <Num>{faDigits(Array.isArray(groups.data) ? groups.data.length : 0)}</Num>, icon: UsersRound, tone: "neutral", zero: !(Array.isArray(groups.data) && groups.data.length) },
         ] }] : []} />
       <div className="flex flex-wrap items-center gap-2">
         <div role="tablist" className="flex rounded-lg border bg-card p-0.5 ">

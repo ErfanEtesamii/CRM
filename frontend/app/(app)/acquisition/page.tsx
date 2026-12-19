@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarClock, CalendarHeart, ClipboardList, Gift, LayoutGrid, Link2, Magnet, MessageSquare, PhoneIncoming, QrCode, ShieldCheck, Sparkles, Store, type LucideIcon } from "lucide-react";
+import { Bot, CalendarClock, CalendarHeart, ClipboardList, Gift, LayoutGrid, Link2, Magnet, MessageSquare, PhoneIncoming, QrCode, ShieldCheck, Sparkles, Store, type LucideIcon } from "lucide-react";
 import { api } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { Badge, Button, Card, CardSkeleton, ErrorState, Glance, Num } from "@/components/ui";
@@ -15,9 +15,11 @@ import BookingTab from "@/components/acquisition/booking-tab";
 import EventsTab from "@/components/acquisition/events-tab";
 import OccasionsTab from "@/components/acquisition/occasions-tab";
 import CallsTab from "@/components/acquisition/calls-tab";
+import AidaTab from "@/components/acquisition/aida-tab";
 
 const TABS = [
   { key: "overview", label: "کانال‌ها", icon: LayoutGrid },
+  { key: "aida", label: "دستیار سایت", icon: Bot },
   { key: "booking", label: "رزرو آنلاین", icon: CalendarClock },
   { key: "events", label: "نمایشگاه", icon: Store },
   { key: "occasions", label: "مناسبت‌ها", icon: CalendarHeart },
@@ -47,6 +49,7 @@ function Acquisition() {
           { caption: "ورودی این ماه", tiles: [
             { label: "کل", value: n(o.data.total), icon: Sparkles, tone: "brand", zero: !o.data.total },
             { label: "فرم", value: n(c.forms.count), icon: ClipboardList, tone: "info", zero: !c.forms.count, href: "/forms" },
+            { label: "گفتگو", value: n(c.chat?.count), hint: c.chat?.leads ? `${faDigits(c.chat.leads)} سرنخ` : undefined, icon: Bot, tone: "warning", zero: !c.chat?.count, onClick: () => go("aida"), selected: tab === "aida" },
             { label: "رزرو", value: n(c.bookings.count), icon: CalendarClock, tone: "success", zero: !c.bookings.count, onClick: () => go("booking"), selected: tab === "booking" },
             { label: "نمایشگاه", value: n(c.capture.count), hint: c.capture.hot ? `${faDigits(c.capture.hot)} داغ` : undefined, icon: Store, tone: "warning", zero: !c.capture.count, onClick: () => go("events"), selected: tab === "events" },
           ] },
@@ -58,6 +61,7 @@ function Acquisition() {
         ] : []} />
       <SegTabs items={TABS} value={tab} onChange={go} />
       {tab === "overview" && (o.isLoading ? <CardSkeleton n={6} /> : o.isError ? <Card><ErrorState onRetry={() => o.refetch()} /></Card> : <Channels data={o.data} go={go} />)}
+      {tab === "aida" && <AidaTab />}
       {tab === "booking" && <BookingTab />}
       {tab === "events" && <EventsTab />}
       {tab === "occasions" && <OccasionsTab />}
@@ -93,6 +97,10 @@ function Channels({ data, go }: { data: any; go: (k: string) => void }) {
       <Channel icon={CalendarClock} title="رزرو آنلاین جلسه" desc="مشتری خودش زمان آزاد شما را انتخاب می‌کند؛ جلسه در تقویم‌تان ثبت می‌شود." count={c.bookings.count} tone="bg-success-soft text-success"
         action={<Button size="sm" variant={mine ? "outline" : "primary"} onClick={() => go("booking")}>{mine ? "تنظیم ساعت‌ها" : "ساخت لینک رزرو"}</Button>}>
         {mine && <div className="flex w-full items-center gap-3"><QrBox text={mine.link} name={`booking-${mine.slug}`} size={72} /><div className="min-w-0 flex-1 space-y-1"><b className="block truncate text-sm">{mine.title}</b><LinkRow url={mine.link} /></div></div>}
+      </Channel>
+      <Channel icon={Bot} title="دستیار فروش سایت (آیدا)" desc="۲۴ ساعته به بازدیدکننده‌ها جواب می‌دهد و با گرفتن شماره، سرنخ می‌سازد." count={c.chat?.count} tone="bg-warning-soft text-warning"
+        action={<Button size="sm" variant="outline" onClick={() => go("aida")}>{c.chat?.enabled ? "گفتگوها" : "راه‌اندازی"}</Button>}>
+        <Badge tone={c.chat?.enabled ? "success" : "neutral"} dot>{c.chat?.enabled ? "روشن" : "خاموش"}</Badge>{c.chat?.leads > 0 && <Badge tone="success">{faDigits(c.chat.leads)} سرنخ</Badge>}
       </Channel>
       <Channel icon={Store} title="نمایشگاه و رویداد" desc="ثبت سریع سرنخ در غرفه با موبایل، یا QR که بازدیدکننده خودش اسکن می‌کند." count={c.capture.count} tone="bg-warning-soft text-warning"
         action={<Button size="sm" onClick={() => go("events")}>رویدادها</Button>}>

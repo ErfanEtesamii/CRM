@@ -519,7 +519,7 @@ async def query(body: QueryIn, user=Depends(current_user), session: AsyncSession
     acts = (await session.execute(stmt.order_by(*order).offset((max(body.page, 1) - 1) * PAGE)
                                   .limit(PAGE))).scalars().all()
     counts = {}
-    for tab in ("overdue", "today"):
+    for tab in ("overdue", "today", "tomorrow", "week"):
         b = body.model_copy(update={"tab": tab, "status": "open" if tab == "overdue" else body.status})
         counts[tab] = (await session.execute(select(func.count()).select_from(_base(user, b).subquery()))).scalar()
     return {"rows": await _rows(session, user, acts), "total": total, "page": body.page, "page_size": PAGE,
@@ -731,6 +731,7 @@ async def patch_note(nid: uuid.UUID, body: NotePatch, user=Depends(current_user)
             raise HTTPException(403, detail={"code": "forbidden", "message": "فقط نویسنده می‌تواند یادداشت را ویرایش کند"})
         n.body = body.body.strip()
         n.hashtags = sorted(set(svc.MENTION.findall(n.body)))
+        await svc.register_hashtags(session, n.hashtags)
     if body.pinned is not None:
         n.pinned = body.pinned
     await session.commit()
@@ -845,3 +846,135 @@ async def download_attachment(att_id: uuid.UUID, user=Depends(current_user), ses
     from urllib.parse import quote
     return Response(storage().get(att.file_key), media_type=att.mime or "application/octet-stream",
                     headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(att.name)}"})
+
+
+# ---------------- notes center (Didar «یادداشت‌ها») and the hashtag catalog ----------------
+
+@router.get("/notes")
+async def notes_center(author_id: uuid.UUID | None = None, hashtag: str | None = None, kind: str | None = None,
+                       start: date | None = None, end: date | None = None, attachments: bool = False, related: bool = False,
+                       q: str | None = None, sort: str = "-created_at", page: int = 1, size: int = 20,
+                       user=Depends(current_user), session: AsyncSession = Depends(db)):
+    """Every note the user may see, newest first: by author, hashtag, record kind (deal/case/person/company), date range,
+    «with attachment» and «related to this user» (notes on records the author owns). Visibility follows the linked record."""
+    from app.modules.activities.models import Note
+    size = max(1, min(size, 100))
+    stmt = select(Note).where(Note.tenant_id == current_tenant_id(), Note.deleted_at.is_(None))
+    if not can(user, "visibility.see_all"):
+        ok = []
+        for k in ("deal", "case"):
+            ok.append(Note.item_id.in_(visible(select(PipelineItem.id).where(PipelineItem.kind == k), user, k, PipelineItem)))
+        ok.append(and_(Note.item_id.is_(None), Note.person_id.in_(visible(select(Person.id), user, "person", Person))))
+        ok.append(and_(Note.item_id.is_(None), Note.person_id.is_(None), Note.company_id.in_(visible(select(Company.id), user, "company", Company))))
+        stmt = stmt.where(or_(*ok))
+    if author_id and not related:
+        stmt = stmt.where(Note.author_id == author_id)
+    if related and author_id:
+        mine = select(PipelineItem.id).where(PipelineItem.owner_id == author_id)
+        stmt = stmt.where(or_(Note.author_id == author_id, Note.item_id.in_(mine),
+                              Note.person_id.in_(select(Person.id).where(Person.owner_id == author_id))))
+    if hashtag:
+        stmt = stmt.where(Note.hashtags.any(hashtag.lstrip("#")))
+    if kind in ("deal", "case"):
+        stmt = stmt.where(Note.item_id.in_(select(PipelineItem.id).where(PipelineItem.kind == kind)))
+    elif kind == "person":
+        stmt = stmt.where(Note.item_id.is_(None), Note.person_id.is_not(None))
+    elif kind == "company":
+        stmt = stmt.where(Note.item_id.is_(None), Note.person_id.is_(None), Note.company_id.is_not(None))
+    if start:
+        stmt = stmt.where(Note.created_at >= jalali.local_day_start_utc(start))
+    if end:
+        stmt = stmt.where(Note.created_at < jalali.local_day_start_utc(end + timedelta(days=1)))
+    if attachments:
+        stmt = stmt.where(Note.id.in_(select(Attachment.target_id).where(Attachment.target_type == "note")))
+    if q:
+        stmt = stmt.where(Note.body.ilike(f"%{q.strip()}%"))
+    total = (await session.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
+    order = Note.created_at.asc() if sort == "created_at" else Note.created_at.desc()
+    rows = (await session.execute(stmt.order_by(Note.pinned.desc(), order).offset((max(page, 1) - 1) * size).limit(size))).scalars().all()
+    items = []
+    for n in rows:
+        out = await _note_out(session, user, n)
+        link = None
+        if n.item_id:
+            it = await session.get(PipelineItem, n.item_id)
+            if it is not None:
+                link = {"type": it.kind, "id": str(it.id), "title": it.title, "href": f"/{'deals' if it.kind == 'deal' else 'cases'}/{it.id}"}
+        elif n.person_id:
+            p = await session.get(Person, n.person_id)
+            link = {"type": "person", "id": str(n.person_id), "title": p.display_name if p else "", "href": f"/people/{n.person_id}"}
+        elif n.company_id:
+            c = await session.get(Company, n.company_id)
+            link = {"type": "company", "id": str(n.company_id), "title": c.name if c else "", "href": f"/companies/{n.company_id}"}
+        items.append({**out, "link": link})
+    since = jalali.local_day_start_utc(jalali.month_bounds(jalali.tehran_today())[0])
+    base = select(func.count()).select_from(Note).where(Note.tenant_id == current_tenant_id(), Note.deleted_at.is_(None))
+    stats = {"month": (await session.execute(base.where(Note.created_at >= since))).scalar_one(),
+             "mine": (await session.execute(base.where(Note.author_id == user.id))).scalar_one(),
+             "with_files": (await session.execute(base.where(Note.id.in_(select(Attachment.target_id).where(Attachment.target_type == "note"))))).scalar_one(),
+             "pinned": (await session.execute(base.where(Note.pinned.is_(True)))).scalar_one()}
+    return {"items": items, "total": total, "page": page, "size": size, "stats": stats}
+
+
+class HashtagIn(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    active: bool = True
+
+
+def _tag_name(s: str) -> str:
+    n = s.strip().lstrip("#").replace(" ", "_")
+    if not n:
+        raise HTTPException(409, detail={"code": "conflict", "message": "عنوان هشتگ خالی است"})
+    return n
+
+
+@router.get("/hashtags")
+async def list_hashtags(user=Depends(current_user), session: AsyncSession = Depends(db)):
+    from app.modules.activities.models import Hashtag, Note
+    tags = (await session.execute(select(Hashtag).where(Hashtag.tenant_id == current_tenant_id()).order_by(Hashtag.name))).scalars().all()
+    use = dict((await session.execute(select(func.unnest(Note.hashtags).label("t"), func.count()).where(
+        Note.tenant_id == current_tenant_id(), Note.deleted_at.is_(None)).group_by("t"))).all())
+    return [{"id": str(t.id), "name": t.name, "active": t.active, "uses": use.get(t.name, 0)} for t in tags]
+
+
+@router.post("/hashtags", status_code=201)
+async def create_hashtag(body: HashtagIn, user=Depends(require("settings.manage")), session: AsyncSession = Depends(db)):
+    from app.modules.activities.models import Hashtag
+    name = _tag_name(body.name)
+    if (await session.execute(select(Hashtag.id).where(Hashtag.tenant_id == current_tenant_id(), Hashtag.name == name))).first():
+        raise HTTPException(409, detail={"code": "conflict", "message": "این هشتگ وجود دارد"})
+    t = Hashtag(name=name, active=body.active)
+    session.add(t)
+    await session.commit()
+    return {"id": str(t.id), "name": t.name, "active": t.active, "uses": 0}
+
+
+@router.patch("/hashtags/{hid}")
+async def update_hashtag(hid: uuid.UUID, body: HashtagIn, user=Depends(require("settings.manage")), session: AsyncSession = Depends(db)):
+    """Renaming also rewrites the tag inside existing notes, so filters keep finding them."""
+    from app.modules.activities.models import Hashtag, Note
+    t = await session.get(Hashtag, hid)
+    if t is None or t.tenant_id != current_tenant_id():
+        raise _404("هشتگ")
+    name = _tag_name(body.name)
+    if name != t.name:
+        if (await session.execute(select(Hashtag.id).where(Hashtag.tenant_id == current_tenant_id(), Hashtag.name == name))).first():
+            raise HTTPException(409, detail={"code": "conflict", "message": "این هشتگ وجود دارد"})
+        for n in (await session.execute(select(Note).where(Note.tenant_id == current_tenant_id(), Note.hashtags.any(t.name)))).scalars():
+            n.body = n.body.replace(f"#{t.name}", f"#{name}")
+            n.hashtags = sorted({name if x == t.name else x for x in n.hashtags})
+        t.name = name
+    t.active = body.active
+    await session.commit()
+    return {"id": str(t.id), "name": t.name, "active": t.active}
+
+
+@router.delete("/hashtags/{hid}")
+async def delete_hashtag(hid: uuid.UUID, user=Depends(require("settings.manage")), session: AsyncSession = Depends(db)):
+    from app.modules.activities.models import Hashtag
+    t = await session.get(Hashtag, hid)
+    if t is None or t.tenant_id != current_tenant_id():
+        raise _404("هشتگ")
+    await session.delete(t)
+    await session.commit()
+    return {"ok": True}

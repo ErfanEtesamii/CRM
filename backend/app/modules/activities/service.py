@@ -634,7 +634,7 @@ async def recompute_all(session) -> int:
 
 # ---------------- notes, comments, mentions ----------------
 
-MENTION = re.compile(r"#([\w؀-ۿ_]+)")
+MENTION = re.compile(r"#([^\s#،؛؟.,!?:;()\[\]{}\"'«»]+)")
 
 
 async def notify_mentions(session, author, user_ids, title, link):
@@ -647,6 +647,19 @@ async def notify_mentions(session, author, user_ids, title, link):
             await notify(session, u, "mention", title, link=link)
 
 
+async def register_hashtags(session, names) -> None:
+    """Every hashtag used in a note joins the catalog (active) the first time, so settings can rename or retire it."""
+    from app.modules.activities.models import Hashtag
+    if not names:
+        return
+    have = set((await session.execute(select(Hashtag.name).where(Hashtag.tenant_id == current_tenant_id(),
+                                                                 Hashtag.name.in_(list(names))))).scalars().all())
+    for n in names:
+        if n not in have:
+            session.add(Hashtag(name=n[:60]))
+    await session.flush()
+
+
 async def add_note(session, user, body: str, mentions=None, **links) -> Note:
     if not (body or "").strip():
         raise Validation("متن یادداشت خالی است")
@@ -655,8 +668,10 @@ async def add_note(session, user, body: str, mentions=None, **links) -> Note:
     n = Note(body=body.strip(), hashtags=sorted(set(MENTION.findall(body))), author_id=_uid(user), **links)
     session.add(n)
     await session.flush()
+    await register_hashtags(session, n.hashtags)
     emit(session, "note.created", "note", n.id, {k: str(v) for k, v in links.items() if v})
-    link = f"/deals/{links['item_id']}" if links.get("item_id") else (
+    item = await session.get(PipelineItem, links["item_id"]) if links.get("item_id") else None
+    link = f"/{'cases' if item is not None and item.kind == 'case' else 'deals'}/{links['item_id']}" if links.get("item_id") else (
         f"/people/{links['person_id']}" if links.get("person_id") else f"/companies/{links.get('company_id')}")
     await notify_mentions(session, user, mentions, "در یک یادداشت از شما نام برده شد", link)
     return n

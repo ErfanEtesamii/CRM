@@ -18,7 +18,7 @@ export default function SettingsLayout({ children }: { children: ReactNode }) {
   if (path === "/settings" || STANDALONE.some((p) => path.startsWith(p))) return <>{children}</>;
   const all = SETTINGS_GROUPS.flatMap((g) => g.items);
   return (
-    <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
+    <div className="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
       <aside className="lg:sticky lg:top-20 lg:self-start">
         <label className="sr-only" htmlFor="settings-select">بخش تنظیمات</label>
         <select id="settings-select" value={all.find((i) => path.startsWith(i.href))?.href ?? ""} onChange={(e) => router.push(e.target.value)}

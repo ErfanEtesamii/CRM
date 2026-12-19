@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import HashtagChips from "@/components/activities/hashtag-chips";
 import { faDigits } from "@/lib/fa";
 import { jDateTime } from "@/lib/jalali";
 import { useUsers } from "@/lib/pipelines";
@@ -40,7 +41,8 @@ export default function RecordWork({ param, links, noteTarget }: { param: string
             await api("/notes", { method: "POST", json: { body, mentions, ...noteTarget } });
             setBody(""); setMentions([]); reload();
           }}>
-            <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} aria-label="متن یادداشت" className="w-full rounded-lg border p-2 text-sm" placeholder="یادداشت بنویسید…" />
+            <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} aria-label="متن یادداشت" className="w-full rounded-lg border border-line bg-field p-2 text-sm" placeholder="یادداشت بنویسید…" />
+            <HashtagChips body={body} onAdd={(t) => setBody((b) => `${b.trimEnd()} #${t} `.trimStart())} />
             <div className="flex items-center gap-2">
               <Select aria-label="نام بردن از همکار" value="" onChange={(e) => { const u = (users.data ?? []).find((x) => x.id === e.target.value); if (u) { setMentions((m) => [...m, u.id]); setBody((b) => `${b} @${u.full_name} `); } }}>
                 <option value="">@ نام بردن از همکار</option>

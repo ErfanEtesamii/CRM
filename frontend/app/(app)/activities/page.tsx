@@ -4,7 +4,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, CalendarCheck, CalendarDays, List, ListChecks, Plus } from "lucide-react";
+import { AlertTriangle, CalendarCheck, CalendarClock, CalendarDays, CalendarRange, List, ListChecks, Plus } from "lucide-react";
 import { api } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { isoToJ, todayIso, useActivityTypes, type Activity } from "@/lib/activities";
@@ -66,6 +66,8 @@ function Activities() {
         groups={q.data ? [{ caption: "وضعیت", tiles: [
           { label: "عقب‌افتاده", value: <Num>{faDigits(q.data.counts.overdue ?? 0)}</Num>, icon: AlertTriangle, tone: "danger", zero: !q.data.counts.overdue, onClick: () => setTab("overdue"), selected: tab === "overdue" },
           { label: "امروز", value: <Num>{faDigits(q.data.counts.today ?? 0)}</Num>, icon: CalendarCheck, tone: "warning", zero: !q.data.counts.today, onClick: () => setTab("today"), selected: tab === "today" },
+          { label: "فردا", value: <Num>{faDigits(q.data.counts.tomorrow ?? 0)}</Num>, icon: CalendarClock, tone: "info", zero: !q.data.counts.tomorrow, onClick: () => setTab("tomorrow"), selected: tab === "tomorrow" },
+          { label: "تا آخر هفته", value: <Num>{faDigits(q.data.counts.week ?? 0)}</Num>, icon: CalendarRange, tone: "success", zero: !q.data.counts.week, onClick: () => setTab("week"), selected: tab === "week" },
           { label: "این فهرست", value: <Num>{faDigits(q.data.total ?? 0)}</Num>, icon: ListChecks, tone: "brand", zero: !q.data.total },
         ] }] : []} />
 

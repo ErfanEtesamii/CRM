@@ -38,7 +38,7 @@ function Tile({ t }: { t: GlanceTile }) {
       {Icon && <span aria-hidden className={cn("absolute start-2 top-1/2 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg bg-card shadow-sm sm:flex", tone.chip.split(" ").filter((c) => c.startsWith("text-")).join(" "))}><Icon size={16} /></span>}
       <span aria-hidden className={cn("absolute inset-x-3 bottom-0 h-0.5 rounded-full opacity-70", tone.bar)} />
       <span className="truncate text-[10.5px] font-bold text-hint sm:text-[12.5px]">{t.label}</span>
-      <span className={cn("num text-[19px] font-extrabold leading-tight sm:text-[24px]", tone.num)}>{t.value}</span>
+      <span className={cn("num font-extrabold leading-tight", typeof t.value === "string" && t.value.length > 6 ? "text-[14px] sm:whitespace-nowrap sm:text-[21px]" : "whitespace-nowrap text-[19px] sm:text-[24px]", tone.num)}>{t.value}</span>
       {t.hint && <span className="truncate text-[10px] text-hint sm:text-[11px]">{t.hint}</span>}
     </>
   );

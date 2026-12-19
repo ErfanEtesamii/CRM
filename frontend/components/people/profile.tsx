@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, Mail, MessageSquare, MoreVertical, Phone, Send, Star } from "lucide-react";
+import CallButton from "@/components/acquisition/call-button";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
 import { jDate } from "@/lib/jalali";
@@ -69,7 +70,7 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
     .sort((x, y) => (y.at > x.at ? 1 : -1));
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
+    <div className="grid gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
       {entity === "person" && <SendDialog open={!!smsTo} onClose={() => setSmsTo(null)} number={smsTo ?? undefined} />}
       {/* right column: info */}
       <div className="space-y-4">
@@ -116,7 +117,7 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
               <span dir="ltr" className="flex-1 text-left">{faDigits(ph.number)}</span>
               {ph.is_shared && <Badge tone="amber">مشترک</Badge>}
               {ph.sms_opt_out && <Badge tone="red">لغو پیامک</Badge>}
-              <a href={`tel:${ph.number_norm}`} aria-label="تماس" className="p-1 hover:text-brand"><Phone size={15} /></a>
+              <CallButton number={ph.number_norm} />
               <button onClick={() => copy(ph.number_norm)} aria-label="کپی" className="p-1 hover:text-brand"><Copy size={15} /></button>
               <button type="button" onClick={() => setSmsTo(ph.number_norm)} aria-label="پیامک" className="p-1 hover:text-brand"><MessageSquare size={15} /></button>
               <a href={`https://wa.me/${intl(ph.number_norm)}`} target="_blank" rel="noreferrer" aria-label="واتس‌اپ" className="p-1 text-xs hover:text-brand">WA</a>

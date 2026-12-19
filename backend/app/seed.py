@@ -406,6 +406,8 @@ async def seed():
         await seed_part11(session, owner, javad, sara)
         await seed_analytics(session)
         await seed_acquisition(session, owner, javad, sara)
+        await seed_notes(session, owner, javad, sara)
+        await seed_connectors(session, owner, javad)
 
         if not owner.settings.get("demo_seeded"):
             await notify(session, owner, "system", "به Faraz CRM خوش آمدید", "بخش ۱ (کاربران، دسترسی‌ها و موتورهای مشترک) آماده است.")
@@ -787,6 +789,56 @@ async def seed_acquisition(session, owner, javad, sara):
     for caller, ext, st in [("09124445566", "101", "answered"), ("09131112233", "101", "missed"), ("02133334444", "102", "answered")]:
         ev_ = await acq.incoming_call(session, caller=caller, extension=ext, status=st)
         ev_.created_at = now - timedelta(hours=3)
+    await session.flush()
+
+
+async def seed_notes(session, owner, javad, sara):
+    """Owner demo for the notes center: a few notes on deals and people with the payment hashtags Didar users keep."""
+    from app.modules.activities import service as av
+    from app.modules.activities.models import Hashtag, Note
+    from app.modules.people.models import Person
+    from app.modules.pipelines.models import PipelineItem
+    if (await session.execute(select(Note).where(Note.body.like("%#قسطی%")))).first() is not None:
+        return
+    for name in ("قسطی", "نقدی", "چکی", "بسته_بندی", "فوری"):
+        if (await session.execute(select(Hashtag).where(Hashtag.name == name))).first() is None:
+            session.add(Hashtag(name=name))
+    await session.flush()
+    items = (await session.execute(select(PipelineItem).where(PipelineItem.kind == "deal").limit(5))).scalars().all()
+    people = (await session.execute(select(Person).limit(3))).scalars().all()
+    texts = [(javad, "پیش‌پرداخت ۳۰٪ و مابقی #قسطی در سه ماه؛ مدیر خرید موافقت کرد."), (sara, "مشتری #نقدی پرداخت می‌کند، ارسال #فوری تا پنجشنبه."),
+             (owner, "چک سه‌ماهه گرفته شد #چکی؛ سررسید را در تقویم بگذارید."), (javad, "نمونه بسته‌بندی را عکس گرفتم و فرستادم #بسته_بندی"),
+             (sara, "پیگیری بعد از نمایشگاه: علاقه‌مند به پک هدیه نوروزی است.")]
+    for i, (u, t) in enumerate(texts):
+        if i < len(items):
+            await av.add_note(session, u, t, item_id=items[i].id, person_id=items[i].person_id)
+        elif people:
+            await av.add_note(session, u, t, person_id=people[i % len(people)].id)
+    await session.flush()
+
+
+async def seed_connectors(session, owner, javad):
+    """Owner demo: the website assistant switched on with real FAQ and two finished conversations (one became a lead)."""
+    from app.modules.acquisition import aida
+    from app.modules.acquisition.models import ChatSession
+    from app.modules.integrations import settings as modset
+    from app.modules.pipelines.models import Pipeline
+    if (await session.execute(select(ChatSession))).first() is not None:
+        return
+    pl = (await session.execute(select(Pipeline).where(Pipeline.name == "سرنخ‌های وب‌سایت"))).scalar_one_or_none()
+    await modset.put(session, "aida", {
+        "enabled": True, "pipeline_id": str(pl.id) if pl else "", "owner_id": str(javad.id), "notify_user_ids": [str(owner.id)],
+        "about": "فرازهنر تولیدکننده‌ی صنایع دستی اصفهان (خاتم، میناکاری، قلمزنی، فیروزه‌کوبی) و هدایای سازمانی با لوگوی مشتری است.",
+        "faq": [{"q": "هزینه ارسال به شهرهای دیگر", "a": "ارسال با پست پیشتاز به سراسر ایران است و برای خرید بالای ۵ میلیون تومان رایگان است."},
+                {"q": "هدیه سازمانی با لوگو دارید", "a": "بله؛ پک‌های هدیه سازمانی با حک لوگو از ۲۰ عدد به بالا ساخته می‌شود."},
+                {"q": "زمان تحویل سفارش", "a": "کالاهای موجود ۲ تا ۴ روز کاری و سفارش‌های سازمانی ۱۰ تا ۱۵ روز کاری تحویل می‌شوند."},
+                {"q": "گارانتی و مرجوعی", "a": "همه‌ی محصولات ۷ روز مهلت مرجوعی و گارانتی اصالت دارند."}]})
+    c = await aida.start(session, "https://farazhonar.com/corporate-gifts", None)
+    await aida.message(session, c, "سلام، برای هدیه نوروزی کارکنان با لوگو کار می‌کنید؟")
+    await aida.message(session, c, "زمان تحویل چقدره؟")
+    await aida.message(session, c, "نیلوفر احمدی ۰۹۱۳۵۵۵۴۴۳۳")
+    c2 = await aida.start(session, "https://farazhonar.com/khatam", None)
+    await aida.message(session, c2, "هزینه ارسال به شیراز چقدر است؟")
     await session.flush()
 
 

@@ -57,7 +57,7 @@ export default function BoardGlance({ kind, pipelineId, quick, setQuick, refresh
             </span>
           </>
         );
-        const cls = cn("flex min-w-[118px] flex-1 items-center gap-2 rounded-2xl border bg-card px-2.5 py-1.5 text-start shadow-sm transition", t.on ? "border-accent ring-2 ring-accent" : "border-line");
+        const cls = cn("flex min-w-[118px] flex-[1_0_auto] items-center gap-2 rounded-2xl border bg-card px-2.5 py-1.5 text-start shadow-sm transition", t.on ? "border-accent ring-2 ring-accent" : "border-line");
         return t.onClick
           ? <button key={t.key} type="button" aria-pressed={t.on} onClick={t.onClick} title="نمایش فقط همین‌ها" className={cn(cls, "hover:-translate-y-0.5 hover:border-accent")}>{body}</button>
           : <div key={t.key} className={cls}>{body}</div>;

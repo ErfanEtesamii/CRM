@@ -17,11 +17,11 @@ type Column = { stage: any; count: number; sum: number | null; items: Card[] };
 // one colour per stage, cycling through the semantic palette (never raw colours)
 const STAGE_COLORS = ["var(--purple)", "var(--accent-2)", "var(--accent)", "var(--green-deco)", "var(--brand)", "var(--orange)"];
 
-export default function Kanban({ kind, pipelineId, quick, todayOnly, q, filter, refreshKey, onToast, onOfferWon }: {
-  kind: Kind; pipelineId: string; quick: Quick; todayOnly: boolean; q: string; filter: any; refreshKey: number;
+export default function Kanban({ kind, pipelineId, quick, todayOnly, q, filter, refreshKey, onToast, onOfferWon, sort = "stage_entered" }: {
+  kind: Kind; pipelineId: string; quick: Quick; todayOnly: boolean; q: string; filter: any; refreshKey: number; sort?: string;
   onToast: (m: string) => void; onOfferWon: (c: Card) => void;
 }) {
-  const body = { kind, pipeline_id: pipelineId, quick: cleanQuick(quick), today_and_past: todayOnly, q: q || null, filter };
+  const body = { kind, pipeline_id: pipelineId, quick: cleanQuick(quick), today_and_past: todayOnly, q: q || null, filter, sort };
   const board = useQuery({ queryKey: ["board", body, refreshKey], queryFn: () => api("/items/board", { method: "POST", json: body }) });
   const [cols, setCols] = useState<Column[]>([]);
   const [active, setActive] = useState<Card | null>(null);

@@ -267,7 +267,16 @@ async def counts(user=Depends(require("sms.panel")), session: AsyncSession = Dep
             "scheduled": (await session.execute(c(SmsMessage.direction == "out", SmsMessage.status == "queued"))).scalar_one(),
             "review": (await session.execute(c(SmsMessage.status == "pending_review"))).scalar_one(),
             "batches_waiting": (await session.execute(select(func.count()).select_from(SmsBatch).where(
-                SmsBatch.tenant_id == current_tenant_id(), SmsBatch.status == "awaiting_approval"))).scalar_one()}
+                SmsBatch.tenant_id == current_tenant_id(), SmsBatch.status == "awaiting_approval"))).scalar_one(),
+            **(await _today(session, c))}
+
+
+async def _today(session, c) -> dict:
+    from app.shared import jalali
+    t0 = jalali.local_day_start_utc(jalali.tehran_today())
+    return {"sent_today": (await session.execute(c(SmsMessage.direction == "out", SmsMessage.sent_at >= t0))).scalar_one(),
+            "failed_today": (await session.execute(c(SmsMessage.direction == "out", SmsMessage.status == "failed", SmsMessage.created_at >= t0))).scalar_one(),
+            "received_today": (await session.execute(c(SmsMessage.direction == "in", SmsMessage.created_at >= t0))).scalar_one()}
 
 
 @router.get("/sms/threads")
