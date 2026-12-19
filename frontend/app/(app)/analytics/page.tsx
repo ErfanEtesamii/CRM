@@ -6,8 +6,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, Percent, TrendingUp, Wallet } from "lucide-react";
 import { api } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
-import { Button, Card, CardSkeleton, Num, Tabs } from "@/components/ui";
-import { PageHeader } from "@/components/ui/page-header";
+import { Button, Card, CardSkeleton, Glance, Num, Tabs } from "@/components/ui";
+import { BarChart3 } from "lucide-react";
 import Filters, { qs, type Params } from "@/components/analytics/filters";
 
 const pct = (v?: number | null) => (v == null ? "—" : `${faDigits(Math.round(v * 100))}٪`);
@@ -69,27 +69,23 @@ export default function Dashboard() {
       case "goals": return <ul className="space-y-2 text-sm">{d.goals.length ? d.goals.map((g: any) => <li key={g.id}><div className="flex justify-between"><span>{g.name}</span><b>{pct(g.ratio)}</b></div><div className="relative h-2 rounded bg-card2"><div className={`h-2 rounded ${g.behind ? "bg-warning" : "bg-success-solid"}`} style={{ width: `${Math.min(100, (g.ratio ?? 0) * 100)}%` }} /><i className="absolute top-[-2px] h-3 w-0.5 bg-card2" style={{ insetInlineStart: `${Math.min(100, g.elapsed_share * 100)}%` }} /></div></li>) : <li className="text-hint">هدفی تعریف نشده.</li>}</ul>;
     }
   }
+  const overdueTotal = (d?.overdue ?? []).reduce((a: number, x: any) => a + x.count, 0);
   return (
     <div className="space-y-5">
-      <PageHeader title="نشانگر" description="خلاصه‌ی فروش، فعالیت‌ها و عملکرد تیم در بازه‌ی انتخابی."
-        tabs={<div className="flex flex-wrap items-center gap-2"><Tabs value="dash" onChange={() => {}} items={[{ key: "dash", label: "نشانگر" }]} />
+      <Glance title="نشانگر" icon={BarChart3} description="خلاصه‌ی فروش، فعالیت‌ها و عملکرد تیم در بازه‌ی انتخابی."
+        tags={<div className="flex flex-wrap items-center gap-2"><Tabs value="dash" onChange={() => {}} items={[{ key: "dash", label: "نشانگر" }]} />
           <Link href="/analytics/reports/incoming" className="rounded-md px-3 py-2 text-sm text-hint hover:bg-ov hover:text-text">گزارش‌ها</Link>
           <Link href="/analytics/goals" className="rounded-md px-3 py-2 text-sm text-hint hover:bg-ov hover:text-text">اهداف</Link></div>}
-        actions={<><Button variant="outline" onClick={() => setEdit(!edit)}>{edit ? "پایان ویرایش" : "شخصی‌سازی"}</Button>{edit && <Button variant="secondary" onClick={() => save({ order, hidden }, true)}>انتشار برای همه</Button>}</>} />
+        actions={<><Button variant="outline" onClick={() => setEdit(!edit)}>{edit ? "پایان ویرایش" : "شخصی‌سازی"}</Button>{edit && <Button variant="secondary" onClick={() => save({ order, hidden }, true)}>انتشار برای همه</Button>}</>}
+        groups={d ? [{ tiles: [
+          { label: "معاملات ورودی", value: faDigits(d.incoming.count), hint: money(d.incoming.amount), tone: "brand", icon: Wallet },
+          { label: "فروش موفق", value: faDigits(d.won.count), hint: money(d.won.amount), tone: "success", icon: TrendingUp },
+          { label: "نرخ تبدیل", value: pct(d.conversion.rate), hint: `سرعت ${days(d.conversion.speed_median)}`, tone: "info", icon: Percent },
+          { label: "عقب‌افتاده", value: faDigits(overdueTotal), hint: "نیازمند پیگیری", tone: overdueTotal ? "danger" : "neutral", zero: !overdueTotal, icon: AlertTriangle },
+        ] }] : []} />
       <Filters value={p} onChange={setP} />
       {d?.amount_hidden && <p className="text-xs text-warning">مبلغ معاملات سایر همکاران برای شما نمایش داده نمی‌شود.</p>}
-      {d ? (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {([["معاملات ورودی", faDigits(d.incoming.count), `مبلغ ${money(d.incoming.amount)}`, "bg-brand-soft text-brand", Wallet], ["فروش موفق", faDigits(d.won.count), money(d.won.amount), "bg-success-soft text-success", TrendingUp], ["نرخ تبدیل", pct(d.conversion.rate), `میانه‌ی سرعت ${days(d.conversion.speed_median)}`, "bg-info-soft text-info", Percent], ["فعالیت‌های عقب‌افتاده", faDigits((d.overdue ?? []).reduce((a: number, x: any) => a + x.count, 0)), "نیازمند پیگیری", "bg-danger-soft text-danger", AlertTriangle]] as const).map(([l, v, sub, tone, Icon]) => (
-            <div key={l} className="group relative overflow-hidden rounded-2xl border border-line bg-card p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
-              <span className={`absolute -left-6 -top-6 h-24 w-24 rounded-full opacity-60 blur-2xl ${tone.split(" ")[0]}`} aria-hidden />
-              <div className="relative flex items-start justify-between gap-3">
-                <div><div className="text-sm text-hint">{l}</div><div className="mt-2 text-3xl font-black num">{v}</div><div className="mt-1 text-xs text-hint num">{sub}</div></div>
-                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${tone}`} aria-hidden><Icon size={22} /></span>
-              </div>
-            </div>))}
-        </div>
-      ) : <CardSkeleton n={4} />}
+      {!d && <CardSkeleton n={4} />}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {order.filter((k) => edit || !hidden.includes(k)).map((k) => { const w = widgets.find((x) => x.key === k); if (!w) return null; return (
           <Card key={k} className={`space-y-3 transition hover:shadow-md ${hidden.includes(k) ? "opacity-50" : ""}`}>
