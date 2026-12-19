@@ -67,8 +67,11 @@ export default function ClubDashboard() {
             {tierTotal === 0 ? <Empty title="عضوی با سطح مشخص نیست" hint="سطح‌ها را در تنظیمات باشگاه تعریف کنید." action={<Link href="/settings/club"><Button variant="secondary" size="sm">تنظیمات باشگاه</Button></Link>} /> :
               <ReactECharts style={{ height: 220, width: "100%" }} option={{
                 ...baseOption({ legend: true, tooltipTrigger: "item" }),
-                series: [{ type: "pie", radius: ["45%", "72%"], data: x.members_by_tier.map((t: any, i: number) => ({ name: t.tier, value: t.count, itemStyle: { color: colors[i % colors.length] } })),
-                  label: { formatter: (p: any) => `${p.name}: ${faDigits(p.value)}`, color: "var(--hint)" } }],
+                tooltip: { trigger: "item", formatter: (p: any) => `${p.name}: ${faDigits(p.value)} (${faDigits(Math.round(p.percent))}٪)` },
+                series: [{ type: "pie", radius: ["45%", "72%"], avoidLabelOverlap: true,
+                  data: x.members_by_tier.map((t: any, i: number) => ({ name: t.tier, value: t.count, itemStyle: { color: colors[i % colors.length] } })),
+                  label: { show: false, position: "center" }, labelLine: { show: false },
+                  emphasis: { label: { show: true, formatter: (p: any) => `${p.name}\n${faDigits(p.value)}`, fontWeight: 800, fontSize: 14, color: "var(--text)" } } }],
               }} />}
           </Card>
         </div>
