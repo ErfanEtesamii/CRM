@@ -4,6 +4,7 @@ Run: python -m app.seed   (idempotent)
 Creates: tenant, system roles, sequences, owner + 5 demo users, visibility groups, teams,
 Iranian fixed-date holidays for 1405-1406, a few notifications and audit entries.
 """
+import uuid
 import asyncio
 
 from datetime import timedelta
@@ -11,7 +12,7 @@ from datetime import timedelta
 from sqlalchemy import select
 
 from app.core.config import get_settings
-from app.core.context import Actor, current_tenant_id, set_actor
+from app.core.context import Actor, current_tenant_id, set_actor, set_tenant
 from app.core.db import sessionmaker
 from app.models import load_all  # noqa: F401
 from app.modules.identity import service as svc
@@ -416,7 +417,34 @@ async def seed():
             await notify(session, owner, "mention", "جواد ترک ترابی از شما نام برد", "نمونه اعلان مهم", important=True)
             owner.settings = {**owner.settings, "demo_seeded": True}
         await session.commit()
+    await seed_second_company(s.seed_owner_email)
     print("seed done — owner:", s.seed_owner_email, "| demo users password:", "(see docs/demo.md)")
+
+
+SECOND_TENANT_ID = uuid.UUID("00000000-0000-0000-0000-000000000002")
+
+
+async def seed_second_company(owner_email: str):
+    """A second, independent tenant that shares the owner's email, purely so «تغییر شرکت» (company switch) has
+    somewhere real to switch to in the demo: its own tenant row, its own owner role, and one lightweight branch
+    of data, kept deliberately small since this feature's own data is the switcher itself, not this tenant."""
+    tok = set_tenant(SECOND_TENANT_ID)
+    try:
+        async with sessionmaker()() as session:
+            if await session.get(Tenant, SECOND_TENANT_ID) is not None:
+                return
+            session.add(Tenant(id=SECOND_TENANT_ID, name="فراز هنر - دفتر مشهد"))
+            await session.flush()
+            await ensure_sequences(session)
+            roles = await svc.seed_roles(session)
+            await svc.get_security(session)
+            owner2 = await svc.create_user(session, owner_email, "عرفان اعتصامی", "ChangeMe!2026-branch2",
+                                           roles["owner"], None)
+            await notify(session, owner2, "system", "خوش آمدید به دفتر مشهد",
+                        "این یک شرکت نمایشی جداگانه است تا «تغییر شرکت» را امتحان کنید؛ داده‌هایش مستقل از دفتر اصلی است.")
+            await session.commit()
+    finally:
+        tok.var.reset(tok)
 
 
 PERSON_GROUPS = ["سفارشات اینترنتی", "باشگاه مشتریان", "بانک‌ها", "پرسنل فرازهنر", "دانشگاه", "سفارشات حضوری",

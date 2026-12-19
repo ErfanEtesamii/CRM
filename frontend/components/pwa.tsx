@@ -5,7 +5,16 @@ import { useEffect, useState } from "react";
 export default function Pwa() {
   const [evt, setEvt] = useState<any>(null);
   useEffect(() => {
-    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker?.register("/sw.js").catch(() => {});
+    if ("serviceWorker" in navigator) {
+      if (process.env.NODE_ENV === "production" && (location.protocol === "https:" || location.hostname === "localhost")) {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      } else {
+        // In development (next dev) the worker served stale code from its cache and showed the offline page while
+        // the dev server was still compiling. Remove any worker and cache left from an earlier visit.
+        navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
+        if ("caches" in window) caches.keys().then((ks) => ks.filter((k) => k.startsWith("faraz-")).forEach((k) => caches.delete(k))).catch(() => {});
+      }
+    }
     const on = (e: Event) => { e.preventDefault(); try { if (Date.now() - Number(localStorage.getItem("pwa.dismissed") || 0) < 30 * 864e5) return; } catch { /* */ } setEvt(e); };
     window.addEventListener("beforeinstallprompt", on);
     return () => window.removeEventListener("beforeinstallprompt", on);

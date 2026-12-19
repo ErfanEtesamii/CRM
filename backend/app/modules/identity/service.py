@@ -58,6 +58,28 @@ async def find_active_user(session: AsyncSession, email: str) -> User | None:
                            User.tenant_id == current_tenant_id()))).scalar_one_or_none()
 
 
+async def sibling_companies(session: AsyncSession, email: str) -> list[dict]:
+    """Every tenant the same person (matched by email) has an active account in — for the company switcher
+    («تغییر شرکت»). A real membership table would be heavier than this product needs: one user per tenant,
+    linked only by a shared, verified email, mirrors how the rest of the app already treats tenants as fully
+    separate (own roles, own data) while still letting one person hop between the companies they work at."""
+    from app.modules.identity.models import Tenant
+    rows = (await session.execute(
+        select(User.id, User.tenant_id, Tenant.name).join(Tenant, Tenant.id == User.tenant_id)
+        .where(func.lower(User.email) == email.strip().lower(), User.is_active.is_(True))
+        .order_by(Tenant.name))).all()
+    return [{"user_id": uid, "tenant_id": tid, "tenant_name": name} for uid, tid, name in rows]
+
+
+async def switch_company(session: AsyncSession, email: str, tenant_id: uuid.UUID, ip, ua) -> Tokens:
+    user = (await session.execute(select(User).where(
+        func.lower(User.email) == email.strip().lower(), User.tenant_id == tenant_id,
+        User.is_active.is_(True)))).scalar_one_or_none()
+    if user is None:
+        raise Forbidden("حساب شما در این شرکت پیدا نشد", "not_found")
+    return await _create_session(session, user, ip, ua)
+
+
 async def _create_session(session: AsyncSession, user: User, ip, ua, family_id=None) -> Tokens:
     refresh = new_refresh_token()
     us = UserSession(user_id=user.id, refresh_token_hash=hash_token(refresh), ip=ip, user_agent=ua,
@@ -201,7 +223,8 @@ def validate_permissions(perms: list[str]) -> list[str]:
 async def create_user(session: AsyncSession, email: str, full_name: str, password: str, role: Role,
                       mobile: str | None = None, visibility_group_id=None) -> User:
     from app.shared.sequences import next_number
-    exists = (await session.execute(select(User.id).where(func.lower(User.email) == email.lower()))).first()
+    exists = (await session.execute(select(User.id).where(func.lower(User.email) == email.lower(),
+                                                           User.tenant_id == current_tenant_id()))).first()
     if exists:
         raise Conflict("این ایمیل قبلاً ثبت شده است")
     u = User(email=email.lower(), full_name=full_name, password_hash=hash_password(password), role_id=role.id,

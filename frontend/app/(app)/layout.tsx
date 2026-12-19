@@ -9,6 +9,7 @@ import { useBillingSettings } from "@/lib/billing";
 import { setDisplayCurrency } from "@/lib/fa";
 import { Avatar, Drawer, Kbd, Menu, MenuItem, cn } from "@/components/ui";
 import NotificationBell from "@/components/notification-bell";
+import CompanySwitcher from "@/components/company-switcher";
 import GlobalSearch from "@/components/global-search";
 import Shortcuts from "@/components/shortcuts";
 import { useTheme } from "@/components/providers";
@@ -71,14 +72,7 @@ function NavList({ path, collapsed, onNavigate, menu }: { path: string; collapse
   );
 }
 
-function Brand({ collapsed }: { collapsed?: boolean }) {
-  return (
-    <div className={cn("flex h-[72px] items-center gap-3 border-b border-rail-hover px-5", collapsed && "justify-center px-0")}>
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-xl font-black text-on-accent shadow-md" style={{ boxShadow: "0 6px 18px -6px var(--accent)" }} aria-hidden>ف</span>
-      {!collapsed && <div className="leading-tight"><div className="text-base font-extrabold text-rail-fg">فرازهنر</div><div className="text-[11px] text-rail-text opacity-70">مدیریت ارتباط با مشتری</div></div>}
-    </div>
-  );
-}
+
 
 function UserCard({ me, collapsed }: { me: any; collapsed?: boolean }) {
   if (!me) return null;
@@ -108,8 +102,12 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   useEffect(() => { try { setCollapsed((localStorage.getItem(railKey(path)) ?? railDefault(path)) === "1"); } catch { /* ignore */ } }, [path]);
   useEffect(() => { setDrawer(false); }, [path]);
   useEffect(() => {
-    setOnline(navigator.onLine);
-    const on = () => setOnline(true), off = () => setOnline(false);
+    // navigator.onLine alone is unreliable (Windows reports "no internet" on restricted networks while the CRM on
+    // localhost or the office server works), so the banner only shows when the CRM server itself does not answer.
+    const reachable = () => fetch("/api/health", { cache: "no-store" }).then((r) => r.ok, () => false);
+    const check = () => { if (navigator.onLine) setOnline(true); else reachable().then(setOnline); };
+    check();
+    const on = () => setOnline(true), off = () => { reachable().then(setOnline); };
     window.addEventListener("online", on); window.addEventListener("offline", off);
     const k = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if (e.key === "[" && !["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) setCollapsed((c) => { try { localStorage.setItem(railKey(path), c ? "0" : "1"); } catch { /* ignore */ } return !c; }); };
     window.addEventListener("keydown", k);
@@ -125,7 +123,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen">
       <aside className={cn("fixed inset-y-0 right-0 z-30 hidden flex-col border-l border-rail-hover bg-rail text-rail-text shadow-lg transition-[width] duration-300 ease-out lg:flex", collapsed ? "w-[76px]" : "w-[264px]")}
         style={{ background: "linear-gradient(180deg, var(--rail) 0%, color-mix(in srgb, var(--rail) 82%, black) 100%)" }}>
-        <Brand collapsed={collapsed} />
+        <CompanySwitcher collapsed={collapsed} />
         <NavList path={path} collapsed={collapsed} menu={me.data?.settings?.menu} />
         <UserCard me={me.data} collapsed={collapsed} />
         <button onClick={toggleRail} aria-label={collapsed ? "باز کردن منو" : "جمع کردن منو"} className="mx-3 mb-3 flex min-h-10 items-center justify-center gap-2 rounded-xl text-sm text-rail-text opacity-80 transition hover:bg-rail-hover hover:text-rail-fg">
@@ -134,7 +132,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       </aside>
 
       <Drawer open={drawer} onClose={() => setDrawer(false)} title="منو">
-        <Brand />
+        <CompanySwitcher />
         <NavList path={path} onNavigate={() => setDrawer(false)} menu={me.data?.settings?.menu} />
         <button onClick={logout} className="m-3 flex min-h-11 items-center gap-2 rounded-md px-3 text-sm hover:bg-rail-hover"><LogOut size={18} aria-hidden /> خروج</button>
       </Drawer>

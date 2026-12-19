@@ -48,6 +48,22 @@ async def me(user=Depends(current_user)):
                                  "settings": user.settings or {}})
 
 
+@router.get("/auth/companies", tags=["auth"])
+async def my_companies(user=Depends(current_user), session: AsyncSession = Depends(db)):
+    """Every active tenant («شرکت») the signed-in email also has an account in, for the company switcher."""
+    rows = await svc.sibling_companies(session, user.email)
+    return [{"tenant_id": str(r["tenant_id"]), "tenant_name": r["tenant_name"],
+             "is_current": r["tenant_id"] == user.tenant_id} for r in rows]
+
+
+@router.post("/auth/switch-company/{tenant_id}", response_model=TokenOut, tags=["auth"])
+async def switch_company(tenant_id: uuid.UUID, request: Request, user=Depends(current_user),
+                         session: AsyncSession = Depends(db)):
+    t = await svc.switch_company(session, user.email, tenant_id, client_ip(request), request.headers.get("user-agent"))
+    await session.commit()
+    return TokenOut(access_token=t.access_token, refresh_token=t.refresh_token)
+
+
 @router.patch("/auth/me/settings", tags=["auth"])
 async def update_my_settings(body: dict, user=Depends(current_user), session: AsyncSession = Depends(db)):
     allowed = {"columns", "default_pipeline", "theme", "notify_channels", "menu"}

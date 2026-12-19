@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2026-12-19 (later) — Company switcher, filter-builder & notification-bell polish
+- **تغییر شرکت (ساخته شد):** یک ایمیل می‌تواند در چند شرکت حساب جدا داشته باشد (مایگریشن 0018: یکتایی ایمیل از سراسری به هر شرکت). `GET /auth/companies`، `POST /auth/switch-company/{tenant_id}`؛ سوییچر بالای سایدبار. دمو: شرکت دوم «فراز هنر - دفتر مشهد» با ایمیل مالک.
+- **کمپین‌های مناسبتی (ساخته شد):** چیزی برای ساختن نبود — `DEFAULT_OCCASIONS` و دکمه‌ی «مناسبت‌های رایج» از قبل وجود داشت؛ تأیید و در سند به‌روزرسانی شد.
+- بازطراحی ظاهری (بدون تغییر رفتار): زنگوله‌ی اعلان‌ها (آیکن هر دسته، حالت خالی، نشان خوانده‌نشده)، فیلتر پیشرفته (کارت‌های شرط، تورفتگی گروه‌های تودرتو، دکمه‌های شفاف‌تر).
+- تست جدید: سوییچ شرکت بدون حساب مجاز رد می‌شود (403).
+
 ## 2026-12-19 — Didar parity round 2: connectors, notes center, strict UI pass
 - Notes center `/notes` (filters by author, hashtag, record type, date, attachments; pin; paging) and a hashtag catalogue `/settings/hashtags` (rename rewrites notes). Migration 0016.
 - Aida-style website assistant: FAQ + optional AI replies, asks for contact details and turns the chat into a lead; public `/chat`, embeddable `widget.js`, conversations tab. Migration 0017.

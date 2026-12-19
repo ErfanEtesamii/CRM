@@ -53,7 +53,10 @@ class User(IdMixin, TenantMixin, TimestampMixin, Base):
     __audited__ = True
     __display__ = "full_name"
     __label__ = "کاربر"
-    email: Mapped[str] = mapped_column(String(255), unique=True, info={"label": "ایمیل"})
+    # Unique per tenant, not globally: the company switcher lets the same email have a separate account
+    # (own role, own permissions) in more than one tenant, linked only by that shared, verified address.
+    email: Mapped[str] = mapped_column(String(255), info={"label": "ایمیل"})
+    __table_args__ = (UniqueConstraint("tenant_id", "email", name="uq_users_tenant_email"),)
     mobile: Mapped[str | None] = mapped_column(String(20), info={"label": "موبایل"})
     full_name: Mapped[str] = mapped_column(String(200), info={"label": "نام"})
     avatar: Mapped[str | None] = mapped_column(String(500))

@@ -13,7 +13,7 @@
 | پین‌شده‌ها | ✅ | مدل عمومی `Pin` در `backend/app/modules/pipelines/models.py`، دکمه پین در منوی آیتم ([item-header.tsx](../frontend/components/pipelines/detail/item-header.tsx)) و پروفایل شخص/شرکت | `backend/app/modules/pipelines/router.py` مسیر `/pin` |
 | دکمه + سریع | ✅ | `app/(app)/layout.tsx` دکمه شناور | — |
 | کالر آی‌دی پاپ‌آپ | ✅ | وبهوک `acquisition-public/call/{token}` (GET/POST برای ایزابل/استریسک)، نگاشت داخلی به کاربر، پاپ‌آپ [call-popup.tsx](../frontend/components/acquisition/call-popup.tsx) با «ثبت تماس» | `tests/test_acquisition.py` |
-| اعلان‌ها (۸ دسته) | ⚠️ | اعلان‌های تلگرام/بله برای رویدادهای کلیدی هست ([shared/notifications.py](../backend/app/shared/notifications.py))؛ مرکز اعلان درون‌اپ با ۸ دسته و «همه خوانده شد» ساخته نشده | — |
+| اعلان‌ها (۸ دسته) | ✅ | مرکز اعلان درون‌اپ (زنگوله) با ۸ دسته، شمارش خوانده‌نشده و «همه خوانده شد» ([shared/notifications.py](../backend/app/shared/notifications.py)، `components/notification-bell.tsx`) | — |
 | راهنما/پشتیبانی | ➖ | خارج از دامنه CRM؛ مستندسازی جدا لازم دارد | — |
 | هشدار انقضای اشتراک | ➖ | محصول تک‌مستأجری داخلی است، اشتراک‌پذیری موضوعیت ندارد | — |
 
@@ -26,7 +26,7 @@
 | نمای لیست با نوار خلاصه | ✅ | [list-view.tsx](../frontend/components/pipelines/list-view.tsx) | — |
 | پیش‌بینی (Forecast) وزنی | ✅ | [forecast-view.tsx](../frontend/components/pipelines/forecast-view.tsx)، `backend/app/modules/pipelines/service.py` (`weighted`) | — |
 | فیلتر سریع کاریز | ✅ | [board-page.tsx](../frontend/components/pipelines/board-page.tsx) | — |
-| فیلتر پیشرفته (Query Builder، ۸۰+ فیلد) | ⚠️ | فیلترهای ساده هست؛ Query Builder با گروه‌بندی و/یا به‌طور کامل روی ۸۰+ فیلد ساخته نشده (خارج از Review 1 part B) | — |
+| فیلتر پیشرفته (Query Builder، ۸۰+ فیلد) | ✅ | گروه‌بندی و/یا تودرتو روی ۱۰۳ فیلد ثبت‌شده ([shared/filter_engine.py](../backend/app/shared/filter_engine.py)، `components/filter-builder.tsx`) | — |
 | صفحه جزئیات معامله (کل بخش) | ✅ | [item-detail.tsx](../frontend/components/pipelines/item-detail.tsx) + `components/pipelines/detail/*` (تفکیک‌شده در Part C) | `frontend` lint/typecheck سبز |
 | نمایه فرصت (سن، روز غیرفعال) | ✅ | [opportunity-profile.tsx](../frontend/components/pipelines/detail/opportunity-profile.tsx)، `backend/app/modules/pipelines/service.py` | — |
 | سه تب افزودن (فعالیت/یادداشت/فاکتور) | ✅ | [composer.tsx](../frontend/components/pipelines/detail/composer.tsx) | — |
@@ -110,7 +110,7 @@
 | حسابفا (ارسال خودکار فاکتور) و خروجی سپیدار | ✅ | `modules/acquisition/accounting.py`، `/settings/accounting` | `tests/test_connectors.py` |
 | ویپ: کالر آی‌دی + تماس با یک کلیک (ایزابل، گپ، تلفنچی، عمومی) | ✅ | `acquisition/service.py` (`dial`, `PRESETS`) | `tests/test_connectors.py` |
 | بازارچه اتصال‌ها | ✅ | `/marketplace` (۱۶ اتصال با وضعیت) | — |
-| چندمستأجری («تغییر شرکت») | ➖ | ساختار tenant در پایگاه داده آماده است؛ جابه‌جایی شرکت در رابط هنوز نیست | — |
+| چندمستأجری («تغییر شرکت») | ✅ | هر ایمیل می‌تواند در چند شرکت حساب جدا داشته باشد؛ سوییچر در بالای منو توکن تازه برای شرکت انتخابی می‌گیرد ([identity/service.py](../backend/app/modules/identity/service.py) `switch_company`، `components/company-switcher.tsx`) | — |
 
 ## افزوده‌های دور «برابری کامل با دیدار» (۱۴۰۵/۰۹/۲۸)
 
@@ -121,6 +121,12 @@
 | صفحه «جذب مشتری» | ✅ | `/acquisition` (همه کانال‌ها با آمار ماه) |
 | منوی کناری قابل شخصی‌سازی | ✅ | منوی کاربر ← «شخصی‌سازی منو» (پنهان/ترتیب، در تنظیمات کاربر) |
 | نوار خلاصه کاریز | ✅ | `components/pipelines/board-glance.tsx` + `/pipelines/{id}/glance` |
+
+## دور سوم: اعلان، فیلتر پیشرفته، سود کانال، کمپین، تغییر شرکت (۱۴۰۵/۰۹/۲۸)
+
+از پنج موردی که دور قبل ناقص یا نبود علامت خورده بود، سه مورد (مرکز اعلان، Query Builder، گزارش سود کانال) در عمل از قبل به‌طور کامل در بک‌اند و فرانت ساخته شده بودند؛ فقط ظاهرشان بازطراحی شد. دو مورد واقعاً نبود و این دور ساخته شد:
+- **کمپین‌های مناسبتی:** دکمه‌ی آماده برای افزودن نوروز/یلدا/روز معلم/کارمند/مهندس با یک کلیک.
+- **تغییر شرکت:** مایگریشن ۰۰۱۸ یکتایی ایمیل را از سراسری به سطح هر شرکت تغییر داد؛ یک ایمیل می‌تواند در چند شرکت حساب جدا (با نقش و داده‌ی جدا) داشته باشد. سوییچر بالای منو توکن تازه برای شرکت انتخابی می‌گیرد. برای دمو یک شرکت دوم («فراز هنر - دفتر مشهد») با همان ایمیل مالک ساخته شده.
 
 ## دور دوم برابری با دیدار (۱۴۰۵/۰۹/۲۸)
 
@@ -177,7 +183,7 @@
 | ۱۵ | امتیاز سلامت معامله | ✅ | `backend/app/modules/pipelines/service.py` (`health`) |
 | ۱۶ | «کارهای امروز من» | ✅ | `app/(app)/my-day/page.tsx` (یا معادل) |
 | ۱۷ | دستیار هوش مصنوعی داخلی | ✅ | `backend/app/modules/ai/*`, [ai-panel.tsx](../frontend/components/ai/ai-panel.tsx) |
-| ۱۸ | گزارش سود هر کانال | ⚠️ | هزینه شیوه آشنایی ثبت می‌شود؛ گزارش سود ترکیبی با کمیسیون مارکت‌پلیس جداگانه ساخته نشده |
+| ۱۸ | گزارش سود هر کانال | ✅ | گزارش «سود هر کانال»: ناخالص، کمیسیون، خالص، بهای کالا و سود ([analytics/metrics.py](../backend/app/modules/analytics/metrics.py) `channel_net_revenue`) |
 | ۱۹ | PWA، حالت تاریک، تاریخ شمسی | ✅ | `app/manifest.ts` یا معادل، `app/tokens.css` (حالت تاریک)، `lib/jalali.ts` |
 | ۲۰ | تیکتینگ و نظرسنجی رایگان | ✅ | `backend/app/modules/tickets/*`, `backend/app/modules/surveys/*` |
 
@@ -192,7 +198,7 @@
 | امتیازهای هدیه (عضویت/تولد/معرفی) | ✅ | `backend/app/modules/club/service.py` |
 | خرج امتیاز به کد تخفیف | ✅ | `backend/app/modules/club/service.py` |
 | انقضای امتیاز (FIFO) + یادآوری | ✅ | `backend/app/modules/club/service.py` |
-| کمپین‌ها | ⚠️ | کمپین‌های پایه هست؛ همهٔ مناسبت‌های فهرست‌شده (نوروز/یلدا/روز معلم) به‌صورت جدا پیکربندی نشده‌اند |
+| کمپین‌ها | ✅ | دکمه‌ی «مناسبت‌های رایج» پنج مناسبت را یک‌جا اضافه می‌کند (نوروز، یلدا، روز معلم، کارمند، مهندس) ([acquisition/service.py](../backend/app/modules/acquisition/service.py) `DEFAULT_OCCASIONS`) |
 | پرتال عضو | ✅ | صفحه عمومی پرتال عضو (در صورت وجود مسیر `/club/member`) |
 | فروش حضوری | ✅ | `app/(app)/club-admin/*` |
 

@@ -1,6 +1,6 @@
 /* Faraz CRM service worker: caches the static app shell only. API calls and anything with a token are NEVER cached
    (customer data must not sit in a browser cache). Bump VERSION to drop old caches. */
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC = `faraz-static-${VERSION}`;
 const SHELL = ["/offline.html", "/manifest.webmanifest", "/icon-192.png"];
 
