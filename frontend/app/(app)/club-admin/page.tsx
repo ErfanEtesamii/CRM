@@ -45,7 +45,7 @@ export default function ClubDashboard() {
             { label: "امتیاز صادرشده", value: <Num>{faDigits(x.points_issued.toLocaleString("en-US"))}</Num>, icon: Coins, tone: "success", zero: !x.points_issued },
             { label: "مصرف‌شده", value: <Num>{faDigits(x.points_redeemed.toLocaleString("en-US"))}</Num>, icon: Gift, tone: "neutral", zero: !x.points_redeemed },
             { label: "منقضی", value: <Num>{faDigits(x.points_expired.toLocaleString("en-US"))}</Num>, icon: Hourglass, tone: "warning", zero: !x.points_expired },
-            { label: "استفاده از کد", value: <Num>{pct(x.coupon_redemption_rate)}</Num>, icon: Ticket, tone: "info", zero: !x.coupon_redemption_rate },
+            { label: "مصرف کد", value: <Num>{pct(x.coupon_redemption_rate)}</Num>, icon: Ticket, tone: "info", zero: !x.coupon_redemption_rate },
           ] },
         ] : []} />
 
