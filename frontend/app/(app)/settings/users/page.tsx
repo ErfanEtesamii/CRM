@@ -1,22 +1,12 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
+import { DeactivateWizard, squarePhoto } from "@/components/users/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { ago } from "@/lib/jalali";
 import { Avatar, Badge, Button, Card, Input, Label, Modal, Select } from "@/components/ui";
-
-/** Centre-crop to a 256px square JPEG in the browser, so large phone photos upload fine. */
-async function squarePhoto(file: File): Promise<Blob> {
-  const img = await createImageBitmap(file);
-  const side = Math.min(img.width, img.height);
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 256;
-  const g = canvas.getContext("2d")!;
-  g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256);
-  g.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
-  return new Promise((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error("canvas"))), "image/jpeg", 0.85));
-}
 
 export default function UsersPage() {
   const qc = useQueryClient();
@@ -55,7 +45,7 @@ export default function UsersPage() {
                         } catch (er) { alert(er instanceof ApiError ? er.message : "این فایل عکس قابل خواندنی نیست"); }
                       }} />
                     </label>
-                    <div><p>{u.full_name}</p>
+                    <div><Link href={`/settings/users/${u.id}`} className="font-bold text-brand hover:underline">{u.full_name}</Link>
                       {u.avatar && <button type="button" className="text-xs text-danger" onClick={async () => { await api(`/users/${u.id}/avatar`, { method: "DELETE" }); refresh(); }}>حذف عکس</button>}</div>
                   </div>
                 </td>
@@ -136,37 +126,6 @@ function PasswordModal({ user, onClose }: any) {
         {msg && <p className={done ? "text-success" : "text-danger"}>{msg}</p>}
         <div className="flex gap-2"><Button type="submit">ذخیره</Button><Button type="button" variant="ghost" onClick={onClose}>بستن</Button></div>
       </form>
-    </Modal>
-  );
-}
-
-function DeactivateWizard({ user, users, onClose, onDone }: any) {
-  const preview = useQuery({ queryKey: ["deact", user.id], queryFn: () => api(`/users/${user.id}/deactivation-preview`) });
-  const [target, setTarget] = useState("");
-  const [err, setErr] = useState("");
-  const items = Object.entries(preview.data ?? {}) as [string, any][];
-  const total = items.reduce((s, [, v]) => s + v.count, 0);
-  async function go() {
-    try {
-      await api(`/users/${user.id}/deactivate`, { method: "POST", json: { target_user_id: target || null } });
-      onDone(); onClose();
-    } catch (e) { setErr(e instanceof ApiError ? e.message : "خطا"); }
-  }
-  return (
-    <Modal open onClose={onClose} title={`غیرفعال کردن ${user.full_name}`}>
-      <div className="space-y-3 text-sm">
-        {total === 0 ? <p>این کاربر هیچ مورد باز یا فعالیت برنامه‌ریزی‌شده‌ای ندارد.</p> : (
-          <ul className="list-inside list-disc">{items.filter(([, v]) => v.count).map(([k, v]) => <li key={k}>{v.label}: {faDigits(v.count)}</li>)}</ul>
-        )}
-        {total > 0 && (<div><Label>همه موارد به این کاربر منتقل شود</Label>
-          <Select value={target} onChange={(e) => setTarget(e.target.value)}>
-            <option value="">انتخاب کنید</option>
-            {users.filter((u: any) => u.is_active && u.id !== user.id).map((u: any) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
-          </Select></div>)}
-        <p className="text-hint">با غیرفعال شدن، همه نشست‌های این کاربر بسته می‌شود.</p>
-        {err && <p className="text-danger">{err}</p>}
-        <div className="flex gap-2"><Button variant="danger" onClick={go} disabled={total > 0 && !target}>غیرفعال شود</Button><Button variant="ghost" onClick={onClose}>انصراف</Button></div>
-      </div>
     </Modal>
   );
 }
