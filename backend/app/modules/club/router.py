@@ -590,3 +590,37 @@ async def portal_profile(body: ProfileIn, request: Request):
             await svc.award(session, m, "profile_complete", "profile_complete")
         return {"ok": True}
     return await _portal(request, fn)
+
+
+# ---------------- member profile: contact info, purchases with their points, activities (club-profile)
+
+@router.get("/members/{mid}/full")
+async def member_full(mid: uuid.UUID, user=Depends(USE), session: AsyncSession = Depends(db)):
+    from app.modules.activities.models import Activity
+    from app.modules.people.router import get_person
+    from app.modules.pipelines.models import DealLine, Pipeline, PipelineItem, Source
+    m = await _member(session, mid)
+    person = await get_person(m.person_id, user=user, session=session)      # same visibility rules as the person page
+    source = await session.get(Source, uuid.UUID(person["source_id"])) if person.get("source_id") else None
+
+    deals = (await session.execute(select(PipelineItem, Pipeline.name).join(Pipeline, Pipeline.id == PipelineItem.pipeline_id).where(
+        PipelineItem.person_id == m.person_id, PipelineItem.kind == "deal", PipelineItem.deleted_at.is_(None))
+        .order_by(func.coalesce(PipelineItem.won_at, PipelineItem.created_at).desc()))).all()
+    lines: dict = {}
+    for ln in (await session.execute(select(DealLine).where(DealLine.item_id.in_([d.id for d, _ in deals])).order_by(DealLine.order))).scalars():
+        lines.setdefault(str(ln.item_id), []).append({"title": ln.title_snapshot, "qty": float(ln.qty), "unit_price": ln.unit_price})
+    earned: dict = {}                                                       # only points really booked in the ledger
+    for sid, pts in (await session.execute(select(PointsLedger.source_id, PointsLedger.points).where(
+            PointsLedger.member_id == m.id, PointsLedger.source_type == "deal", PointsLedger.type == "earn",
+            PointsLedger.status != "reversed"))).all():
+        key = str(sid).split(":")[0]
+        earned[key] = earned.get(key, 0) + pts
+    acts = (await session.execute(select(Activity).where(Activity.person_id == m.person_id).order_by(Activity.due_at.desc()).limit(30))).scalars().all()
+
+    return {
+        "person": person, "source": source.name if source else None,
+        "deals": [{"id": str(d.id), "number": d.number, "title": d.title, "status": d.status, "amount": d.amount,
+                   "at": d.won_at or d.created_at, "channel": CHANNELS[svc.channel_of(d, pname)], "points": earned.get(str(d.id)),
+                   "description": d.description, "lines": lines.get(str(d.id), [])} for d, pname in deals],
+        "activities": [{"at": a.due_at, "title": a.title, "done": a.done, "result": a.result, "description": a.description} for a in acts],
+    }
