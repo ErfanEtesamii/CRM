@@ -16,6 +16,7 @@ from app.core.config import get_settings
 from app.core.context import Actor, set_actor, set_tenant
 from app.core.db import sessionmaker
 from app.core.deps import db, require
+from app.modules.club import backfill
 from app.modules.club import service as svc
 from app.modules.club.models import (CHANNELS, ClubCampaign, ClubMember, ClubProgram, ClubTier, Coupon, CouponRedemption, EarnRule, PointsLedger,
                                      Referral, WalletLedger, LEDGER_TYPES)
@@ -624,3 +625,29 @@ async def member_full(mid: uuid.UUID, user=Depends(USE), session: AsyncSession =
                    "description": d.description, "lines": lines.get(str(d.id), [])} for d, pname in deals],
         "activities": [{"at": a.due_at, "title": a.title, "done": a.done, "result": a.result, "description": a.description} for a in acts],
     }
+
+
+# ---------------- points for purchases made before the club (manager only)
+
+@router.get("/backfill")
+async def backfill_status(user=Depends(MANAGE), session: AsyncSession = Depends(db)):
+    return await backfill.status(session)
+
+
+@router.post("/backfill/preview")
+async def backfill_preview(body: backfill.BackfillIn, user=Depends(MANAGE), session: AsyncSession = Depends(db)):
+    return await backfill.preview(session, body)
+
+
+@router.post("/backfill/apply")
+async def backfill_apply(body: backfill.BackfillIn, user=Depends(MANAGE), session: AsyncSession = Depends(db)):
+    out = await backfill.apply(session, body, user.id)
+    await session.commit()
+    return out
+
+
+@router.post("/backfill/undo")
+async def backfill_undo(user=Depends(MANAGE), session: AsyncSession = Depends(db)):
+    out = await backfill.undo(session)
+    await session.commit()
+    return out

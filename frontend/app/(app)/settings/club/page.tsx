@@ -7,10 +7,11 @@ import { faDigits, money } from "@/lib/fa";
 import { Badge, Button, Input, Label, Num, Switch } from "@/components/ui";
 import { PageHeader } from "@/components/ui/page-header";
 import { SegTabs } from "@/components/ui/seg-tabs";
-import { Coins, Crown, Megaphone, ScrollText, Settings2, type LucideIcon } from "lucide-react";
+import { Coins, Crown, History, Megaphone, ScrollText, Settings2, type LucideIcon } from "lucide-react";
+import BackfillPanel from "@/components/club/backfill-panel";
 
-const ICONS: Record<string, LucideIcon> = { program: Settings2, tiers: Crown, rules: Coins, campaigns: Megaphone, terms: ScrollText };
-const TABS = [["program", "برنامه"], ["tiers", "سطح‌ها"], ["rules", "قوانین امتیاز"], ["campaigns", "کمپین‌ها"], ["terms", "قوانین باشگاه"]] as const;
+const ICONS: Record<string, LucideIcon> = { program: Settings2, tiers: Crown, rules: Coins, campaigns: Megaphone, terms: ScrollText, backfill: History };
+const TABS = [["program", "برنامه"], ["tiers", "سطح‌ها"], ["rules", "قوانین امتیاز"], ["campaigns", "کمپین‌ها"], ["terms", "قوانین باشگاه"], ["backfill", "امتیاز خریدهای قبلی"]] as const;
 const TRIGGERS: Record<string, string> = { purchase: "خرید", join: "عضویت", profile_complete: "تکمیل پروفایل", birthday: "تولد", first_purchase: "اولین خرید", review: "ثبت نظر", referral: "معرفی دوست" };
 
 export default function ClubSettings() {
@@ -32,6 +33,7 @@ export default function ClubSettings() {
       {p && tab === "rules" && <Rules p={p} ok={ok} bad={bad} />}
       {tab === "campaigns" && <Campaigns ok={ok} bad={bad} />}
       {p && tab === "terms" && <Terms p={p} ok={ok} bad={bad} />}
+      {p && tab === "backfill" && <BackfillPanel program={p} ok={ok} bad={bad} />}
     </div>
   );
 }
