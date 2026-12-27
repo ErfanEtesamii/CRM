@@ -134,8 +134,11 @@ export default function ActivityForm({ activity, links, onSaved, onCancel, compa
     if (!editing && duration === "") setDuration(t.default_duration_min);
   }, [typeId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function submit(e: React.FormEvent) {
+  const [again, setAgain] = useState(false);
+
+  async function submit(e: React.FormEvent, createAnother = false) {
     e.preventDefault();
+    setAgain(createAnother);
     setErr("");
     if (done && needsResult && !result.trim()) { setErr("برای بستن این فعالیت نتیجه را بنویسید"); return; }
     const body: any = {
@@ -154,7 +157,12 @@ export default function ActivityForm({ activity, links, onSaved, onCancel, compa
       } else {
         res = await api("/activities", { method: "POST", json: { ...body, done, result: done ? result : null, reminders, mentions } });
       }
-      onSaved(res);
+      if (createAnother && !editing) {
+        setTitle(""); setTitleTouched(false); setDone(false); setResult(""); setDesc(""); setReminders([]); setMentions([]);
+        onSaved({ ...res, __keepOpen: true });
+      } else {
+        onSaved(res);
+      }
     } catch (e2) { setErr((e2 as ApiError).message); } finally { setBusy(false); }
   }
 
@@ -162,63 +170,81 @@ export default function ActivityForm({ activity, links, onSaved, onCancel, compa
   return (
     <form onSubmit={submit} className={cn("grid gap-5", !compact && "lg:grid-cols-[1fr_15rem]")} aria-label="فرم فعالیت">
       <div className="space-y-4">
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="نوع فعالیت">
+        <div className="flex flex-wrap gap-1.5 border-b border-line pb-3" role="radiogroup" aria-label="نوع فعالیت">
           {visibleTypes.map((x) => (
             <button key={x.id} type="button" role="radio" aria-checked={x.id === typeId} title={x.name} aria-label={x.name}
               onClick={() => setTypeId(x.id)}
-              className={cn("flex min-h-[4.5rem] flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-center text-[11px] font-medium leading-tight transition",
-                x.id === typeId ? "border-brand bg-brand-soft font-extrabold text-brand shadow-sm" : "border-line bg-card2 text-hint hover:border-brand/40 hover:bg-ov hover:text-text")}>
-              <span className={cn("flex h-8 w-8 items-center justify-center rounded-full", x.id === typeId ? "bg-brand/15" : "bg-ov")}>
-                <TypeIcon icon={x.icon} color={x.id === typeId ? undefined : x.color} size={16} />
-              </span>
-              <span className="line-clamp-1 w-full">{x.name}</span>
+              className={cn("flex h-10 w-10 items-center justify-center rounded-lg border transition",
+                x.id === typeId ? "border-brand bg-brand text-on-accent shadow-sm" : "border-line bg-card2 text-hint hover:border-brand/40 hover:bg-ov hover:text-text")}>
+              <TypeIcon icon={x.icon} color={x.id === typeId ? undefined : x.color} size={18} />
             </button>
           ))}
         </div>
 
-        <div className={cn("overflow-hidden rounded-xl border border-ov12 border-e-4 bg-card shadow-sm", done ? "border-e-success" : "border-e-brand")}>
-          <div className={cn("flex items-center gap-2 border-b border-ov12 px-3 py-2.5", done ? "bg-success-soft" : "bg-brand-soft")}>
-            <Input value={title} onChange={(e) => { setTitle(e.target.value); setTitleTouched(true); }} placeholder="عنوان فعالیت" aria-label="عنوان فعالیت" required className="border-0 bg-transparent font-extrabold text-base" />
-          </div>
-          <div className="space-y-3 p-3">
-            <div className="flex flex-wrap items-center gap-2">
-              {!editing && (
-                <button type="button" onClick={() => setDone(!done)}
-                  className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 text-xs font-extrabold transition",
-                    done ? "bg-success-solid text-on-solid shadow-sm" : "border border-line bg-card2 text-hint hover:bg-ov")}>
-                  {done && <Check size={14} />} این فعالیت انجام شده
-                </button>
-              )}
-              <ToggleChip checked={needsResult} onChange={setNeedsResult}>این فعالیت نیاز به توضیح دارد</ToggleChip>
-            </div>
-            {done && <textarea value={result} onChange={(e) => setResult(e.target.value)} rows={2} placeholder="نتیجه" aria-label="نتیجه" className="w-full rounded-lg border border-line bg-field p-2 text-sm" />}
-          </div>
+        <Input value={title} onChange={(e) => { setTitle(e.target.value); setTitleTouched(true); }} placeholder="عنوان فعالیت" aria-label="عنوان فعالیت" required
+          className="rounded-none border-0 border-b border-line bg-transparent px-0 text-base font-bold focus-visible:border-brand" />
+
+        <div className="space-y-2">
+          <label className="flex items-center justify-between text-sm">
+            <span>این فعالیت انجام شده</span>
+            <input type="checkbox" className="h-4 w-4 accent-success" checked={done} disabled={editing} onChange={(e) => setDone(e.target.checked)} />
+          </label>
+          <label className="flex items-center justify-between text-sm">
+            <span>این فعالیت نیاز به توضیح دارد</span>
+            <input type="checkbox" className="h-4 w-4 accent-brand" checked={needsResult} onChange={(e) => setNeedsResult(e.target.checked)} />
+          </label>
         </div>
 
-        <div className="rounded-xl border border-line bg-ov4 p-3">
-          <p className="mb-2 text-xs font-bold text-hint">زمان‌بندی</p>
-          <div className="flex flex-wrap items-end gap-3">
-            <div><Label>تاریخ</Label><DateField value={date} onChange={setDate} /></div>
-            <div>
-              <Label htmlFor="act-time">ساعت</Label>
-              <Input id="act-time" type="time" value={time} disabled={noTime} onChange={(e) => setTime(e.target.value)} className="ltr w-28" />
-            </div>
-            <div className="pb-1"><ToggleChip checked={noTime} onChange={setNoTime}>ساعت مشخص نیست</ToggleChip></div>
-            <div>
-              <Label htmlFor="act-dur">مدت (دقیقه)</Label>
-              <Input id="act-dur" inputMode="numeric" value={duration === "" ? "" : faDigits(duration)} className="w-24"
-                onChange={(e) => { const v = toAsciiDigits(e.target.value).replace(/\D/g, ""); setDuration(v === "" ? "" : Number(v)); }} />
-            </div>
+        <div className="rounded-xl border border-line bg-card2 p-1">
+          <div className="flex flex-wrap items-center gap-2 border-b border-line px-2 py-1.5">
+            {(canned.data ?? []).length > 0 && (
+              <Select aria-label="یادداشت‌های آماده" value="" className="py-1 text-xs" onChange={(e) => { const c = canned.data!.find((x) => x.id === e.target.value); if (c) setDesc((d: string) => (d ? d + "\n" : "") + c.body); }}>
+                <option value="">یادداشت‌های آماده</option>
+                {canned.data!.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+              </Select>
+            )}
+            {!editing && (
+              <Select aria-label="نام بردن از همکار" value="" className="py-1 text-xs" onChange={(e) => {
+                const u = (users.data ?? []).find((x) => x.id === e.target.value);
+                if (u) { setMentions((m) => Array.from(new Set([...m, u.id]))); setDesc((d: string) => `${d}${d && !d.endsWith(" ") ? " " : ""}@${u.full_name} `); }
+              }}>
+                <option value="">@ نام بردن از همکار</option>
+                {(users.data ?? []).filter((u) => u.is_active).map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
+              </Select>
+            )}
+          </div>
+          <textarea value={desc} onChange={(e) => setDesc(e.target.value)} rows={5} placeholder="توضیحات فعالیت را بنویسید…" aria-label="توضیحات"
+            className="w-full resize-none rounded-lg border-0 bg-transparent p-2.5 text-sm focus-visible:outline-none" />
+        </div>
+        {done && <textarea value={result} onChange={(e) => setResult(e.target.value)} rows={2} placeholder="نتیجه" aria-label="نتیجه" className="w-full rounded-lg border border-line bg-field p-2 text-sm" />}
+
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div>
+            <Label>تاریخ</Label>
+            <div className="rounded-lg border border-line bg-card2 px-2 py-1.5"><DateField value={date} onChange={setDate} /></div>
+          </div>
+          <div>
+            <Label htmlFor="act-time">ساعت</Label>
+            {noTime ? (
+              <button type="button" onClick={() => setNoTime(false)} className="min-h-10 w-full rounded-lg border border-line bg-card2 px-2 text-xs text-hint">ساعت مشخص نیست</button>
+            ) : (
+              <Input id="act-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} className="ltr bg-card2 text-center" />
+            )}
+          </div>
+          <div>
+            <Label htmlFor="act-dur">مدت انجام فعالیت (دقیقه)</Label>
+            <Input id="act-dur" inputMode="numeric" value={duration === "" ? "" : faDigits(duration)} className="bg-card2 text-center"
+              onChange={(e) => { const v = toAsciiDigits(e.target.value).replace(/\D/g, ""); setDuration(v === "" ? "" : Number(v)); }} />
+          </div>
+          <div className="flex items-end">
+            <button type="button" className="flex min-h-10 w-full items-center justify-center gap-1 rounded-lg border border-dashed border-brand/50 text-sm font-bold text-brand hover:bg-brand-soft"
+              onClick={() => setReminders([...reminders, { offset_min: 15, channel: "inapp" }])}><Plus size={14} /> افزودن یادآور</button>
           </div>
         </div>
-        <div className="space-y-3 rounded-xl border border-line bg-card2 p-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Label htmlFor="act-owner">مسئول</Label>
-            <Select id="act-owner" value={owner} onChange={(e) => setOwner(e.target.value)}>
-              {(users.data ?? []).filter((u) => u.is_active).map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
-            </Select>
-          </div>
-          <div className="space-y-1">
+        {!noTime && <label className="flex items-center gap-1.5 text-xs text-hint"><input type="checkbox" checked={noTime} onChange={(e) => setNoTime(e.target.checked)} /> ساعت مشخص نیست</label>}
+
+        {reminders.length > 0 && (
+          <div className="space-y-1 rounded-xl border border-line bg-ov4 p-2">
             {reminders.map((r, i) => (
               <div key={i} className="flex items-center gap-2 text-sm">
                 <Select value={r.offset_min} aria-label="زمان یادآور" onChange={(e) => setReminders(reminders.map((x, j) => j === i ? { ...x, offset_min: Number(e.target.value) } : x))}>
@@ -230,12 +256,18 @@ export default function ActivityForm({ activity, links, onSaved, onCancel, compa
                 <button type="button" aria-label="حذف یادآور" className="rounded-full p-1 text-hint hover:bg-ov hover:text-danger" onClick={() => setReminders(reminders.filter((_, j) => j !== i))}><X size={14} /></button>
               </div>
             ))}
-            <button type="button" className="flex items-center gap-1 text-sm font-bold text-brand" onClick={() => setReminders([...reminders, { offset_min: 15, channel: "inapp" }])}><Plus size={14} /> افزودن یادآور</button>
           </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Label htmlFor="act-owner">مسئول</Label>
+          <Select id="act-owner" value={owner} onChange={(e) => setOwner(e.target.value)}>
+            {(users.data ?? []).filter((u) => u.is_active).map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
+          </Select>
         </div>
 
-        <div className="rounded-xl border border-line bg-ov4 p-3">
-          <p className="mb-2 text-xs font-bold text-hint">این فعالیت مرتبط است با</p>
+        <div>
+          <p className="mb-1 text-xs font-bold text-hint">این فعالیت مرتبط است با</p>
           <div className="flex flex-wrap gap-2">
             <RefPicker kind="person" label="شخص" value={person} onChange={setPerson} />
             <RefPicker kind="company" label="شرکت" value={company} onChange={setCompany} />
@@ -244,7 +276,7 @@ export default function ActivityForm({ activity, links, onSaved, onCancel, compa
           </div>
         </div>
 
-        <div className="rounded-xl border border-line bg-card2 p-3 text-sm">
+        <div className="rounded-xl border border-line p-2 text-sm">
           <label className="flex items-center gap-1.5 font-bold"><input type="checkbox" className="h-4 w-4 accent-brand" checked={rec.on} onChange={(e) => setRec({ ...rec, on: e.target.checked })} /> می‌خواهم این فعالیت تکرار شود</label>
           {rec.on && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -266,27 +298,7 @@ export default function ActivityForm({ activity, links, onSaved, onCancel, compa
             </div>
           )}
         </div>
-        <div className="rounded-xl border border-line bg-ov4 p-3">
-          <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-xs font-bold text-hint">توضیحات</span>
-            {(canned.data ?? []).length > 0 && (
-              <Select aria-label="یادداشت‌های آماده" value="" onChange={(e) => { const c = canned.data!.find((x) => x.id === e.target.value); if (c) setDesc((d: string) => (d ? d + "\n" : "") + c.body); }}>
-                <option value="">یادداشت‌های آماده</option>
-                {canned.data!.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-              </Select>
-            )}
-            {!editing && (
-              <Select aria-label="نام بردن از همکار" value="" onChange={(e) => {
-                const u = (users.data ?? []).find((x) => x.id === e.target.value);
-                if (u) { setMentions((m) => Array.from(new Set([...m, u.id]))); setDesc((d: string) => `${d}${d && !d.endsWith(" ") ? " " : ""}@${u.full_name} `); }
-              }}>
-                <option value="">@ نام بردن از همکار</option>
-                {(users.data ?? []).filter((u) => u.is_active).map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
-              </Select>
-            )}
-          </div>
-          <textarea value={desc} onChange={(e) => setDesc(e.target.value)} rows={3} aria-label="توضیحات" className="w-full rounded-lg border border-line bg-field p-2 text-sm" />
-        </div>
+
         {editing && activity?.recurring && (
           <div className="flex items-center gap-3 text-sm">
             <span>اعمال تغییرات روی</span>
@@ -295,9 +307,14 @@ export default function ActivityForm({ activity, links, onSaved, onCancel, compa
           </div>
         )}
         {err && <p role="alert" className="text-sm text-danger">{err}</p>}
-        <div className="flex justify-end gap-2">
-          {onCancel && <Button type="button" variant="ghost" className="rounded-full" onClick={onCancel}>انصراف</Button>}
-          <Button type="submit" className="rounded-full px-6" disabled={busy || !typeId}>{editing ? "ذخیره" : "ثبت فعالیت"}</Button>
+
+        <div className="sticky bottom-0 -mx-1 flex flex-wrap justify-end gap-2 border-t border-line bg-card px-1 pt-3">
+          {onCancel && <Button type="button" variant="outline" className="rounded-full border-danger-solid/40 text-danger hover:bg-danger-soft" onClick={onCancel}>انصراف</Button>}
+          {!editing && (
+            <Button type="button" variant="outline" className="rounded-full border-success-solid/40 text-success hover:bg-success-soft" disabled={busy || !typeId}
+              onClick={(e) => submit(e as any, true)}>ذخیره و ایجاد فعالیت دیگر</Button>
+          )}
+          <Button type="submit" className="rounded-full bg-success-solid px-6 text-on-solid hover:brightness-110" disabled={busy || !typeId}>ذخیره</Button>
         </div>
       </div>
       {!compact && <OwnerDay owner={owner} date={date} setDate={setDate} draft={draft} skipId={activity?.id} />}
