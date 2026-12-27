@@ -107,8 +107,8 @@ export default function ItemDetail({ id }: { id: string }) {
       <StageBar stages={stages} curIdx={curIdx} currentStageId={it.stage_id} isOpen={isOpen} canEdit={it.can.edit} onMove={(stageId) => call("/move", { stage_id: stageId, version: it.version })} />
 
       <div className="grid gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
-        {/* right column */}
-        <div className="space-y-4">
+        {/* right column: every card gets the same visible frame */}
+        <div className="space-y-4 [&>*]:border-ov12 [&>*]:border-t-4 [&>*]:border-t-brand [&>*]:shadow-md">
           <InfoPanel it={it} kind={kind} tags={tags.data ?? []} sources={sources.data ?? []} users={users.data ?? []} patch={patch} onOpenLines={() => setLinesOpen(true)} />
           <PersonCompanyCard it={it} patch={patch} />
           {kind === "deal" && <Box><PaymentsPanel it={it} onChanged={refresh} /></Box>}

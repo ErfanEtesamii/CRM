@@ -3,8 +3,8 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { toAsciiDigits } from "@/lib/fa";
-import { Button, Card as Box, Input, Modal, Select } from "@/components/ui";
-import { Field, Inline } from "./field";
+import { Button, Input, Modal, Select } from "@/components/ui";
+import { Field, Inline, PanelCard } from "./field";
 import type { Kind } from "@/lib/pipelines";
 
 export default function CustomFieldsCard({ kind, values, canCreate, onSave }: { kind: Kind; values: Record<string, any>; canCreate: boolean; onSave: (v: any) => void }) {
@@ -13,8 +13,7 @@ export default function CustomFieldsCard({ kind, values, canCreate, onSave }: { 
   const [create, setCreate] = useState(false);
   if (!defs.data?.length && !canCreate) return null;
   return (
-    <Box className="space-y-2 text-sm">
-      <p className="font-medium">فیلدهای اضافه</p>
+    <PanelCard title="فیلدهای اضافه">
       {(defs.data ?? []).map((d) => (
         <Field key={d.id} label={d.label}>
           {d.type === "bool" ? <input type="checkbox" checked={!!values[d.id]} onChange={(e) => onSave({ ...values, [d.id]: e.target.checked })} aria-label={d.label} />
@@ -41,6 +40,6 @@ export default function CustomFieldsCard({ kind, values, canCreate, onSave }: { 
           <div className="flex justify-end"><Button type="submit">ایجاد</Button></div>
         </form>
       </Modal>
-    </Box>
+    </PanelCard>
   );
 }

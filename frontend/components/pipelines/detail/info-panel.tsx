@@ -3,9 +3,9 @@
 import { Flag, Scale, X } from "lucide-react";
 import { faDigits, money, toAsciiDigits } from "@/lib/fa";
 import { jDate, jalaliToIso } from "@/lib/jalali";
-import { Badge, Card as Box, Select } from "@/components/ui";
+import { Badge, Select } from "@/components/ui";
 import { HealthIcons } from "@/components/pipelines/item-card";
-import { Field, Inline, Description } from "./field";
+import { BOX, Field, Inline, Description, PanelCard } from "./field";
 import { PersonPicker } from "./pickers";
 
 const PAY_TONE: Record<string, "red" | "amber" | "green"> = { unpaid: "red", partial: "amber", paid: "green" };
@@ -15,9 +15,9 @@ export default function InfoPanel({ it, kind, tags, sources, users, patch, onOpe
   patch: (data: any) => void; onOpenLines: () => void;
 }) {
   return (
-    <Box className="space-y-3 text-sm">
-      <div>
-        <p className="mb-1 text-hint">برچسب‌ها</p>
+    <PanelCard title={kind === "deal" ? "اطلاعات معامله" : "اطلاعات کارت"}>
+      <div className={BOX}>
+        <p className="mb-1 text-xs font-bold text-hint">برچسب‌ها</p>
         <div className="flex flex-wrap items-center gap-1">
           {it.tags.map((t: any) => (
             <span key={t.id} className="flex items-center gap-1 rounded-full px-2 py-0.5 text-xs text-on-solid" style={{ background: t.color }}>
@@ -64,6 +64,6 @@ export default function InfoPanel({ it, kind, tags, sources, users, patch, onOpe
       </Field>
       <Field label="معرف">{it.referrer ? <span className="flex items-center gap-2">{it.referrer}<button aria-label="حذف معرف" onClick={() => patch({ referrer_person_id: null })}><X size={12} /></button></span>
         : <PersonPicker onPick={(pid) => patch({ referrer_person_id: pid })} />}</Field>
-    </Box>
+    </PanelCard>
   );
 }

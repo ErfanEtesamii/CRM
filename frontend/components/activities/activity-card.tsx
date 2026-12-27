@@ -41,22 +41,22 @@ export default function ActivityCard({ a, ui, testId = "activity-line" }: { a: A
         </span>
         <span className="mt-1 flex-1 border-r border-dashed border-line" />
       </div>
-      <article className="min-w-0 flex-1 overflow-hidden rounded-xl border border-line bg-card">
-        <div className="space-y-3 p-3">
-          <div className="flex items-center gap-2">
+      <article className={cn("min-w-0 flex-1 overflow-hidden rounded-xl border border-ov12 border-s-4 bg-card shadow-md",
+        a.done ? "border-s-success" : a.overdue ? "border-s-danger" : "border-s-brand")}>
+        <div className={cn("flex items-center gap-2 border-b border-ov12 px-3 py-2", a.done ? "bg-success-soft" : a.overdue ? "bg-danger-soft" : "bg-brand-soft")}>
             <button type="button" role="checkbox" aria-checked={a.done} aria-label={`انجام ${a.title}`} disabled={a.done || !a.can_edit} onClick={open}
               className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-success", a.done && "bg-success-soft text-success")}>
               {a.done && <Check size={14} />}
             </button>
             <button type="button" onClick={open} className="text-right text-base font-bold hover:text-brand">{heading}</button>
-          </div>
-          {text && (
-            <button type="button" onClick={open} className="flex w-full items-start gap-3 text-right">
+        </div>
+        {text && (
+            <button type="button" onClick={open} className="m-3 flex w-[calc(100%-1.5rem)] items-start gap-3 rounded-lg border border-ov12 bg-ov4 p-3 text-right">
               <span className="flex shrink-0 items-center gap-1 rounded bg-warning-soft px-2 py-1 text-xs text-hint"><AlignRight size={12} /> توضیحات فعالیت</span>
               <span className="min-w-0 flex-1 whitespace-pre-wrap leading-7">{text}</span>
             </button>
-          )}
-          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-hint">
+        )}
+        <p className={cn("flex flex-wrap items-center gap-x-4 gap-y-1 bg-ov4 px-3 py-2 text-xs text-hint", !text && "border-t-0")}>
             <span className={cn(a.overdue ? "font-bold text-danger" : !a.done && "text-success")}>
               {a.created_by_name ? `ایجاد شده توسط ${a.created_by_name}` : `مسئول: ${a.owner.name}`} - زمان برنامه‌ریزی شده: {longDate(a.due_date, a.due_time)}
             </span>
@@ -69,10 +69,9 @@ export default function ActivityCard({ a, ui, testId = "activity-line" }: { a: A
                 {Object.entries(types.data?.postpone ?? {}).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
               </Select>
             )}
-          </p>
-        </div>
+        </p>
         {a.done && (
-          <div className="border-t border-line bg-warning-soft p-3">
+          <div className="border-t border-ov12 bg-warning-soft p-3">
             {a.result && <p className="flex items-start gap-2 whitespace-pre-wrap leading-7"><ClipboardCheck size={16} className="mt-1 shrink-0 text-hint" />{a.result}</p>}
             {a.done_at && <p className="mt-1 text-xs text-hint">{longDateTime(a.done_at)}، انجام شده توسط {a.done_by_name ?? a.owner.name}</p>}
           </div>

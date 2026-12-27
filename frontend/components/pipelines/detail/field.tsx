@@ -5,8 +5,20 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Pencil } from "lucide-react";
 import { Button, Input } from "@/components/ui";
 
+/** A right-column card with a tinted title bar; no overflow clipping, so picker drop-downs stay visible. */
+export function PanelCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="rounded-xl border bg-card text-sm">
+      <h2 className="rounded-t-xl border-b border-ov12 bg-brand-soft px-3 py-2 font-bold">{title}</h2>
+      <div className="space-y-2 p-3">{children}</div>
+    </section>
+  );
+}
+
+export const BOX = "rounded-lg border border-ov12 bg-ov4 p-2.5";
+
 export function Field({ label, children }: { label: ReactNode; children: ReactNode }) {
-  return <div><p className="mb-1 flex items-center gap-1 text-hint">{label}</p>{children}</div>;
+  return <div className={BOX}><p className="mb-1 flex items-center gap-1 text-xs font-bold text-hint">{label}</p>{children}</div>;
 }
 
 export function Inline({ value, raw, onSave, placeholder }: { value: string; raw: any; onSave: (v: string) => Promise<boolean> | void; placeholder?: string }) {

@@ -3,13 +3,14 @@ import CallButton from "@/components/acquisition/call-button";
 import Link from "next/link";
 import { Copy, Phone } from "lucide-react";
 import { faDigits } from "@/lib/fa";
-import { Card as Box } from "@/components/ui";
+import { BOX, PanelCard } from "./field";
 import { PersonPicker, CompanyPicker } from "./pickers";
 
 export default function PersonCompanyCard({ it, patch }: { it: any; patch: (data: any) => void }) {
   return (
-    <Box className="space-y-2 text-sm">
-      <p className="font-medium">شخص مرتبط</p>
+    <PanelCard title="شخص و شرکت مرتبط">
+      <div className={BOX}>
+      <p className="mb-1 text-xs font-bold text-hint">شخص مرتبط</p>
       {it.person ? (
         <div>
           <Link href={`/people/${it.person.id}`} className="text-brand hover:underline">{it.person.name}</Link>
@@ -22,9 +23,12 @@ export default function PersonCompanyCard({ it, patch }: { it: any; patch: (data
           ))}
         </div>
       ) : <PersonPicker onPick={(pid) => patch({ person_id: pid })} />}
-      <p className="font-medium">شرکت مرتبط</p>
+      </div>
+      <div className={BOX}>
+      <p className="mb-1 text-xs font-bold text-hint">شرکت مرتبط</p>
       {it.company ? <Link href={`/companies/${it.company.id}`} className="text-brand hover:underline">{it.company.name}</Link>
         : <CompanyPicker onPick={(cid) => patch({ company_id: cid })} />}
-    </Box>
+      </div>
+    </PanelCard>
   );
 }
