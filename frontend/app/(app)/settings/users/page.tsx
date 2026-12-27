@@ -12,6 +12,7 @@ export default function UsersPage() {
   const roles = useQuery({ queryKey: ["roles"], queryFn: () => api("/roles") });
   const [invite, setInvite] = useState(false);
   const [deact, setDeact] = useState<any>(null);
+  const [pwUser, setPwUser] = useState<any>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: ["users"] });
 
   return (
@@ -30,11 +31,20 @@ export default function UsersPage() {
               <tr key={u.id} className="border-t">
                 <td className="p-3">{u.full_name}</td>
                 <td className="p-3 ltr text-left">{u.email}</td>
-                <td className="p-3">{u.role.name}</td>
+                <td className="p-3">
+                  <Select aria-label={`نقش ${u.full_name}`} value={u.role.id} onChange={async (e) => {
+                    try { await api(`/users/${u.id}`, { method: "PATCH", json: { role_id: e.target.value } }); }
+                    catch (er) { alert(er instanceof ApiError ? er.message : "خطا"); }
+                    refresh();
+                  }}>
+                    {(roles.data ?? [u.role]).map((r: any) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                  </Select>
+                </td>
                 <td className="p-3">{faDigits(u.code)}</td>
                 <td className="p-3">{u.last_login_at ? ago(u.last_login_at) : "هرگز"}</td>
                 <td className="p-3">{u.is_active ? <Badge tone="green">فعال</Badge> : <Badge>غیرفعال</Badge>}</td>
                 <td className="p-3">
+                  <Button variant="ghost" onClick={() => setPwUser(u)}>تعیین رمز</Button>
                   {u.is_active ? (
                     <Button variant="ghost" onClick={() => setDeact(u)}>غیرفعال کردن</Button>
                   ) : (
@@ -47,6 +57,7 @@ export default function UsersPage() {
         </table>
       </Card>
       <InviteModal open={invite} onClose={() => setInvite(false)} roles={roles.data ?? []} onDone={refresh} />
+      {pwUser && <PasswordModal user={pwUser} onClose={() => setPwUser(null)} />}
       {deact && <DeactivateWizard user={deact} users={users.data ?? []} onClose={() => setDeact(null)} onDone={refresh} />}
     </div>
   );
@@ -75,6 +86,27 @@ function InviteModal({ open, onClose, roles, onDone }: any) {
         {err && <p className="text-sm text-danger">{err}</p>}
         <div className="flex gap-2"><Button onClick={save}>ذخیره</Button><Button variant="ghost" onClick={onClose}>انصراف</Button></div>
       </div>
+    </Modal>
+  );
+}
+
+function PasswordModal({ user, onClose }: any) {
+  const [password, setPassword] = useState("");
+  const [msg, setMsg] = useState("");
+  const [done, setDone] = useState(false);
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    try { await api(`/users/${user.id}/password`, { method: "POST", json: { password } }); setDone(true); setMsg("رمز ذخیره شد"); }
+    catch (er) { setMsg(er instanceof ApiError ? er.message : "خطا"); }
+  }
+  return (
+    <Modal open onClose={onClose} title={`تعیین رمز برای ${user.full_name}`}>
+      <form className="space-y-3 text-sm" onSubmit={save}>
+        <p className="ltr text-left text-hint">{user.email}</p>
+        <div><Label>رمز جدید (حداقل ۸ حرف)</Label><Input dir="ltr" type="text" autoComplete="off" minLength={8} required value={password} onChange={(e) => { setPassword(e.target.value); setDone(false); setMsg(""); }} /></div>
+        {msg && <p className={done ? "text-success" : "text-danger"}>{msg}</p>}
+        <div className="flex gap-2"><Button type="submit">ذخیره</Button><Button type="button" variant="ghost" onClick={onClose}>بستن</Button></div>
+      </form>
     </Modal>
   );
 }

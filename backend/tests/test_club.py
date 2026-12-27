@@ -540,3 +540,26 @@ async def test_member_list_filters_and_pages(client, sm, make_user):
     assert (await get(date_from=str(today - timedelta(days=2)), date_to=str(today + timedelta(days=1))))["total"] == 2
     assert (await get(date_to=str(today - timedelta(days=2))))["total"] == 0
     assert (await get(page=2))["items"] == []
+
+
+async def test_admin_sets_user_password(client, make_user):
+    await make_user("boss2@x.ir", role="owner")
+    u = await make_user("staff@x.ir")
+    r = await client.post("/api/v1/auth/login", json={"email": "boss2@x.ir", "password": PASSWORD})
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    r = await client.post(f"/api/v1/users/{u.id}/password", headers=h, json={"password": "new-pass-123"})
+    assert r.status_code == 200, r.text
+    r = await client.post("/api/v1/auth/login", json={"email": "staff@x.ir", "password": "new-pass-123"})
+    assert r.status_code == 200
+    staff = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    assert (await client.post(f"/api/v1/users/{u.id}/password", headers=staff, json={"password": "another-123"})).status_code == 403
+
+
+async def test_admin_changes_role_but_cannot_grant_owner(client, make_user):
+    await make_user("mgr@x.ir", role="manager")
+    u = await make_user("staff2@x.ir")
+    r = await client.post("/api/v1/auth/login", json={"email": "mgr@x.ir", "password": PASSWORD})
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    roles = {x["key"]: x["id"] for x in (await client.get("/api/v1/roles", headers=h)).json()}
+    assert (await client.patch(f"/api/v1/users/{u.id}", headers=h, json={"role_id": roles["manager"]})).status_code == 200
+    assert (await client.patch(f"/api/v1/users/{u.id}", headers=h, json={"role_id": roles["owner"]})).status_code == 403

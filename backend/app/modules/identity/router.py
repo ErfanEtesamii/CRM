@@ -3,14 +3,15 @@ from datetime import datetime
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy import delete, select
+from pydantic import BaseModel, Field
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import ACTOR_BADGES, sentence
 from app.core.base import utcnow
 from app.core.deps import client_ip, current_user, db, require
 from app.core.events import emit
-from app.core.security import valid_cidr
+from app.core.security import hash_password, valid_cidr
 from app.core.visibility import can
 from app.modules.identity import service as svc
 from app.modules.identity.models import (AuditLog, Role, Team, TeamMember, User, UserSession, VisibilityGroup,
@@ -100,7 +101,12 @@ async def update_user(user_id: uuid.UUID, body: UserUpdate, user=Depends(require
         raise HTTPException(404, "کاربر پیدا نشد")
     data = body.model_dump(exclude_unset=True)
     if "role_id" in data and data["role_id"] != u.role_id:
-        await svc.set_role(session, u, await session.get(Role, data.pop("role_id")))
+        role = await session.get(Role, data.pop("role_id"))
+        if role is None:
+            raise HTTPException(404, "نقش پیدا نشد")
+        if (role.is_owner or u.role.is_owner) and not user.role.is_owner:
+            raise HTTPException(403, "نقش مالک را فقط مالک سیستم تغییر می‌دهد")
+        await svc.set_role(session, u, role)
     data.pop("role_id", None)
     if "visibility_group_id" in data and data["visibility_group_id"] != u.visibility_group_id:
         if not can(user, "visibility.change"):
@@ -110,6 +116,27 @@ async def update_user(user_id: uuid.UUID, body: UserUpdate, user=Depends(require
     await session.commit()
     await session.refresh(u, ["role", "visibility_group"])
     return u
+
+
+class PasswordSet(BaseModel):
+    password: str = Field(min_length=8, max_length=128)
+
+
+@router.post("/users/{user_id}/password", tags=["users"])
+async def set_password(user_id: uuid.UUID, body: PasswordSet, user=Depends(require("users.manage")),
+                       session: AsyncSession = Depends(db)):
+    """Admin sets a user's password (imported accounts have none anyone knows); their open sessions are closed."""
+    u = await session.get(User, user_id)
+    if u is None or u.tenant_id != user.tenant_id:
+        raise HTTPException(404, "کاربر پیدا نشد")
+    if u.role.is_owner and not user.role.is_owner:
+        raise HTTPException(403, "رمز مالک سیستم را فقط مالک تغییر می‌دهد")
+    u.password_hash = hash_password(body.password)
+    if u.id != user.id:
+        await session.execute(update(UserSession).where(UserSession.user_id == u.id, UserSession.revoked_at.is_(None))
+                              .values(revoked_at=utcnow()))
+    await session.commit()
+    return {"ok": True}
 
 
 @router.get("/users/{user_id}/deactivation-preview", tags=["users"])
