@@ -4,7 +4,7 @@
 // notes and @mention. Beside it, the selected owner's day so clashes are visible (the draft shows as a block).
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
+import { Bell, CalendarClock, CheckCircle2, ChevronLeft, ChevronRight, Link2, MessageSquareText, Plus, Repeat, X } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, toAsciiDigits } from "@/lib/fa";
 import { jalaliToIso } from "@/lib/jalali";
@@ -17,7 +17,7 @@ import { ToggleChip } from "@/components/ui/toggle-chip";
 export type Links = { person?: Ref | null; company?: Ref | null; item?: Ref | null };
 type Ref = { id: string; title: string; kind?: string };
 
-export function DateField({ value, onChange, id }: { value: string; onChange: (iso: string) => void; id?: string }) {
+export function DateField({ value, onChange, id, block }: { value: string; onChange: (iso: string) => void; id?: string; block?: boolean }) {
   const [txt, setTxt] = useState(isoToJ(value));
   useEffect(() => setTxt(isoToJ(value)), [value]);
   function commit(v: string) {
@@ -29,7 +29,7 @@ export function DateField({ value, onChange, id }: { value: string; onChange: (i
       <Button type="button" variant="ghost" className="px-1" aria-label="روز قبل" onClick={() => onChange(addDays(value, -1))}><ChevronRight size={16} /></Button>
       <Input id={id} value={txt} onChange={(e) => setTxt(e.target.value)} onBlur={(e) => commit(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), commit((e.target as HTMLInputElement).value))}
-        className="ltr w-32 text-center" aria-label="تاریخ" />
+        className={cn("ltr text-center", block ? "min-w-0 flex-1" : "w-32")} aria-label="تاریخ" />
       <Button type="button" variant="ghost" className="px-1" aria-label="روز بعد" onClick={() => onChange(addDays(value, 1))}><ChevronLeft size={16} /></Button>
     </div>
   );
@@ -46,15 +46,15 @@ export function RefPicker({ kind, label, value, onChange }: { kind: "person" | "
   }, [q, kind]);
   if (value) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-1 text-xs text-brand">
-        {label}: {value.title}
-        <button type="button" aria-label={`حذف ${label}`} onClick={() => onChange(null)}><X size={12} /></button>
+      <span className="flex min-h-10 min-w-0 items-center gap-2 rounded-md border border-brand/25 bg-brand-soft ps-3 pe-1.5 text-xs font-medium text-brand md:min-h-9">
+        <span className="min-w-0 flex-1 truncate" title={value.title}>{label}: {value.title}</span>
+        <button type="button" aria-label={`حذف ${label}`} className="shrink-0 rounded-full p-1 hover:bg-danger-soft hover:text-danger" onClick={() => onChange(null)}><X size={13} /></button>
       </span>
     );
   }
   return (
     <div className="relative">
-      <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={label} aria-label={label} className="py-1 text-xs" />
+      <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`انتخاب ${label}…`} aria-label={label} className="py-1 text-xs" />
       {hits.length > 0 && (
         <ul className="absolute z-50 mt-1 max-h-48 w-64 overflow-y-auto rounded-lg border bg-card p-1 text-sm shadow-lg ">
           {hits.map((h) => (
@@ -68,6 +68,10 @@ export function RefPicker({ kind, label, value, onChange }: { kind: "person" | "
     </div>
   );
 }
+
+const box = "rounded-xl border border-line bg-card p-3.5";
+const heading = "mb-3 flex items-center gap-1.5 text-xs font-extrabold text-hint";
+const tile = "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-line px-3 py-2 text-sm transition";
 
 const REMINDERS = [[0, "سر وقت"], [5, "۵ دقیقه قبل"], [15, "۱۵ دقیقه قبل"], [30, "۳۰ دقیقه قبل"], [60, "یک ساعت قبل"], [1440, "یک روز قبل"]] as const;
 
@@ -170,33 +174,34 @@ export default function ActivityForm({ activity, links, onSaved, onCancel, compa
   return (
     <form onSubmit={submit} className={cn("grid gap-5", !compact && "lg:grid-cols-[1fr_15rem]")} aria-label="فرم فعالیت">
       <div className="space-y-4">
-        <div className="flex flex-wrap gap-1.5 border-b border-line pb-3" role="radiogroup" aria-label="نوع فعالیت">
+        <div className="flex flex-wrap justify-center gap-1.5 rounded-xl border border-line bg-ov4 p-2" role="radiogroup" aria-label="نوع فعالیت">
           {visibleTypes.map((x) => (
             <button key={x.id} type="button" role="radio" aria-checked={x.id === typeId} title={x.name} aria-label={x.name}
               onClick={() => setTypeId(x.id)}
               className={cn("flex h-10 w-10 items-center justify-center rounded-lg border transition",
-                x.id === typeId ? "border-brand bg-brand text-on-accent shadow-sm" : "border-line bg-card2 text-hint hover:border-brand/40 hover:bg-ov hover:text-text")}>
+                x.id === typeId ? "border-brand bg-brand text-brand-on shadow-sm" : "border-line bg-card text-hint hover:border-brand/40 hover:bg-ov hover:text-text")}>
               <TypeIcon icon={x.icon} color={x.id === typeId ? undefined : x.color} size={18} />
             </button>
           ))}
         </div>
 
         <Input value={title} onChange={(e) => { setTitle(e.target.value); setTitleTouched(true); }} placeholder="عنوان فعالیت" aria-label="عنوان فعالیت" required
-          className="rounded-none border-0 border-b border-line bg-transparent px-0 text-base font-bold focus-visible:border-brand" />
+          className="text-base font-bold" />
 
-        <div className="space-y-2">
-          <label className="flex items-center justify-between text-sm">
+        <div className="grid gap-2 sm:grid-cols-2">
+          <label className={cn(tile, done && "border-success-solid/50 bg-success-soft", editing && "cursor-default opacity-60")}>
+            <input type="checkbox" className="h-4 w-4 shrink-0 accent-success" checked={done} disabled={editing} onChange={(e) => setDone(e.target.checked)} />
             <span>این فعالیت انجام شده</span>
-            <input type="checkbox" className="h-4 w-4 accent-success" checked={done} disabled={editing} onChange={(e) => setDone(e.target.checked)} />
           </label>
-          <label className="flex items-center justify-between text-sm">
+          <label className={cn(tile, needsResult && "border-brand/50 bg-brand-soft")}>
+            <input type="checkbox" className="h-4 w-4 shrink-0 accent-brand" checked={needsResult} onChange={(e) => setNeedsResult(e.target.checked)} />
             <span>این فعالیت نیاز به توضیح دارد</span>
-            <input type="checkbox" className="h-4 w-4 accent-brand" checked={needsResult} onChange={(e) => setNeedsResult(e.target.checked)} />
           </label>
         </div>
 
-        <div className="rounded-xl border border-line bg-card2 p-1">
-          <div className="flex flex-wrap items-center gap-2 border-b border-line px-2 py-1.5">
+        <div className="overflow-hidden rounded-xl border border-line bg-field focus-within:border-accent">
+          <div className="flex flex-wrap items-center gap-2 border-b border-line bg-card px-3 py-2">
+            <span className="me-auto flex items-center gap-1.5 text-xs font-bold text-hint"><MessageSquareText size={14} aria-hidden /> توضیحات</span>
             {(canned.data ?? []).length > 0 && (
               <Select aria-label="یادداشت‌های آماده" value="" className="py-1 text-xs" onChange={(e) => { const c = canned.data!.find((x) => x.id === e.target.value); if (c) setDesc((d: string) => (d ? d + "\n" : "") + c.body); }}>
                 <option value="">یادداشت‌های آماده</option>
@@ -214,72 +219,67 @@ export default function ActivityForm({ activity, links, onSaved, onCancel, compa
             )}
           </div>
           <textarea value={desc} onChange={(e) => setDesc(e.target.value)} rows={5} placeholder="توضیحات فعالیت را بنویسید…" aria-label="توضیحات"
-            className="w-full resize-none rounded-lg border-0 bg-transparent p-2.5 text-sm focus-visible:outline-none" />
+            className="block w-full resize-y rounded-none border-0 bg-transparent p-3 text-sm leading-7 focus-visible:outline-none" />
         </div>
-        {done && <textarea value={result} onChange={(e) => setResult(e.target.value)} rows={2} placeholder="نتیجه" aria-label="نتیجه" className="w-full rounded-lg border border-line bg-field p-2 text-sm" />}
+        {done && <textarea value={result} onChange={(e) => setResult(e.target.value)} rows={2} placeholder="نتیجه" aria-label="نتیجه" className="w-full rounded-xl border border-line bg-field p-3 text-sm" />}
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div>
-            <Label>تاریخ</Label>
-            <div className="rounded-lg border border-line bg-card2 px-2 py-1.5"><DateField value={date} onChange={setDate} /></div>
+        <section className={box}>
+          <h3 className={heading}><CalendarClock size={15} aria-hidden /> زمان‌بندی</h3>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <Label>تاریخ</Label>
+              <DateField value={date} onChange={setDate} block />
+            </div>
+            <div>
+              <Label htmlFor="act-time">ساعت</Label>
+              <Input id="act-time" type="time" value={noTime ? "" : time} disabled={noTime} onChange={(e) => setTime(e.target.value)} className="ltr text-center" />
+              <label className="mt-1.5 flex w-fit cursor-pointer items-center gap-1.5 text-xs text-hint"><input type="checkbox" checked={noTime} onChange={(e) => setNoTime(e.target.checked)} /> ساعت مشخص نیست</label>
+            </div>
+            <div>
+              <Label htmlFor="act-dur">مدت انجام فعالیت (دقیقه)</Label>
+              <Input id="act-dur" inputMode="numeric" value={duration === "" ? "" : faDigits(duration)} className="text-center"
+                onChange={(e) => { const v = toAsciiDigits(e.target.value).replace(/\D/g, ""); setDuration(v === "" ? "" : Number(v)); }} />
+            </div>
+            <div>
+              <Label htmlFor="act-owner">مسئول</Label>
+              <Select id="act-owner" className="w-full" value={owner} onChange={(e) => setOwner(e.target.value)}>
+                {(users.data ?? []).filter((u) => u.is_active).map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
+              </Select>
+            </div>
           </div>
-          <div>
-            <Label htmlFor="act-time">ساعت</Label>
-            {noTime ? (
-              <button type="button" onClick={() => setNoTime(false)} className="min-h-10 w-full rounded-lg border border-line bg-card2 px-2 text-xs text-hint">ساعت مشخص نیست</button>
-            ) : (
-              <Input id="act-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} className="ltr bg-card2 text-center" />
-            )}
-          </div>
-          <div>
-            <Label htmlFor="act-dur">مدت انجام فعالیت (دقیقه)</Label>
-            <Input id="act-dur" inputMode="numeric" value={duration === "" ? "" : faDigits(duration)} className="bg-card2 text-center"
-              onChange={(e) => { const v = toAsciiDigits(e.target.value).replace(/\D/g, ""); setDuration(v === "" ? "" : Number(v)); }} />
-          </div>
-          <div className="flex items-end">
-            <button type="button" className="flex min-h-10 w-full items-center justify-center gap-1 rounded-lg border border-dashed border-brand/50 text-sm font-bold text-brand hover:bg-brand-soft"
-              onClick={() => setReminders([...reminders, { offset_min: 15, channel: "inapp" }])}><Plus size={14} /> افزودن یادآور</button>
-          </div>
-        </div>
-        {!noTime && <label className="flex items-center gap-1.5 text-xs text-hint"><input type="checkbox" checked={noTime} onChange={(e) => setNoTime(e.target.checked)} /> ساعت مشخص نیست</label>}
 
-        {reminders.length > 0 && (
-          <div className="space-y-1 rounded-xl border border-line bg-ov4 p-2">
+          <div className="mt-3 space-y-2 border-t border-line pt-3">
             {reminders.map((r, i) => (
-              <div key={i} className="flex items-center gap-2 text-sm">
+              <div key={i} className="flex flex-wrap items-center gap-2 text-sm">
+                <Bell size={14} aria-hidden className="text-hint" />
                 <Select value={r.offset_min} aria-label="زمان یادآور" onChange={(e) => setReminders(reminders.map((x, j) => j === i ? { ...x, offset_min: Number(e.target.value) } : x))}>
                   {REMINDERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </Select>
                 <Select value={r.channel} aria-label="کانال یادآور" onChange={(e) => setReminders(reminders.map((x, j) => j === i ? { ...x, channel: e.target.value } : x))}>
                   {Object.entries(types.data?.channels ?? { inapp: "داخل نرم‌افزار" }).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </Select>
-                <button type="button" aria-label="حذف یادآور" className="rounded-full p-1 text-hint hover:bg-ov hover:text-danger" onClick={() => setReminders(reminders.filter((_, j) => j !== i))}><X size={14} /></button>
+                <button type="button" aria-label="حذف یادآور" className="rounded-full p-1 text-hint hover:bg-danger-soft hover:text-danger" onClick={() => setReminders(reminders.filter((_, j) => j !== i))}><X size={14} /></button>
               </div>
             ))}
+            <button type="button" className="flex min-h-9 items-center gap-1 rounded-full border border-dashed border-brand/50 px-4 text-xs font-bold text-brand hover:bg-brand-soft"
+              onClick={() => setReminders([...reminders, { offset_min: 15, channel: "inapp" }])}><Plus size={14} aria-hidden /> افزودن یادآور</button>
           </div>
-        )}
+        </section>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Label htmlFor="act-owner">مسئول</Label>
-          <Select id="act-owner" value={owner} onChange={(e) => setOwner(e.target.value)}>
-            {(users.data ?? []).filter((u) => u.is_active).map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
-          </Select>
-        </div>
-
-        <div>
-          <p className="mb-1 text-xs font-bold text-hint">این فعالیت مرتبط است با</p>
-          <div className="flex flex-wrap gap-2">
+        <section className={box}>
+          <h3 className={heading}><Link2 size={15} aria-hidden /> این فعالیت مرتبط است با</h3>
+          <div className="grid gap-2 sm:grid-cols-2">
             <RefPicker kind="person" label="شخص" value={person} onChange={setPerson} />
             <RefPicker kind="company" label="شرکت" value={company} onChange={setCompany} />
             <RefPicker kind="deal" label="معامله" value={deal} onChange={setDeal} />
             <RefPicker kind="case" label="کارت" value={kase} onChange={setKase} />
           </div>
-        </div>
+        </section>
 
-        <div className="rounded-xl border border-line p-2 text-sm">
-          <label className="flex items-center gap-1.5 font-bold"><input type="checkbox" className="h-4 w-4 accent-brand" checked={rec.on} onChange={(e) => setRec({ ...rec, on: e.target.checked })} /> می‌خواهم این فعالیت تکرار شود</label>
+        <div className={cn(box, "text-sm")}>
+          <label className="flex cursor-pointer items-center gap-2 font-bold"><input type="checkbox" className="h-4 w-4 accent-brand" checked={rec.on} onChange={(e) => setRec({ ...rec, on: e.target.checked })} /> <Repeat size={15} aria-hidden className="text-hint" /> می‌خواهم این فعالیت تکرار شود</label>
           {rec.on && (
-            <div className="mt-2 flex flex-wrap items-center gap-2">
+            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
               <span>هر</span>
               <Input className="w-14" value={faDigits(rec.interval)} aria-label="فاصله تکرار" onChange={(e) => setRec({ ...rec, interval: Math.max(1, Number(toAsciiDigits(e.target.value).replace(/\D/g, "")) || 1) })} />
               <Select value={rec.freq} aria-label="واحد تکرار" onChange={(e) => setRec({ ...rec, freq: e.target.value as Rec["freq"] })}>
@@ -308,13 +308,13 @@ export default function ActivityForm({ activity, links, onSaved, onCancel, compa
         )}
         {err && <p role="alert" className="text-sm text-danger">{err}</p>}
 
-        <div className="sticky bottom-0 -mx-1 flex flex-wrap justify-end gap-2 border-t border-line bg-card px-1 pt-3">
+        <div className="sticky bottom-0 -mx-1 flex z-20 flex-wrap items-center justify-end gap-2 border-t border-line bg-card px-1 py-3">
           {onCancel && <Button type="button" variant="outline" className="rounded-full border-danger-solid/40 text-danger hover:bg-danger-soft" onClick={onCancel}>انصراف</Button>}
           {!editing && (
             <Button type="button" variant="outline" className="rounded-full border-success-solid/40 text-success hover:bg-success-soft" disabled={busy || !typeId}
               onClick={(e) => submit(e as any, true)}>ذخیره و ایجاد فعالیت دیگر</Button>
           )}
-          <Button type="submit" className="rounded-full bg-success-solid px-6 text-on-solid hover:brightness-110" disabled={busy || !typeId}>ذخیره</Button>
+          <Button type="submit" className="rounded-full bg-success-solid px-8 text-on-solid hover:brightness-110" disabled={busy || !typeId}>ذخیره</Button>
         </div>
       </div>
       {!compact && <OwnerDay owner={owner} date={date} setDate={setDate} draft={draft} skipId={activity?.id} />}
@@ -371,7 +371,7 @@ function OwnerDay({ owner, date, setDate, draft, skipId }: { owner: string; date
   const dayHeight = hours.length * PX_PER_HOUR;
 
   return (
-    <aside className="rounded-xl border border-line bg-card2 p-3 text-xs" aria-label="تقویم روز مسئول">
+    <aside className="self-start rounded-xl border border-line bg-card2 p-3 text-xs" aria-label="تقویم روز مسئول">
       <div className="mb-3 flex items-center justify-between">
         <button type="button" aria-label="روز قبل" className="rounded-full p-1 hover:bg-ov" onClick={() => setDate(addDays(date, -1))}><ChevronRight size={14} /></button>
         <span className="text-[13px] font-extrabold">{dayLabel(date)}</span>

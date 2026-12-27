@@ -4,7 +4,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlarmClock, Check, Clock, MessageSquare, Paperclip, Pencil, Phone, Repeat, Trash2 } from "lucide-react";
+import { AlarmClock, Check, Clock, MessageSquare, Paperclip, Pencil, Phone, Repeat, Trash2, X } from "lucide-react";
 import { api, ApiError, download } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { jDateTime } from "@/lib/jalali";
@@ -87,9 +87,12 @@ export type ActivityUI = ReturnType<typeof useActivityUI>;
 
 function Wide({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-scrim p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-scrim px-4" onClick={onClose}>
       <div role="dialog" aria-label={title} className="my-8 w-full max-w-4xl rounded-xl bg-card p-5 shadow-xl " onClick={(e) => e.stopPropagation()}>
-        <h2 className="mb-4 text-lg font-bold">{title}</h2>
+        <div className="mb-4 flex items-center gap-2 border-b border-line pb-3">
+          <h2 className="title-bar flex-1 text-lg font-bold">{title}</h2>
+          <button type="button" aria-label="بستن" onClick={onClose} className="rounded-full p-1.5 text-hint hover:bg-ov hover:text-text"><X size={18} /></button>
+        </div>
         {children}
       </div>
     </div>
