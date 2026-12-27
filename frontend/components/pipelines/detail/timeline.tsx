@@ -8,7 +8,7 @@ import { faDigits } from "@/lib/fa";
 import { jDateTime } from "@/lib/jalali";
 import { Button, Card as Box, cn, Empty, Input, Modal, Select } from "@/components/ui";
 import { Reactions, type ActivityUI } from "@/components/activities/activity-ui";
-import TypeIcon from "@/components/activities/type-icon";
+import ActivityCard, { SectionPill } from "@/components/activities/activity-card";
 
 const TABS = [["all", "همه"], ["activities", "فعالیت‌ها"], ["notes", "یادداشت‌ها"], ["attachments", "پیوست‌ها"], ["changes", "سابقه"]];
 
@@ -17,19 +17,7 @@ export function Timeline({ items, ui, onChange }: { items: any[]; ui?: ActivityU
   return (
     <ol className="space-y-3">
       {items.map((e, i) => {
-        if (e.type === "activity") {
-          const a = e.a;
-          return (
-            <li key={`a${a.id}`} className="flex gap-3 text-sm" data-testid="timeline-activity">
-              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-success-soft" aria-hidden><TypeIcon icon={a.type?.icon} color={a.type?.color} size={14} /></span>
-              <div className="flex-1">
-                <button className="text-right font-medium hover:text-brand" onClick={() => ui?.openDetail(a.id)}>{a.title}</button>
-                {a.result && <p className="text-hint">{a.result}</p>}
-                <p className="text-xs text-hint">{jDateTime(a.done_at)}<span className="mx-1">|</span>{a.owner.name}<span className="mx-1">|</span>{a.type?.name}{a.comments ? ` | ${faDigits(a.comments)} نظر` : ""}</p>
-              </div>
-            </li>
-          );
-        }
+        if (e.type === "activity" && ui) return <li key={`a${e.a.id}`}><ActivityCard a={e.a} ui={ui} testId="timeline-activity" /></li>;
         if (e.type === "note") return <NoteItem key={`n${e.n.id}`} n={e.n} onChange={onChange} />;
         if (e.type === "file") return (
           <li key={`f${e.f.id}`} className="text-sm"><a className="text-brand" href="#" onClick={async (ev) => { ev.preventDefault(); const { download } = await import("@/lib/api"); download(`/attachments/${e.f.id}`, e.f.name); }}>📎 {e.f.name}</a> <span className="text-xs text-hint">{jDateTime(e.at)}</span></li>
@@ -93,7 +81,7 @@ export default function TimelineSection({ tab, setTab, asc, setAsc, items, allIt
   return (
     <Box>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <p className="font-medium">تاریخچه</p>
+        <div className="w-full"><SectionPill>تاریخچه</SectionPill></div>
         <div role="tablist" className="flex gap-1 text-sm">
           {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("rounded-lg px-2 py-1", tab === k ? "bg-brand-soft text-brand" : "text-hint")}>{l}</button>)}
         </div>

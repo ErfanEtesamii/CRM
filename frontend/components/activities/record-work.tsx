@@ -10,8 +10,8 @@ import { jDateTime } from "@/lib/jalali";
 import { useUsers } from "@/lib/pipelines";
 import { Button, Card, cn, Select } from "@/components/ui";
 import ActivityForm, { type Links } from "./activity-form";
-import { ActivityLine, Reactions, useActivityUI } from "./activity-ui";
-import TypeIcon from "./type-icon";
+import { Reactions, useActivityUI, type ActivityUI } from "./activity-ui";
+import ActivityCard, { SectionPill } from "./activity-card";
 import { CalendarPlus, StickyNote } from "lucide-react";
 import { SegTabs } from "@/components/ui/seg-tabs";
 
@@ -55,25 +55,20 @@ export default function RecordWork({ param, links, noteTarget }: { param: string
         )}
       </Card>
       <Card>
-        <h2 className="title-bar mb-3 text-sm font-extrabold">فعالیت‌های برنامه‌ریزی‌شده {tl.data ? `(${faDigits(tl.data.planned.length)})` : ""}</h2>
+        <div className="mb-3"><SectionPill>فعالیت‌های برنامه‌ریزی‌شده {tl.data ? `(${faDigits(tl.data.planned.length)})` : ""}</SectionPill></div>
         {(tl.data?.planned ?? []).length === 0 ? <p className="text-sm text-hint">همه چیز در این پرونده مرتب است؛ فعالیتی برای آینده برنامه‌ریزی نشده.</p>
-          : <div className="space-y-2">{tl.data.planned.map((a: any) => <ActivityLine key={a.id} a={a} ui={ui} />)}</div>}
+          : <div className="space-y-3">{tl.data.planned.map((a: any) => <ActivityCard key={a.id} a={a} ui={ui} />)}</div>}
       </Card>
     </>
   );
 }
 
 /** Done activities and notes as timeline entries ({at, node}) to merge with the audit history. */
-export function workEntries(tl: any, tab: string, onChange: () => void) {
+export function workEntries(tl: any, tab: string, onChange: () => void, ui: ActivityUI) {
   if (!tl) return [];
   const out: { at: string; key: string; node: React.ReactNode }[] = [];
   if (tab === "all" || tab === "activities") {
-    for (const a of tl.done) out.push({ at: a.done_at, key: `a${a.id}`, node: (
-      <li key={`a${a.id}`} className="flex gap-2 border-r-2 border-success pr-3 text-sm">
-        <TypeIcon icon={a.type?.icon} color={a.type?.color} />
-        <div><p className="font-medium">{a.title}</p>{a.result && <p className="text-hint">{a.result}</p>}
-          <p className="text-xs text-hint">{jDateTime(a.done_at)} · {a.owner.name}</p></div>
-      </li>) });
+    for (const a of tl.done) out.push({ at: a.done_at, key: `a${a.id}`, node: <li key={`a${a.id}`}><ActivityCard a={a} ui={ui} testId="timeline-activity" /></li> });
   }
   if (tab === "all" || tab === "notes") {
     for (const n of tl.notes) out.push({ at: n.created_at, key: `n${n.id}`, node: (

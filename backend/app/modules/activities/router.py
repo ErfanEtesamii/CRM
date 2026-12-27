@@ -179,7 +179,7 @@ async def delete_canned(cid: uuid.UUID, user=Depends(require("settings.manage"))
 
 async def _lookups(session, acts: list[Activity]):
     tids = {a.type_id for a in acts}
-    uids = {a.owner_id for a in acts} | {a.created_by for a in acts if a.created_by}
+    uids = {a.owner_id for a in acts} | {a.created_by for a in acts if a.created_by} | {a.done_by for a in acts if a.done_by}
     pids = {a.person_id for a in acts if a.person_id}
     cids = {a.company_id for a in acts if a.company_id}
     iids = {i for a in acts for i in svc.item_ids_of(a)}
@@ -224,6 +224,9 @@ def _row(a: Activity, lk: dict, user, now=None) -> dict:
         "comments": lk["comments"].get(a.id, 0), "postponed_count": a.postponed_count,
         "chronic_delay": (a.postponed_count or 0) >= svc.CHRONIC_POSTPONES,
         "recurring": bool(a.recurrence_rule), "requires_result": a.requires_result, "source": a.source,
+        "description": a.description, "created_at": a.created_at.isoformat(),
+        "created_by_name": (lk["users"].get(a.created_by) or (None, None))[1],
+        "done_by_name": (lk["users"].get(a.done_by) or (None, None))[1],
         "owner": {"id": str(a.owner_id), "name": (lk["users"].get(a.owner_id) or (None, ""))[1]},
         "person": {"id": str(a.person_id), "name": lk["people"].get(a.person_id, (None, ""))[1],
                    "mobile": lk["mobiles"].get(a.person_id)} if a.person_id else None,

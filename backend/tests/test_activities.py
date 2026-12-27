@@ -442,3 +442,18 @@ async def test_api_requires_result_and_postpone(sm, make_user, client):
     r = await client.delete(f"/api/v1/activities/{a['id']}", headers=h)
     assert r.status_code == 200
     assert (await client.get(f"/api/v1/activities/{a['id']}", headers=h)).status_code == 404
+
+
+async def test_api_saves_result_without_completing_and_returns_card_fields(client, sm, make_user):
+    await make_user("card@x.ir", role="owner")
+    async with sm() as s:
+        await ensure_activity_types(s)
+        await s.commit()
+    h = await login(client, "card@x.ir")
+    types = (await client.get("/api/v1/activity-types", headers=h)).json()["types"]
+    a = (await client.post("/api/v1/activities", headers=h, json={"type_id": types[0]["id"], "due_date": str(date.today()), "description": "یادآوری"})).json()
+    r = await client.patch(f"/api/v1/activities/{a['id']}", headers=h, json={"data": {"result": "کاتالوگ ارسال شد"}})
+    assert r.status_code == 200, r.text
+    got = r.json()
+    assert got["result"] == "کاتالوگ ارسال شد" and got["done"] is False
+    assert got["description"] == "یادآوری" and got["created_by_name"] and got["done_by_name"] is None

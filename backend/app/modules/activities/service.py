@@ -274,7 +274,7 @@ async def _check_links(session, data: dict):
             raise Validation("رکورد مرتبط پیدا نشد")
 
 
-FIELDS = {"type_id", "title", "description", "due_date", "due_time", "duration_min", "owner_id", "requires_result",
+FIELDS = {"type_id", "title", "description", "due_date", "due_time", "duration_min", "owner_id", "requires_result", "result",
           "person_id", "company_id", "item_id", "extra_item_ids", "recurrence_rule"}
 
 

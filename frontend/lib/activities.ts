@@ -18,6 +18,7 @@ export type Activity = {
   person: { id: string; name: string; mobile: string | null } | null; company: { id: string; name: string } | null;
   deal: { id: string; title: string; number: number } | null; case: { id: string; title: string; number: number } | null;
   can_edit: boolean; done_at: string | null; source: string;
+  description: string | null; created_at: string; created_by_name: string | null; done_by_name: string | null;
 };
 
 export function useActivityTypes() {

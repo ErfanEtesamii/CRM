@@ -14,6 +14,7 @@ import MemberCard from "@/components/club/member-card";
 import SendDialog from "@/components/sms/send-dialog";
 import ContactForm from "@/components/people/contact-form";
 import RecordWork, { useRecordTimeline, workEntries } from "@/components/activities/record-work";
+import { useActivityUI } from "@/components/activities/activity-ui";
 
 type Entity = "person" | "company";
 const PERIODS = [["", "غیرفعال"], ["weekly", "هفتگی"], ["biweekly", "دو هفته یک‌بار"], ["monthly", "ماهانه"],
@@ -29,6 +30,7 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
   const hist = useQuery({ queryKey: [entity, id, "history"], queryFn: () => api(`${base}/${id}/history`), enabled: !!d.data?.id });
   const users = useQuery({ queryKey: ["users"], queryFn: () => api("/users") });
   const tl = useRecordTimeline(`${entity}_id=${id}`);
+  const actUi = useActivityUI();
   const [edit, setEdit] = useState(false);
   const [menu, setMenu] = useState(false);
   const [smsTo, setSmsTo] = useState<string | null>(null);
@@ -66,7 +68,7 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
   const copy = (t: string) => { navigator.clipboard?.writeText(t); setToast("کپی شد"); };
   const changes = hist.data?.changes ?? [];
   const timeline = tab === "changes" || tab === "all" ? changes : [];
-  const work = workEntries(tl.data, tab, () => qc.invalidateQueries({ queryKey: ["timeline", `${entity}_id=${id}`] }))
+  const work = workEntries(tl.data, tab, () => qc.invalidateQueries({ queryKey: ["timeline", `${entity}_id=${id}`] }), actUi)
     .sort((x, y) => (y.at > x.at ? 1 : -1));
 
   const person = entity === "person";
@@ -201,6 +203,7 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
         </div>
 
         <div className="min-w-0 space-y-4">
+          {actUi.modals}
           <RecordWork param={`${entity}_id=${id}`} noteTarget={{ [`${entity}_id`]: id }}
             links={person ? { person: { id, title } } : { company: { id, title } }} />
           <Card title="تاریخچه">

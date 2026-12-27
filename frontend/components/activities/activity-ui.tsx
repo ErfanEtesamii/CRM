@@ -4,14 +4,16 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlarmClock, Check, Clock, MessageSquare, Pencil, Phone, Repeat, Trash2 } from "lucide-react";
-import { api, ApiError } from "@/lib/api";
+import { AlarmClock, Check, Clock, MessageSquare, Paperclip, Pencil, Phone, Repeat, Trash2 } from "lucide-react";
+import { api, ApiError, download } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
-import { jDate, jDateTime } from "@/lib/jalali";
+import { jDateTime } from "@/lib/jalali";
 import { isoToJ, timeText, useActivityTypes, type Activity } from "@/lib/activities";
-import { Badge, Button, cn, Input, Modal, Select, useFlash } from "@/components/ui";
+import { Avatar, Badge, Button, cn, Input, Modal, Select, useFlash } from "@/components/ui";
 import ActivityForm, { type Links } from "./activity-form";
 import TypeIcon from "./type-icon";
+import HashtagChips from "./hashtag-chips";
+import { longDate, longDateTime } from "./activity-card";
 
 export function useActivityUI(onChanged?: () => void) {
   const qc = useQueryClient();
@@ -55,7 +57,7 @@ export function useActivityUI(onChanged?: () => void) {
             onSaved={(r) => { setForm(null); changed(); flash("ذخیره شد"); if (r?.needs_next?.length) setNextFor(r.needs_next); }} />
         </Wide>
       )}
-      {detail && <Detail id={detail} onClose={() => setDetail(null)} ui={{ complete, act, edit: (a: any) => { setDetail(null); setForm({ activity: a }); } }} />}
+      {detail && <Detail id={detail} onClose={() => setDetail(null)} ui={{ complete, act, flash, edit: (a: any) => { setDetail(null); setForm({ activity: a }); }, openNew: (links?: Links) => setForm({ links }) }} />}
       <CompleteDialog a={completing} onClose={() => setCompleting(null)} onDone={(res, out) => completing && complete(completing, res, out)} outcomes={types.data?.types.find((x) => x.id === completing?.type?.id)?.outcomes ?? []} />
       <Modal open={nextFor.length > 0} onClose={() => setNextFor([])} title="فعالیت بعدی را برنامه‌ریزی کنید">
         <p className="mb-3 text-sm">این موارد هیچ فعالیت برنامه‌ریزی‌شده‌ای ندارند. هر مورد باز همیشه باید یک قدم بعدی داشته باشد.</p>
@@ -117,60 +119,127 @@ function CompleteDialog({ a, onClose, onDone, outcomes }: { a: Activity | null; 
   );
 }
 
-function Detail({ id, onClose, ui }: { id: string; onClose: () => void; ui: { complete: (a: Activity) => void; act: (p: string, j?: any, m?: string) => Promise<any>; edit: (a: any) => void } }) {
+type DetailUI = {
+  complete: (a: Activity, result?: string, outcome?: string) => Promise<void>; act: (p: string, j?: any, m?: string) => Promise<any>;
+  edit: (a: any) => void; openNew: (links?: Links) => void; flash: (text: string) => void;
+};
+
+function Detail({ id, onClose, ui }: { id: string; onClose: () => void; ui: DetailUI }) {
   const qc = useQueryClient();
   const types = useActivityTypes();
   const d = useQuery<any>({ queryKey: ["activity", id], queryFn: () => api(`/activities/${id}`) });
   const [comment, setComment] = useState("");
+  const [commenting, setCommenting] = useState(false);
+  const [result, setResult] = useState("");
+  const [outcome, setOutcome] = useState("");
   const a = d.data;
   const reload = () => qc.invalidateQueries({ queryKey: ["activity", id] });
+  const outcomes = types.data?.types.find((x) => x.id === a?.type?.id)?.outcomes ?? [];
+
+  async function upload(file: File) {
+    const body = new FormData();
+    body.append("target_type", "activity"); body.append("target_id", id); body.append("file", file);
+    try { await api("/attachments", { method: "POST", body }); reload(); } catch (e) { ui.flash((e as ApiError).message); }
+  }
+  async function saveAndNew() {
+    if (result.trim() && !(await ui.act(`/activities/${id}`, { data: { result } }, "PATCH"))) return;
+    const item = a.deal ?? a.case;
+    onClose();
+    ui.openNew({
+      ...(a.person && { person: { id: a.person.id, title: a.person.name } }),
+      ...(a.company && { company: { id: a.company.id, title: a.company.name } }),
+      ...(item && { item: { id: item.id, title: item.title, kind: item.kind } }),
+    });
+  }
+  async function done() {
+    if (a.requires_result && !result.trim() && !a.result) { ui.flash("برای بستن این فعالیت نتیجه را بنویسید"); return; }
+    onClose();
+    await ui.complete(a, result.trim() || a.result || "", outcome);
+  }
+
   return (
-    <Modal open onClose={onClose} title="جزئیات فعالیت">
+    <Modal open onClose={onClose} title="جزئیات فعالیت" size="lg">
       {!a ? <p className="text-sm text-hint">{d.error ? (d.error as Error).message : "در حال بارگذاری…"}</p> : (
-        <div className="max-h-[70vh] space-y-3 overflow-y-auto text-sm">
-          <div className="flex items-start gap-2">
-            <TypeIcon icon={a.type?.icon} color={a.type?.color} size={20} />
-            <div className="flex-1">
-              <p className={cn("font-bold", a.done && "line-through text-hint")}>{a.title}</p>
-              <p className="text-xs text-hint">{a.type?.name} · {jDate(a.due_date)} · {timeText(a)} · {faDigits(a.duration_min)} دقیقه · مسئول: {a.owner.name}</p>
-              {a.recurrence_text && <p className="flex items-center gap-1 text-xs text-hint"><Repeat size={12} /> {a.recurrence_text}</p>}
-            </div>
-            {a.overdue && <Badge tone="red">تاریخ گذشته</Badge>}
-            {a.chronic_delay && <Badge tone="amber">{faDigits(a.postponed_count)} بار تعویق</Badge>}
-          </div>
-          <LinksLine a={a} />
-          {a.description && <p className="whitespace-pre-wrap rounded bg-card p-2">{a.description}</p>}
-          {a.done && <p className="rounded bg-success-soft p-2 text-success">نتیجه: {a.result || "—"} {a.outcome && `· ${types.data?.outcomes?.[a.outcome] ?? ""}`} <span className="text-xs">({jDateTime(a.done_at)})</span></p>}
-          {a.reminders?.length > 0 && <p className="flex items-center gap-1 text-xs text-hint"><AlarmClock size={12} /> یادآور: {a.reminders.map((r: any) => `${faDigits(r.offset_min)} دقیقه قبل${r.sent ? " (ارسال شد)" : ""}`).join("، ")}</p>}
-          <p className="text-xs text-hint">ایجاد: {a.created_by} · {jDateTime(a.created_at)} · منبع: {a.source_label}</p>
-          {a.can_edit && (
-            <div className="flex flex-wrap gap-2">
-              {!a.done ? <Button onClick={() => { onClose(); ui.complete(a); }}><Check size={14} /> انجام شد</Button>
-                : <Button variant="outline" onClick={async () => { await ui.act(`/activities/${id}/uncomplete`); reload(); }}>برگرداندن به انجام‌نشده</Button>}
-              {!a.done && (
-                <Select aria-label="تعویق" value="" onChange={async (e) => { if (e.target.value) { await ui.act(`/activities/${id}/postpone`, { amount: e.target.value }); reload(); } }}>
-                  <option value="">تعویق…</option>
-                  {Object.entries(types.data?.postpone ?? {}).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-                </Select>
-              )}
-              <Button variant="outline" onClick={() => ui.edit(a)}><Pencil size={14} /> ویرایش</Button>
-              <Button variant="ghost" className="text-danger" onClick={async () => {
+        <div className="space-y-4 text-sm">
+          <div className="space-y-3 rounded-xl border border-line p-4">
+            <div className="flex items-center gap-2">
+              <TypeIcon icon={a.type?.icon} color={a.type?.color} size={20} />
+              <p className="flex-1 text-base font-bold">{a.type?.name}</p>
+              {a.overdue && <Badge tone="red">تاریخ گذشته</Badge>}
+              {a.chronic_delay && <Badge tone="amber">{faDigits(a.postponed_count)} بار تعویق</Badge>}
+              {a.can_edit && <button type="button" aria-label="ویرایش" className="rounded-md p-1.5 text-hint hover:bg-ov hover:text-text" onClick={() => ui.edit(a)}><Pencil size={16} /></button>}
+              {a.can_edit && <button type="button" aria-label="حذف" className="rounded-md p-1.5 text-hint hover:bg-ov hover:text-danger" onClick={async () => {
                 const scope = a.recurring && confirm("کل سری تکرار متوقف شود؟ (انصراف = فقط همین)") ? "following" : "this";
                 if (!confirm(`«${a.title}» حذف شود؟`)) return;
-                const r = await ui.act(`/activities/${id}?scope=${scope}`, undefined, "DELETE");
-                if (r) onClose();
-              }}><Trash2 size={14} /> حذف</Button>
+                if (await ui.act(`/activities/${id}?scope=${scope}`, undefined, "DELETE")) onClose();
+              }}><Trash2 size={16} /></button>}
             </div>
-          )}
-          <Reactions target="activity" id={id} list={a.reactions} onChange={reload} />
-          <div>
-            <p className="mb-1 flex items-center gap-1 font-medium"><MessageSquare size={14} /> نظرها</p>
-            {a.comments_list.map((c: any) => <p key={c.id} className="mb-1 rounded bg-card p-2"><b>{c.author}:</b> {c.body} <span className="text-xs text-hint">{jDateTime(c.created_at)}</span></p>)}
+            {a.title !== a.type?.name && <p className="whitespace-pre-wrap leading-7">{a.title}</p>}
+            {a.description && a.description !== a.title && <p className="whitespace-pre-wrap leading-7">{a.description}</p>}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span className="flex items-center gap-1.5 text-xs text-hint"><Avatar name={a.owner.name} id={a.owner.id} size={26} />{a.owner.name}</span>
+              <LinksLine a={a} />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className={cn("text-sm", a.overdue ? "text-danger" : "text-success")}>زمان برنامه‌ریزی شده: {longDate(a.due_date, a.due_time)}</p>
+              <Button size="sm" variant="outline" onClick={() => setCommenting((v) => !v)}><MessageSquare size={14} /> ثبت نظر</Button>
+            </div>
+            {a.recurrence_text && <p className="flex items-center gap-1 text-xs text-hint"><Repeat size={12} /> {a.recurrence_text}</p>}
+            {a.reminders?.length > 0 && <p className="flex items-center gap-1 text-xs text-hint"><AlarmClock size={12} /> یادآور: {a.reminders.map((r: any) => `${faDigits(r.offset_min)} دقیقه قبل${r.sent ? " (ارسال شد)" : ""}`).join("، ")}</p>}
+          </div>
+
+          {a.comments_list.map((c: any) => <p key={c.id} className="rounded bg-ov p-2"><b>{c.author}:</b> {c.body} <span className="text-xs text-hint">{jDateTime(c.created_at)}</span></p>)}
+          {commenting && (
             <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); if (!comment.trim()) return; await api("/comments", { method: "POST", json: { parent_type: "activity", parent_id: id, body: comment } }); setComment(""); reload(); }}>
               <Input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="نظر بنویسید…" aria-label="نظر" />
               <Button type="submit">ارسال</Button>
             </form>
+          )}
+
+          {a.done ? (
+            <div className="rounded-xl bg-warning-soft p-3">
+              <p className="whitespace-pre-wrap">نتیجه: {a.result || "—"} {a.outcome && `· ${types.data?.outcomes?.[a.outcome] ?? ""}`}</p>
+              {a.done_at && <p className="mt-1 text-xs text-hint">{longDateTime(a.done_at)}، انجام شده توسط {a.done_by_name ?? a.owner.name}</p>}
+            </div>
+          ) : a.can_edit && (
+            <div className="space-y-2">
+              <p>نتیجه‌ی فعالیت خود را یادداشت کنید:</p>
+              {outcomes.length > 0 && (
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="پیامد">
+                  {outcomes.map((o: { value: string; label: string }) => (
+                    <button key={o.value} type="button" role="radio" aria-checked={outcome === o.value} onClick={() => setOutcome(o.value)}
+                      className={cn("rounded-full border px-3 py-1", outcome === o.value ? "border-brand bg-brand-soft text-brand" : "border-line")}>{o.label}</button>
+                  ))}
+                </div>
+              )}
+              <textarea value={result} onChange={(e) => setResult(e.target.value)} rows={5} aria-label="نتیجه" placeholder="متن خود را بنویسید" className="w-full rounded-lg border border-line bg-field p-3" />
+              <HashtagChips body={result} onAdd={(t) => setResult((b) => `${b.trimEnd()} #${t} `.trimStart())} />
+            </div>
+          )}
+
+          <div className="space-y-1">
+            {a.attachments.map((f: any) => <button key={f.id} type="button" className="block text-brand hover:underline" onClick={() => download(`/attachments/${f.id}`, f.name)}>📎 {f.name}</button>)}
+            <label className="inline-flex cursor-pointer items-center gap-1 text-hint hover:text-brand"><Paperclip size={15} /> پیوست فایل
+              <input type="file" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />
+            </label>
           </div>
+          <Reactions target="activity" id={id} list={a.reactions} onChange={reload} />
+          <p className="text-xs text-hint">ایجاد: {a.created_by} · {jDateTime(a.created_at)} · منبع: {a.source_label}</p>
+
+          {a.can_edit && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+              {!a.done ? <>
+                <Select aria-label="تعویق" value="" onChange={async (e) => { if (e.target.value) { await ui.act(`/activities/${id}/postpone`, { amount: e.target.value }); reload(); } }}>
+                  <option value="">به تأخیر انداختن انجام فعالیت</option>
+                  {Object.entries(types.data?.postpone ?? {}).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                </Select>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="secondary" onClick={saveAndNew}>ذخیره و ایجاد فعالیت دیگر</Button>
+                  <Button onClick={done}><Check size={14} /> این فعالیت انجام شد</Button>
+                </div>
+              </> : <Button variant="outline" onClick={async () => { await ui.act(`/activities/${id}/uncomplete`); reload(); }}>برگرداندن به انجام‌نشده</Button>}
+            </div>
+          )}
         </div>
       )}
     </Modal>
