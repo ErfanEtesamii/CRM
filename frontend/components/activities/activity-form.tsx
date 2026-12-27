@@ -4,7 +4,7 @@
 // notes and @mention. Beside it, the selected owner's day so clashes are visible (the draft shows as a block).
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, toAsciiDigits } from "@/lib/fa";
 import { jalaliToIso } from "@/lib/jalali";
@@ -176,13 +176,23 @@ export default function ActivityForm({ activity, links, onSaved, onCancel, compa
           ))}
         </div>
 
-        <div className="space-y-3 rounded-xl border border-line bg-card2 p-3">
-          <Input value={title} onChange={(e) => { setTitle(e.target.value); setTitleTouched(true); }} placeholder="عنوان فعالیت" aria-label="عنوان فعالیت" required className="bg-field font-bold" />
-          <div className="flex flex-wrap items-center gap-2">
-            {!editing && <ToggleChip checked={done} onChange={setDone}>این فعالیت انجام شده</ToggleChip>}
-            <ToggleChip checked={needsResult} onChange={setNeedsResult}>این فعالیت نیاز به توضیح دارد</ToggleChip>
+        <div className={cn("overflow-hidden rounded-xl border border-ov12 border-e-4 bg-card shadow-sm", done ? "border-e-success" : "border-e-brand")}>
+          <div className={cn("flex items-center gap-2 border-b border-ov12 px-3 py-2.5", done ? "bg-success-soft" : "bg-brand-soft")}>
+            <Input value={title} onChange={(e) => { setTitle(e.target.value); setTitleTouched(true); }} placeholder="عنوان فعالیت" aria-label="عنوان فعالیت" required className="border-0 bg-transparent font-extrabold text-base" />
           </div>
-          {done && <textarea value={result} onChange={(e) => setResult(e.target.value)} rows={2} placeholder="نتیجه" aria-label="نتیجه" className="w-full rounded-lg border p-2 text-sm" />}
+          <div className="space-y-3 p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {!editing && (
+                <button type="button" onClick={() => setDone(!done)}
+                  className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 text-xs font-extrabold transition",
+                    done ? "bg-success-solid text-on-solid shadow-sm" : "border border-line bg-card2 text-hint hover:bg-ov")}>
+                  {done && <Check size={14} />} این فعالیت انجام شده
+                </button>
+              )}
+              <ToggleChip checked={needsResult} onChange={setNeedsResult}>این فعالیت نیاز به توضیح دارد</ToggleChip>
+            </div>
+            {done && <textarea value={result} onChange={(e) => setResult(e.target.value)} rows={2} placeholder="نتیجه" aria-label="نتیجه" className="w-full rounded-lg border border-line bg-field p-2 text-sm" />}
+          </div>
         </div>
 
         <div className="rounded-xl border border-line bg-ov4 p-3">
@@ -286,8 +296,8 @@ export default function ActivityForm({ activity, links, onSaved, onCancel, compa
         )}
         {err && <p role="alert" className="text-sm text-danger">{err}</p>}
         <div className="flex justify-end gap-2">
-          {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>انصراف</Button>}
-          <Button type="submit" disabled={busy || !typeId}>{editing ? "ذخیره" : "ثبت فعالیت"}</Button>
+          {onCancel && <Button type="button" variant="ghost" className="rounded-full" onClick={onCancel}>انصراف</Button>}
+          <Button type="submit" className="rounded-full px-6" disabled={busy || !typeId}>{editing ? "ذخیره" : "ثبت فعالیت"}</Button>
         </div>
       </div>
       {!compact && <OwnerDay owner={owner} date={date} setDate={setDate} draft={draft} skipId={activity?.id} />}
