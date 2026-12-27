@@ -16,7 +16,7 @@ import CalendarView from "@/components/activities/calendar-view";
 import TypeIcon from "@/components/activities/type-icon";
 import { DateField } from "@/components/activities/activity-form";
 
-const TABS: [string, string][] = [["past_to_today", "گذشته تا امروز"], ["overdue", "تاریخ گذشته"], ["today", "امروز"], ["tomorrow", "فردا"], ["week", "تا آخر هفته"], ["later", "تاریخ دیگر"]];
+const TABS: [string, string][] = [["past_to_today", "گذشته تا امروز"], ["overdue", "تاریخ گذشته"], ["today", "امروز"], ["tomorrow", "فردا"], ["week", "تا آخر هفته"], ["later", "تاریخ دیگر"], ["all", "همه"]];
 
 export default function ActivitiesPage() {
   return <Suspense><Activities /></Suspense>;
@@ -32,7 +32,7 @@ function Activities() {
   const [typeIds, setTypeIds] = useState<string[]>([]);
   const [owner, setOwner] = useState("");
   const [status, setStatus] = useState("open");
-  const [scope, setScope] = useState("mine");
+  const [scope, setScope] = useState("all");
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState<any>({ op: "and", items: [] });
   const [adv, setAdv] = useState(false);

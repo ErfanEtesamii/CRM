@@ -515,7 +515,9 @@ async def query(body: QueryIn, user=Depends(current_user), session: AsyncSession
         raise HTTPException(422, detail={"code": "tab", "message": "زبانه نامعتبر"})
     stmt = _base(user, body)
     total = (await session.execute(select(func.count()).select_from(stmt.subquery()))).scalar()
-    order = (A.done_at.desc(),) if body.status == "done" else (A.due_date, A.due_time.nulls_first(), A.created_at)
+    order = (A.done_at.desc(),) if body.status == "done" else (
+        (A.due_date.desc(), A.due_time.desc().nulls_last(), A.created_at.desc()) if body.status == "all"
+        else (A.due_date, A.due_time.nulls_first(), A.created_at))
     acts = (await session.execute(stmt.order_by(*order).offset((max(body.page, 1) - 1) * PAGE)
                                   .limit(PAGE))).scalars().all()
     counts = {}
