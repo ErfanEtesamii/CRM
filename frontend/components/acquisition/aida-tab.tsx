@@ -90,7 +90,7 @@ function Setup() {
         </div>
         <div className="grid grid-cols-2 gap-2">
           <Field label="کاریز سرنخ">{(p) => <Select {...p} className="w-full" value={v.pipeline_id} onChange={(e) => set("pipeline_id", e.target.value)}><option value="">فقط شخص</option>{(pls.data?.items ?? []).map((x: any) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select>}</Field>
-          <Field label="مسئول سرنخ">{(p) => <Select {...p} className="w-full" value={v.owner_id} onChange={(e) => set("owner_id", e.target.value)}><option value="">بدون مسئول</option>{(users.data ?? []).map((u: any) => <option key={u.id} value={u.id}>{u.full_name}</option>)}</Select>}</Field>
+          <Field label="مسئول سرنخ">{(p) => <Select {...p} className="w-full" value={v.owner_id} onChange={(e) => set("owner_id", e.target.value)}><option value="">بدون مسئول</option>{(users.data ?? []).filter((u: any) => !u.deleted_at || u.id === v.owner_id).map((u: any) => <option key={u.id} value={u.id}>{u.full_name}</option>)}</Select>}</Field>
           <Field label="شماره بخواهد بعد از">{(p) => <Select {...p} className="w-full" value={v.ask_contact_after} onChange={(e) => set("ask_contact_after", Number(e.target.value))}>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{faDigits(n)} پیام</option>)}</Select>}</Field>
         </div>
         <Field label="درخواست شماره">{(p) => <Input {...p} value={v.contact_prompt} onChange={(e) => set("contact_prompt", e.target.value)} />}</Field>

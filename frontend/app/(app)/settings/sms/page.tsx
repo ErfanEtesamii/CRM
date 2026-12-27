@@ -176,7 +176,7 @@ function Bulk({ ok, bad }: P) {
   async function save() {
     try { await api("/sms/settings", { method: "PUT", json: { ...f, bulk_approval_threshold: Number(toAsciiDigits(String(f.bulk_approval_threshold))) || 1, max_attempts: Number(toAsciiDigits(String(f.max_attempts))) || 3 } }); qc.invalidateQueries({ queryKey: ["sms-settings"] }); ok("تنظیمات ذخیره شد"); } catch (e) { bad(e); }
   }
-  const who = (k: string, label: string) => <div><Label>{label}</Label><div className="flex flex-wrap gap-2">{(users.data ?? []).map((u: any) => <ToggleChip key={u.id} checked={f[k].includes(u.id)} onChange={() => toggle(k, u.id)}>{u.full_name ?? u.name ?? u.email}</ToggleChip>)}</div></div>;
+  const who = (k: string, label: string) => <div><Label>{label}</Label><div className="flex flex-wrap gap-2">{(users.data ?? []).filter((u: any) => !u.deleted_at || f[k].includes(u.id)).map((u: any) => <ToggleChip key={u.id} checked={f[k].includes(u.id)} onChange={() => toggle(k, u.id)}>{u.full_name ?? u.name ?? u.email}</ToggleChip>)}</div></div>;
   return (
     <div className="space-y-3 rounded-2xl border border-line bg-card p-5 shadow-sm">
       <div className="grid gap-3 md:grid-cols-4">

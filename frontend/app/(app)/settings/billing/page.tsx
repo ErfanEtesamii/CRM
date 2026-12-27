@@ -83,7 +83,7 @@ export default function BillingSettingsPage() {
           <Input className="w-16" value={f.reminder_before} onChange={(e) => set("reminder_before", e.target.value)} aria-label="مقدار یادآوری" />
           <Select value={f.reminder_unit} onChange={(e) => set("reminder_unit", e.target.value)} aria-label="واحد یادآوری"><option value="days">روز</option><option value="weeks">هفته</option></Select>
           قبل از سررسید برای
-          <Select value={f.reminder_user_id ?? ""} onChange={(e) => set("reminder_user_id", e.target.value)} aria-label="مسئول پیگیری"><option value="">مسئول معامله</option>{(users.data ?? []).map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}</Select> بساز.
+          <Select value={f.reminder_user_id ?? ""} onChange={(e) => set("reminder_user_id", e.target.value)} aria-label="مسئول پیگیری"><option value="">مسئول معامله</option>{(users.data ?? []).filter((u: any) => !u.deleted_at || u.id === f.reminder_user_id).map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}</Select> بساز.
         </div>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.reminder_sms_enabled} onChange={(e) => set("reminder_sms_enabled", e.target.checked)} aria-label="ارسال پیامک یادآوری به مشتری" /> پیامک یادآوری هم برای مشتری ارسال شود</label>
         {f.reminder_sms_enabled && (

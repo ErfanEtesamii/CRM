@@ -96,7 +96,7 @@ function Setup() {
               <div key={i} className="flex items-center gap-2">
                 <Input aria-label="داخلی" dir="ltr" className="w-20" value={r.ext} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, ext: e.target.value.replace(/\D/g, "") } : x)))} placeholder="101" />
                 <Select aria-label="همکار" className="flex-1" value={r.user} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, user: e.target.value } : x)))}>
-                  <option value="">همکار…</option>{(users.data ?? []).map((u: any) => <option key={u.id} value={u.id}>{u.full_name}</option>)}</Select>
+                  <option value="">همکار…</option>{(users.data ?? []).filter((u: any) => !u.deleted_at).map((u: any) => <option key={u.id} value={u.id}>{u.full_name}</option>)}</Select>
                 <button aria-label="حذف" onClick={() => setRows(rows.filter((_, j) => j !== i))} className="flex h-8 w-8 items-center justify-center rounded-md text-hint hover:bg-danger-soft hover:text-danger"><Trash2 size={14} /></button>
               </div>
             ))}

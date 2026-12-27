@@ -54,7 +54,7 @@ export default function NotesPage() {
         <div className="flex flex-wrap items-center gap-2">
           <SearchInput className="min-w-48 flex-1" placeholder="جستجو در متن یادداشت‌ها" value={f.q} onChange={(e) => set("q", e.target.value)} onClear={() => set("q", "")} />
           <Select aria-label="همکار" value={f.author_id} onChange={(e) => set("author_id", e.target.value)}>
-            <option value="">همه‌ی همکاران</option>{(users.data ?? []).map((u: any) => <option key={u.id} value={u.id}>{u.full_name}</option>)}</Select>
+            <option value="">همه‌ی همکاران</option>{(users.data ?? []).map((u: any) => <option key={u.id} value={u.id}>{u.full_name}{u.deleted_at ? " (حذف‌شده)" : ""}</option>)}</Select>
           <JalaliDateInput ariaLabel="از تاریخ" className="w-36" placeholder="از تاریخ" value={f.start} onChange={(v) => set("start", v)} clearable />
           <JalaliDateInput ariaLabel="تا تاریخ" className="w-36" placeholder="تا تاریخ" value={f.end} onChange={(v) => set("end", v)} clearable />
           <Button variant="ghost" onClick={() => set("sort", f.sort === "-created_at" ? "created_at" : "-created_at")} title="ترتیب"><ArrowDownUp size={15} aria-hidden /> {f.sort === "-created_at" ? "جدیدترین" : "قدیمی‌ترین"}</Button>

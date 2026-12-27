@@ -22,7 +22,7 @@ export default function AuditPage() {
       <PageHeader title="سوابق" description="گزارش زمانی همه‌ی کارهای انجام‌شده در سامانه: چه کسی، چه چیزی را، کی و از کجا تغییر داد." />
       <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-card p-3 shadow-sm">
         <Select value={f.actor_id} onChange={(e) => setF({ ...f, actor_id: e.target.value })}>
-          <option value="">همه کاربران</option>{(users.data ?? []).map((u: any) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
+          <option value="">همه کاربران</option>{(users.data ?? []).map((u: any) => <option key={u.id} value={u.id}>{u.full_name}{u.deleted_at ? " (حذف‌شده)" : ""}</option>)}
         </Select>
         <Select value={f.action} onChange={(e) => setF({ ...f, action: e.target.value })}>
           {Object.entries(ACTIONS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}

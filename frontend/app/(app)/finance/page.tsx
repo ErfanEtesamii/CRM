@@ -79,7 +79,7 @@ function Documents({ tabs }: { tabs: React.ReactNode }) {
           <span className="mx-1 hidden h-6 w-px bg-line sm:block" aria-hidden />
           <SearchInput className="w-full sm:w-64" value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ("")} placeholder="جستجوی نام مشتری یا شماره…" aria-label="جستجوی سند" />
           <Select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="وضعیت سند"><option value="">همه وضعیت‌ها</option>{Object.entries(statuses).map(([k, v]) => <option key={k} value={k}>{v as string}</option>)}</Select>
-          <Select value={owner} onChange={(e) => setOwner(e.target.value)} aria-label="مسئول"><option value="">همه مسئول‌ها</option>{(users.data ?? []).map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}</Select>
+          <Select value={owner} onChange={(e) => setOwner(e.target.value)} aria-label="مسئول"><option value="">همه مسئول‌ها</option>{(users.data ?? []).map((u) => <option key={u.id} value={u.id}>{u.full_name}{u.deleted_at ? " (حذف‌شده)" : ""}</option>)}</Select>
         </div>
         <details className="group rounded-xl bg-ov p-3 text-sm"><summary className="flex cursor-pointer list-none items-center gap-2 font-medium"><SlidersHorizontal size={16} aria-hidden />فیلتر مالی (تاریخ و مبلغ)<span className="ms-auto text-xs text-hint group-open:hidden">باز کردن</span></summary>
           <div className="mt-3 flex flex-wrap items-center gap-2">

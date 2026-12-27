@@ -36,12 +36,12 @@ export default function VisibilityPage() {
               </label>
             ))}
           </div>
-          <p className="mt-3 text-sm text-hint">اعضا: {(users.data ?? []).filter((u: any) => u.visibility_group_id === g.id).map((u: any) => u.full_name).join("، ") || "—"}</p>
+          <p className="mt-3 text-sm text-hint">اعضا: {(users.data ?? []).filter((u: any) => u.visibility_group_id === g.id && !u.deleted_at).map((u: any) => u.full_name).join("، ") || "—"}</p>
         </Card>
       ))}
       <Card>
         <h2 className="mb-2 font-bold">عضویت کاربران</h2>
-        {(users.data ?? []).map((u: any) => (
+        {(users.data ?? []).filter((u: any) => !u.deleted_at).map((u: any) => (
           <div key={u.id} className="flex items-center justify-between border-t py-2 text-sm">
             <span>{u.full_name}</span>
             <Select value={u.visibility_group_id ?? ""} onChange={(e) => assign(u.id, e.target.value)}>

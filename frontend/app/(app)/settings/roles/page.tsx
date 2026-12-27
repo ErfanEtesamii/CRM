@@ -28,7 +28,7 @@ export default function RolesPage() {
     } catch (e) { setMsg(e instanceof ApiError ? e.message : "خطا"); }
   }
   const isOwner = sel?.key === "owner";
-  const roleUsers = useMemo(() => (users.data ?? []).filter((u: any) => u.role.id === sel?.id), [users.data, sel]);
+  const roleUsers = useMemo(() => (users.data ?? []).filter((u: any) => u.role.id === sel?.id && !u.deleted_at), [users.data, sel]);
   const permCount = (roleId: string) => roleId === sel?.id ? checked.length : (roles.data ?? []).find((r: any) => r.id === roleId)?.permissions?.length ?? 0;
 
   return (

@@ -40,7 +40,7 @@ export default function Filters({ value, onChange, extra, kind = "deal", show = 
       {s.granularity && <L t="گام"><select aria-label="گام زمانی" className={box} value={value.granularity ?? "month"} onChange={(e) => set("granularity", e.target.value)}>{GRAN.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></L>}
       {sel("pipeline_ids", "کاریز", "همه‌ی کاریزها", (pipes.data ?? []).filter((p: any) => !p.kind || p.kind === kind))}
       {sel("team_ids", "تیم", "همه‌ی تیم‌ها", teams.data)}
-      {sel("user_ids", "کاربر", "همه‌ی کاربران", ulist, (u) => u.full_name)}
+      {sel("user_ids", "کاربر", "همه‌ی کاربران", ulist, (u) => u.deleted_at ? `${u.full_name} (حذف‌شده)` : u.full_name)}
       {s.deals && sel("source_ids", "شیوه آشنایی", "همه‌ی شیوه‌ها", sources.data)}
       {s.deals && sel("person_group_ids", "گروه", "همه‌ی گروه‌ها", groups.data)}
       {sel("tag_ids", "برچسب", "همه‌ی برچسب‌ها", tags.data)}

@@ -123,7 +123,7 @@ function FormEditor({ value, onClose }: { value: any; onClose: () => void }) {
           <Field label="مقصد">{(p) => <Select {...p} className="w-full" value={v.target.kind} onChange={(e) => set("target", { kind: e.target.value, pipeline_id: "", stage_id: "" })}><option value="case">کارت سرنخ</option><option value="deal">معامله</option></Select>}</Field>
           <Field label="کاریز">{(p) => <Select {...p} className="w-full" value={v.target.pipeline_id} onChange={(e) => set("target", { ...v.target, pipeline_id: e.target.value, stage_id: "" })}><option value="">انتخاب کنید…</option>{(pls.data?.items ?? []).map((x: any) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select>}</Field>
           <Field label="مرحله">{(p) => <Select {...p} className="w-full" value={v.target.stage_id} disabled={!v.target.pipeline_id} onChange={(e) => set("target", { ...v.target, stage_id: e.target.value })}><option value="">مرحله اول</option>{stages.map((s: any) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>}</Field>
-          <Field label="مسئول">{(p) => <Select {...p} className="w-full" value={v.owner_rule.mode === "fixed" ? v.owner_rule.user_id : ""} onChange={(e) => set("owner_rule", e.target.value ? { mode: "fixed", user_id: e.target.value } : { mode: "assignment", user_id: "" })}><option value="">تخصیص خودکار</option>{(users.data ?? []).map((u: any) => <option key={u.id} value={u.id}>{u.full_name}</option>)}</Select>}</Field>
+          <Field label="مسئول">{(p) => <Select {...p} className="w-full" value={v.owner_rule.mode === "fixed" ? v.owner_rule.user_id : ""} onChange={(e) => set("owner_rule", e.target.value ? { mode: "fixed", user_id: e.target.value } : { mode: "assignment", user_id: "" })}><option value="">تخصیص خودکار</option>{(users.data ?? []).filter((u: any) => !u.deleted_at || u.id === v.owner_rule.user_id).map((u: any) => <option key={u.id} value={u.id}>{u.full_name}</option>)}</Select>}</Field>
           <Field label="پیام پس از ثبت">{(p) => <Input {...p} value={v.success_message} onChange={(e) => set("success_message", e.target.value)} placeholder="ممنون! همکاران ما تماس می‌گیرند." />}</Field>
         </div>
         <div>
@@ -148,7 +148,7 @@ function FormEditor({ value, onClose }: { value: any; onClose: () => void }) {
           <Field label="انتقال پس از ثبت (اختیاری)">{(p) => <Input {...p} dir="ltr" value={v.redirect_url} onChange={(e) => set("redirect_url", e.target.value)} placeholder="https://farazhonar.com/thanks" />}</Field>
           <div className="sm:col-span-2">
             <div className="mb-1 text-sm font-medium text-hint">خبر به همکاران</div>
-            <div className="flex flex-wrap gap-1.5">{(users.data ?? []).map((u: any) => { const on = v.notify_user_ids.includes(u.id); return (
+            <div className="flex flex-wrap gap-1.5">{(users.data ?? []).filter((u: any) => !u.deleted_at || v.notify_user_ids.includes(u.id)).map((u: any) => { const on = v.notify_user_ids.includes(u.id); return (
               <button key={u.id} type="button" aria-pressed={on} onClick={() => set("notify_user_ids", on ? v.notify_user_ids.filter((x: string) => x !== u.id) : [...v.notify_user_ids, u.id])}
                 className={cn("rounded-full border px-3 py-1 text-xs transition", on ? "border-accent bg-accent text-on-accent" : "border-line text-hint hover:text-text")}>{u.full_name}</button>); })}</div>
           </div>

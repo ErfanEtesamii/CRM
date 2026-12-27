@@ -39,6 +39,7 @@ class UserOut(BaseModel):
     last_login_at: datetime | None
     role: RoleBrief
     visibility_group_id: uuid.UUID | None
+    deleted_at: datetime | None = None
     model_config = {"from_attributes": True}
 
 

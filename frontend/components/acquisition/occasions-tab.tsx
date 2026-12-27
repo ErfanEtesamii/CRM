@@ -116,7 +116,7 @@ function OccasionEditor({ value, onClose }: { value: any; onClose: () => void })
         </div>
         <Field label="عنوان فعالیت" hint="{occasion} و {name} جایگزین می‌شوند" className="sm:col-span-2">{(p) => <Input {...p} value={v.title} onChange={(e) => set("title", e.target.value)} />}</Field>
         <Field label="نوع فعالیت">{(p) => <Select {...p} className="w-full" value={v.activity_type_id} onChange={(e) => set("activity_type_id", e.target.value)}><option value="">تماس (خودکار)</option>{(types.data?.types ?? []).map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>}</Field>
-        <Field label="مسئول اگر مخاطب مسئول ندارد">{(p) => <Select {...p} className="w-full" value={v.fallback_owner_id} onChange={(e) => set("fallback_owner_id", e.target.value)}><option value="">مالک سیستم</option>{(users.data ?? []).map((u: any) => <option key={u.id} value={u.id}>{u.full_name}</option>)}</Select>}</Field>
+        <Field label="مسئول اگر مخاطب مسئول ندارد">{(p) => <Select {...p} className="w-full" value={v.fallback_owner_id} onChange={(e) => set("fallback_owner_id", e.target.value)}><option value="">مالک سیستم</option>{(users.data ?? []).filter((u: any) => !u.deleted_at || u.id === v.fallback_owner_id).map((u: any) => <option key={u.id} value={u.id}>{u.full_name}</option>)}</Select>}</Field>
         <label className="flex items-center gap-2 text-sm"><Switch checked={v.active} onChange={(x) => set("active", x)} label="فعال" /> فعال</label>
       </div>
       {err && <p role="alert" className="mt-3 text-sm text-danger">{err}</p>}

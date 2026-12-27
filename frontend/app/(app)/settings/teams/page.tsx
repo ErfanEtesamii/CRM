@@ -38,7 +38,7 @@ export default function TeamsPage() {
           <Input placeholder="توضیحات" value={edit.description ?? ""} onChange={(e) => setEdit({ ...edit, description: e.target.value })} />
           <label className="block text-sm">مدیر تیم
             <Select className="mr-2" value={edit.manager_user_id ?? ""} onChange={(e) => setEdit({ ...edit, manager_user_id: e.target.value })}>
-              <option value="">—</option>{(users.data ?? []).map((u: any) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
+              <option value="">—</option>{(users.data ?? []).filter((u: any) => !u.deleted_at).map((u: any) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
             </Select></label>
           <p className="text-sm font-medium">اعضا <Info text="وزن در تخصیص خودکار نوبتی استفاده می‌شود؛ وزن ۲ یعنی دو برابر سهم." /></p>
           {(users.data ?? []).filter((u: any) => u.is_active).map((u: any) => {

@@ -5,7 +5,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Response, UploadFile
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import ACTOR_BADGES, sentence
@@ -78,10 +78,40 @@ async def update_my_settings(body: dict, user=Depends(current_user), session: As
 
 # ---------- users ----------
 
+# There is one owner. Only they can change their account, and nobody else sees more of it than name, photo and role.
+
+def _guard_owner(viewer, target: User):
+    if target.role.is_owner and viewer.id != target.id:
+        raise HTTPException(403, "اکانت مالک را فقط خود مالک می‌تواند تغییر دهد")
+
+
+def _refuse_deleted(target: User):
+    if target.deleted_at:
+        raise HTTPException(409, "این کاربر حذف شده است؛ اول او را بازگردانید")
+
+
+def _refuse_owner_role(role: Role):
+    if role.is_owner:
+        raise HTTPException(403, "سیستم فقط یک مالک دارد")
+
+
+async def _hidden_owners(session, viewer) -> list[User]:
+    return [] if viewer.role.is_owner else await svc.owners(session)
+
+
+def _public(u: User, viewer) -> UserOut:
+    out = UserOut.model_validate(u)
+    if u.role.is_owner and not viewer.role.is_owner:
+        out = out.model_copy(update={"email": "", "mobile": None, "code": None, "last_login_at": None,
+                                     "visibility_group_id": None})
+    return out
+
+
 @router.get("/users", response_model=list[UserOut], tags=["users"])
 async def list_users(user=Depends(current_user), session: AsyncSession = Depends(db)):
-    return (await session.execute(select(User).where(User.tenant_id == user.tenant_id).order_by(User.code))
+    rows = (await session.execute(select(User).where(User.tenant_id == user.tenant_id).order_by(User.code))
             ).scalars().all()
+    return [_public(u, user) for u in rows]
 
 
 @router.post("/users", response_model=UserOut, tags=["users"])
@@ -89,6 +119,7 @@ async def invite_user(body: UserCreate, user=Depends(require("users.manage")), s
     role = await session.get(Role, body.role_id)
     if role is None:
         raise HTTPException(404, "نقش پیدا نشد")
+    _refuse_owner_role(role)
     u = await svc.create_user(session, body.email, body.full_name, body.password, role, body.mobile,
                               body.visibility_group_id)
     await session.commit()
@@ -101,13 +132,14 @@ async def update_user(user_id: uuid.UUID, body: UserUpdate, user=Depends(require
     u = await session.get(User, user_id)
     if u is None:
         raise HTTPException(404, "کاربر پیدا نشد")
+    _guard_owner(user, u)
+    _refuse_deleted(u)
     data = body.model_dump(exclude_unset=True)
     if "role_id" in data and data["role_id"] != u.role_id:
         role = await session.get(Role, data.pop("role_id"))
         if role is None:
             raise HTTPException(404, "نقش پیدا نشد")
-        if (role.is_owner or u.role.is_owner) and not user.role.is_owner:
-            raise HTTPException(403, "نقش مالک را فقط مالک سیستم تغییر می‌دهد")
+        _refuse_owner_role(role)
         await svc.set_role(session, u, role)
     data.pop("role_id", None)
     if "visibility_group_id" in data and data["visibility_group_id"] != u.visibility_group_id:
@@ -131,8 +163,8 @@ async def set_password(user_id: uuid.UUID, body: PasswordSet, user=Depends(requi
     u = await session.get(User, user_id)
     if u is None or u.tenant_id != user.tenant_id:
         raise HTTPException(404, "کاربر پیدا نشد")
-    if u.role.is_owner and not user.role.is_owner:
-        raise HTTPException(403, "رمز مالک سیستم را فقط مالک تغییر می‌دهد")
+    _guard_owner(user, u)
+    _refuse_deleted(u)
     u.password_hash = hash_password(body.password)
     if u.id != user.id:
         await session.execute(update(UserSession).where(UserSession.user_id == u.id, UserSession.revoked_at.is_(None))
@@ -159,6 +191,8 @@ async def _avatar_owner(session, user, user_id) -> User:
     u = await session.get(User, user_id)
     if u is None or u.tenant_id != user.tenant_id:
         raise HTTPException(404, "کاربر پیدا نشد")
+    _guard_owner(user, u)
+    _refuse_deleted(u)
     return u
 
 
@@ -210,6 +244,7 @@ async def deactivation_preview(user_id: uuid.UUID, user=Depends(require("users.m
     u = await session.get(User, user_id)
     if u is None:
         raise HTTPException(404, "کاربر پیدا نشد")
+    _guard_owner(user, u)
     return await svc.deactivation_preview(session, u)
 
 
@@ -219,6 +254,8 @@ async def deactivate(user_id: uuid.UUID, body: DeactivateIn, user=Depends(requir
     u = await session.get(User, user_id)
     if u is None:
         raise HTTPException(404, "کاربر پیدا نشد")
+    _guard_owner(user, u)
+    _refuse_deleted(u)
     moved = await svc.deactivate(session, u, body.target_user_id, body.per_entity)
     await session.commit()
     return {"moved": moved}
@@ -227,7 +264,40 @@ async def deactivate(user_id: uuid.UUID, body: DeactivateIn, user=Depends(requir
 @router.post("/users/{user_id}/activate", tags=["users"])
 async def activate(user_id: uuid.UUID, user=Depends(require("users.manage")), session: AsyncSession = Depends(db)):
     u = await session.get(User, user_id)
+    if u is None or u.tenant_id != user.tenant_id:
+        raise HTTPException(404, "کاربر پیدا نشد")
+    _guard_owner(user, u)
+    _refuse_deleted(u)
     u.is_active = True
+    await session.commit()
+    return {"ok": True}
+
+
+@router.delete("/users/{user_id}", tags=["users"])
+async def delete_user(user_id: uuid.UUID, user=Depends(require("users.manage")), session: AsyncSession = Depends(db)):
+    """Removes a colleague who left from the lists. Nothing they did or own is deleted or reassigned."""
+    u = await session.get(User, user_id)
+    if u is None or u.tenant_id != user.tenant_id:
+        raise HTTPException(404, "کاربر پیدا نشد")
+    if u.role.is_owner:
+        raise HTTPException(403, "اکانت مالک حذف نمی‌شود")
+    if u.id == user.id:
+        raise HTTPException(409, "اکانت خودتان را نمی‌توانید حذف کنید")
+    if u.is_active:
+        raise HTTPException(409, "اول کاربر را غیرفعال کنید")
+    u.deleted_at = u.deleted_at or utcnow()
+    await svc.revoke_user_sessions(session, u.id)
+    await session.commit()
+    return {"ok": True}
+
+
+@router.post("/users/{user_id}/restore", tags=["users"])
+async def restore_user(user_id: uuid.UUID, user=Depends(require("users.manage")), session: AsyncSession = Depends(db)):
+    """Brings a deleted colleague back, still inactive."""
+    u = await session.get(User, user_id)
+    if u is None or u.tenant_id != user.tenant_id:
+        raise HTTPException(404, "کاربر پیدا نشد")
+    u.deleted_at = None
     await session.commit()
     return {"ok": True}
 
@@ -394,6 +464,8 @@ async def list_sessions(user=Depends(require("settings.manage")), session: Async
         select(UserSession, User.full_name).join(User, User.id == UserSession.user_id)
         .where(UserSession.revoked_at.is_(None), UserSession.expires_at > utcnow(), User.tenant_id == user.tenant_id)
         .order_by(UserSession.last_seen_at.desc()))).all()
+    hidden = {o.id for o in await _hidden_owners(session, user)}
+    rows = [(s, name) for s, name in rows if s.user_id not in hidden]
     return [{"id": s.id, "family_id": s.family_id, "user": name, "ip": s.ip, "user_agent": s.user_agent,
              "created_at": s.created_at, "last_seen_at": s.last_seen_at} for s, name in rows]
 
@@ -401,6 +473,10 @@ async def list_sessions(user=Depends(require("settings.manage")), session: Async
 @router.post("/sessions/{family_id}/revoke", tags=["security"])
 async def revoke_session(family_id: uuid.UUID, user=Depends(require("settings.manage")),
                          session: AsyncSession = Depends(db)):
+    for owner in await _hidden_owners(session, user):
+        if (await session.execute(select(UserSession.id).where(UserSession.family_id == family_id,
+                                                               UserSession.user_id == owner.id))).first():
+            raise HTTPException(403, "نشست مالک را فقط خود مالک می‌بندد")
     await svc.logout(session, family_id)
     return {"ok": True}
 
@@ -424,9 +500,18 @@ async def audit_log(user=Depends(require("audit.view")), session: AsyncSession =
         stmt = stmt.where(AuditLog.created_at < date_to)
     if before:
         stmt = stmt.where(AuditLog.created_at < before)
+    hidden = await _hidden_owners(session, user)
+    ids = [o.id for o in hidden]
+    if hidden:          # nothing about the owner's account: its changes, sign-ins, or sign-in attempts
+        stmt = stmt.where(
+            or_(AuditLog.entity_type.is_(None), AuditLog.entity_type != "users", AuditLog.entity_id.is_(None),
+                AuditLog.entity_id.not_in(ids)),
+            or_(AuditLog.actor_id.is_(None), AuditLog.actor_id.not_in(ids),
+                AuditLog.action.not_in(["login", "logout", "login_failed"])),
+            func.coalesce(AuditLog.meta["email"].astext, "").not_in([o.email for o in hidden]))
     rows = (await session.execute(stmt.order_by(AuditLog.created_at.desc()).limit(limit))).scalars().all()
     return [{"id": r.id, "created_at": r.created_at, "sentence": sentence(r), "actor_name": r.actor_name,
              "actor_type": r.actor_type, "source_badge": ACTOR_BADGES.get(r.actor_type, r.actor_type),
              "action": r.action, "entity_type": r.entity_type, "entity_id": r.entity_id,
              "changes": [{k: c[k] for k in ("label", "old_display", "new_display")} for c in r.changes or []],
-             "ip": r.ip, "meta": r.meta} for r in rows]
+             "ip": None if r.actor_id in ids else r.ip, "meta": r.meta} for r in rows]

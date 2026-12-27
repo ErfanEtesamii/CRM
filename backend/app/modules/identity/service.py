@@ -223,8 +223,10 @@ def validate_permissions(perms: list[str]) -> list[str]:
 async def create_user(session: AsyncSession, email: str, full_name: str, password: str, role: Role,
                       mobile: str | None = None, visibility_group_id=None) -> User:
     from app.shared.sequences import next_number
-    exists = (await session.execute(select(User.id).where(func.lower(User.email) == email.lower(),
-                                                           User.tenant_id == current_tenant_id()))).first()
+    exists = (await session.execute(select(User.deleted_at).where(func.lower(User.email) == email.lower(),
+                                                                  User.tenant_id == current_tenant_id()))).first()
+    if exists and exists.deleted_at:
+        raise Conflict("این ایمیل متعلق به یک کاربر حذف‌شده است؛ او را از «حذف‌شده‌ها» بازگردانید")
     if exists:
         raise Conflict("این ایمیل قبلاً ثبت شده است")
     u = User(email=email.lower(), full_name=full_name, password_hash=hash_password(password), role_id=role.id,

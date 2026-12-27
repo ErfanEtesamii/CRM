@@ -78,7 +78,7 @@ function Activities() {
           </Select>
           <Select value={owner} onChange={(e) => setOwner(e.target.value)} aria-label="مسئول">
             <option value="">همه مسئولین</option>
-            {(users.data ?? []).map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
+            {(users.data ?? []).map((u) => <option key={u.id} value={u.id}>{u.full_name}{u.deleted_at ? " (حذف‌شده)" : ""}</option>)}
           </Select>
           {view === "list" && (
             <Select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="وضعیت">
