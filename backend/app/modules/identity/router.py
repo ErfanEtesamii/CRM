@@ -1,8 +1,9 @@
 """Module 1 API: auth, users, roles, visibility groups, teams, security, sessions, audit."""
 from datetime import datetime
+import re
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +19,7 @@ from app.modules.identity.models import (AuditLog, Role, Team, TeamMember, User,
                                          VISIBILITY_ENTITIES, VISIBILITY_LABELS, VISIBILITY_LEVELS)
 from app.modules.identity.permissions import PERMISSIONS
 from app.modules.identity.schemas import *  # noqa: F403
+from app.shared.storage import storage
 
 router = APIRouter()
 
@@ -137,6 +139,69 @@ async def set_password(user_id: uuid.UUID, body: PasswordSet, user=Depends(requi
                               .values(revoked_at=utcnow()))
     await session.commit()
     return {"ok": True}
+
+
+# ---------- profile photos ----------
+
+def _image_type(data: bytes) -> str | None:
+    if data[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+async def _avatar_owner(session, user, user_id) -> User:
+    if user_id != user.id and not can(user, "users.manage"):
+        raise HTTPException(403, "اجازه تغییر عکس این کاربر را ندارید")
+    u = await session.get(User, user_id)
+    if u is None or u.tenant_id != user.tenant_id:
+        raise HTTPException(404, "کاربر پیدا نشد")
+    return u
+
+
+def _drop_avatar(u: User):
+    if u.avatar and u.avatar.startswith("/api/v1/avatars/"):
+        storage().delete("avatars/" + u.avatar.rsplit("/", 1)[1])
+
+
+@router.post("/users/{user_id}/avatar", tags=["users"])
+async def set_avatar(user_id: uuid.UUID, file: UploadFile = File(...), user=Depends(current_user),
+                     session: AsyncSession = Depends(db)):
+    u = await _avatar_owner(session, user, user_id)
+    data = await file.read(2_000_001)
+    if len(data) > 2_000_000 or not _image_type(data):
+        raise HTTPException(422, "عکس باید JPG یا PNG یا WebP و کمتر از ۲ مگابایت باشد")
+    token = uuid.uuid4().hex
+    storage().put(f"avatars/{token}", data)
+    _drop_avatar(u)
+    u.avatar = f"/api/v1/avatars/{token}"
+    await session.commit()
+    return {"avatar": u.avatar}
+
+
+@router.delete("/users/{user_id}/avatar", tags=["users"])
+async def remove_avatar(user_id: uuid.UUID, user=Depends(current_user), session: AsyncSession = Depends(db)):
+    u = await _avatar_owner(session, user, user_id)
+    _drop_avatar(u)
+    u.avatar = None
+    await session.commit()
+    return {"avatar": None}
+
+
+@router.get("/avatars/{token}", tags=["users"])
+async def get_avatar(token: str):
+    """No login: an <img> cannot send the bearer token. The address is random and changes with every upload."""
+    if not re.fullmatch(r"[0-9a-f]{32}", token):
+        raise HTTPException(404)
+    try:
+        data = storage().get(f"avatars/{token}")
+    except OSError:
+        raise HTTPException(404)
+    return Response(data, media_type=_image_type(data), headers={"Cache-Control": "private, max-age=31536000, immutable",
+                                                                 "X-Content-Type-Options": "nosniff"})
 
 
 @router.get("/users/{user_id}/deactivation-preview", tags=["users"])

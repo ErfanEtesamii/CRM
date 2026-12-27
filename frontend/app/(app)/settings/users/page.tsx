@@ -4,7 +4,19 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { ago } from "@/lib/jalali";
-import { Badge, Button, Card, Input, Label, Modal, Select } from "@/components/ui";
+import { Avatar, Badge, Button, Card, Input, Label, Modal, Select } from "@/components/ui";
+
+/** Centre-crop to a 256px square JPEG in the browser, so large phone photos upload fine. */
+async function squarePhoto(file: File): Promise<Blob> {
+  const img = await createImageBitmap(file);
+  const side = Math.min(img.width, img.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const g = canvas.getContext("2d")!;
+  g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256);
+  g.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
+  return new Promise((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error("canvas"))), "image/jpeg", 0.85));
+}
 
 export default function UsersPage() {
   const qc = useQueryClient();
@@ -29,7 +41,24 @@ export default function UsersPage() {
           <tbody>
             {(users.data ?? []).map((u: any) => (
               <tr key={u.id} className="border-t">
-                <td className="p-3">{u.full_name}</td>
+                <td className="p-3">
+                  <div className="flex items-center gap-2">
+                    <label className="cursor-pointer rounded-full ring-brand hover:ring-2" title="انتخاب عکس">
+                      <Avatar name={u.full_name} id={u.id} size={40} />
+                      <input type="file" accept="image/*" className="sr-only" aria-label={`عکس ${u.full_name}`} onChange={async (e) => {
+                        const file = e.target.files?.[0]; e.target.value = "";
+                        if (!file) return;
+                        try {
+                          const body = new FormData();
+                          body.append("file", await squarePhoto(file), "avatar.jpg");
+                          await api(`/users/${u.id}/avatar`, { method: "POST", body }); refresh();
+                        } catch (er) { alert(er instanceof ApiError ? er.message : "این فایل عکس قابل خواندنی نیست"); }
+                      }} />
+                    </label>
+                    <div><p>{u.full_name}</p>
+                      {u.avatar && <button type="button" className="text-xs text-danger" onClick={async () => { await api(`/users/${u.id}/avatar`, { method: "DELETE" }); refresh(); }}>حذف عکس</button>}</div>
+                  </div>
+                </td>
                 <td className="p-3 ltr text-left">{u.email}</td>
                 <td className="p-3">
                   <Select aria-label={`نقش ${u.full_name}`} value={u.role.id} onChange={async (e) => {

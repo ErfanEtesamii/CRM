@@ -563,3 +563,26 @@ async def test_admin_changes_role_but_cannot_grant_owner(client, make_user):
     roles = {x["key"]: x["id"] for x in (await client.get("/api/v1/roles", headers=h)).json()}
     assert (await client.patch(f"/api/v1/users/{u.id}", headers=h, json={"role_id": roles["manager"]})).status_code == 200
     assert (await client.patch(f"/api/v1/users/{u.id}", headers=h, json={"role_id": roles["owner"]})).status_code == 403
+
+
+async def test_profile_photo(client, make_user):
+    u = await make_user("photo@x.ir", role="owner")
+    other = await make_user("plain@x.ir")
+
+    async def login(email):
+        r = await client.post("/api/v1/auth/login", json={"email": email, "password": PASSWORD})
+        return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+    h = await login("photo@x.ir")
+    jpg = b"\xff\xd8\xff" + b"0" * 20
+    r = await client.post(f"/api/v1/users/{other.id}/avatar", headers=h, files={"file": ("a.jpg", jpg)})
+    assert r.status_code == 200, r.text
+    url = r.json()["avatar"]
+    got = await client.get(url)
+    assert got.content == jpg and got.headers["content-type"] == "image/jpeg"
+    r = await client.post(f"/api/v1/users/{other.id}/avatar", headers=h, files={"file": ("a.jpg", b"<svg/>")})
+    assert r.status_code == 422
+    r = await client.post(f"/api/v1/users/{u.id}/avatar", headers=await login("plain@x.ir"), files={"file": ("a.jpg", jpg)})
+    assert r.status_code == 403
+    assert (await client.delete(f"/api/v1/users/{other.id}/avatar", headers=h)).status_code == 200
+    assert (await client.get(url)).status_code == 404

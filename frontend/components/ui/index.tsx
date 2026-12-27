@@ -1,5 +1,7 @@
 // Design-system primitives built on the AttendanceHub tokens (app/tokens.css). Same exports as before, plus new ones.
 "use client";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
 import { AlertTriangle, Check, ChevronDown, Info as InfoIcon, Loader2, Search as SearchIcon, X } from "lucide-react";
 import { forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { cn } from "./cn";
@@ -245,6 +247,10 @@ export function Avatar({ name, id, size = 32 }: { name?: string | null; id?: str
   const words = n.split(/\s+/).filter(Boolean);
   const initials = words.length > 1 ? words[0][0] + words[1][0] : (n[0] || "؟");
   let h = 0; for (const c of id ?? n) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  // profile photo of a staff member: matched by user id, or by name where a list only carries the name
+  const users = useQuery<any[]>({ queryKey: ["users"], queryFn: () => api("/users"), staleTime: 60_000 });
+  const photo = users.data?.find((u) => (id ? u.id === id : u.full_name === n))?.avatar;
+  if (photo) return <img src={photo} alt="" title={n} style={{ width: size, height: size }} className="inline-block shrink-0 rounded-full object-cover" />;
   return <span aria-hidden title={n} style={{ width: size, height: size, fontSize: size * 0.4 }} className={cn("inline-flex shrink-0 items-center justify-center rounded-full font-bold", AV[h % AV.length])}>{initials}</span>;
 }
 export function Progress({ value, tone = "accent", label }: { value: number; tone?: "accent" | "success" | "warning" | "danger"; label?: string }) {
