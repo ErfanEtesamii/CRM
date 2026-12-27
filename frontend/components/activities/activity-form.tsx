@@ -295,6 +295,39 @@ export default function ActivityForm({ activity, links, onSaved, onCancel, compa
   );
 }
 
+const PX_PER_HOUR = 48;
+
+/** Lay same-day blocks out like a real calendar: events that overlap in time sit in side-by-side
+    columns instead of stacking on top of each other (the old bug this replaces). */
+function layoutColumns<T extends { due_time: string; duration_min: number }>(blocks: T[], mins: (s: string) => number) {
+  const sorted = [...blocks].sort((a, b) => mins(a.due_time) - mins(b.due_time));
+  const end = (b: T) => mins(b.due_time) + Math.max(b.duration_min, 15);
+
+  // group into clusters of mutually-overlapping blocks
+  const clusters: T[][] = [];
+  let cur: T[] = []; let curEnd = -1;
+  for (const b of sorted) {
+    if (cur.length && mins(b.due_time) >= curEnd) { clusters.push(cur); cur = []; curEnd = -1; }
+    cur.push(b); curEnd = Math.max(curEnd, end(b));
+  }
+  if (cur.length) clusters.push(cur);
+
+  const placed = new Map<T, { col: number; cols: number }>();
+  for (const cluster of clusters) {
+    const colEnds: number[] = [];
+    const cols: number[] = [];
+    for (const b of cluster) {
+      let col = colEnds.findIndex((e) => e <= mins(b.due_time));
+      if (col === -1) { col = colEnds.length; colEnds.push(0); }
+      colEnds[col] = end(b);
+      cols.push(col);
+    }
+    const total = colEnds.length;
+    cluster.forEach((b, i) => placed.set(b, { col: cols[i], cols: total }));
+  }
+  return placed;
+}
+
 /** Day calendar of the selected owner beside the form. */
 function OwnerDay({ owner, date, setDate, draft, skipId }: { owner: string; date: string; setDate: (d: string) => void; draft: { title: string; time: string | null; duration: number }; skipId?: string }) {
   const q = useQuery<{ rows: Activity[] }>({
@@ -307,24 +340,43 @@ function OwnerDay({ owner, date, setDate, draft, skipId }: { owner: string; date
   const clash = (a: Activity) => draft.time && a.due_time && Math.abs(mins(a.due_time) - mins(draft.time)) < Math.max(draft.duration, a.duration_min, 15);
   const blocks = useMemo(() => [...rows.filter((r) => r.due_time).map((r) => ({ ...r, draft: false })),
     ...(draft.time ? [{ id: "draft", title: draft.title, due_time: draft.time, duration_min: draft.duration, draft: true }] : [])], [rows, draft]);
+  const layout = useMemo(() => layoutColumns(blocks as any, mins), [blocks]);
+  const dayHeight = hours.length * PX_PER_HOUR;
+
   return (
-    <aside className="rounded-lg border border-line p-2 text-xs" aria-label="تقویم روز مسئول">
-      <div className="mb-2 flex items-center justify-between">
-        <button type="button" aria-label="روز قبل" onClick={() => setDate(addDays(date, -1))}><ChevronRight size={14} /></button>
-        <span className="font-medium">{dayLabel(date)}</span>
-        <button type="button" aria-label="روز بعد" onClick={() => setDate(addDays(date, 1))}><ChevronLeft size={14} /></button>
+    <aside className="rounded-xl border border-line bg-card2 p-3 text-xs" aria-label="تقویم روز مسئول">
+      <div className="mb-3 flex items-center justify-between">
+        <button type="button" aria-label="روز قبل" className="rounded-full p-1 hover:bg-ov" onClick={() => setDate(addDays(date, -1))}><ChevronRight size={14} /></button>
+        <span className="text-[13px] font-extrabold">{dayLabel(date)}</span>
+        <button type="button" aria-label="روز بعد" className="rounded-full p-1 hover:bg-ov" onClick={() => setDate(addDays(date, 1))}><ChevronLeft size={14} /></button>
       </div>
-      {rows.filter((r) => !r.due_time).map((r) => <p key={r.id} className="mb-1 truncate rounded bg-ov px-1 py-0.5">{r.title} (بدون ساعت)</p>)}
-      <div className="relative" style={{ height: hours.length * 32 }}>
-        {hours.map((h, i) => <div key={h} className="absolute w-full border-t border-line text-[10px] text-hint" style={{ top: i * 32 }}>{faDigits(h)}:۰۰</div>)}
+      {rows.filter((r) => !r.due_time).length > 0 && (
+        <div className="mb-2 space-y-1">
+          {rows.filter((r) => !r.due_time).map((r) => (
+            <p key={r.id} className="truncate rounded-lg bg-ov px-2 py-1 font-medium">{r.title} <span className="text-hint">(بدون ساعت)</span></p>
+          ))}
+        </div>
+      )}
+      <div className="relative mr-10 border-r border-line" style={{ height: dayHeight }}>
+        {hours.map((h, i) => (
+          <div key={h} className="absolute inset-x-0 border-t border-line/60" style={{ top: i * PX_PER_HOUR }}>
+            <span className="absolute -top-2 -right-10 w-9 text-left text-[10px] text-hint">{faDigits(h)}:۰۰</span>
+          </div>
+        ))}
         {blocks.map((b: any) => {
-          const top = ((mins(b.due_time) - 8 * 60) / 60) * 32;
-          if (top < 0 || top > hours.length * 32) return null;
+          const top = ((mins(b.due_time) - 8 * 60) / 60) * PX_PER_HOUR;
+          if (top < -8 || top > dayHeight) return null;
+          const { col, cols } = layout.get(b) ?? { col: 0, cols: 1 };
+          const widthPct = 100 / cols;
+          const isClash = !b.draft && clash(b);
           return (
             <div key={b.id} data-testid={b.draft ? "draft-block" : undefined}
-              className={cn("absolute right-6 left-0 overflow-hidden rounded px-1 text-[11px]", b.draft ? "border-2 border-dashed border-brand bg-brand-soft text-brand" : clash(b) ? "bg-danger-soft text-danger" : "bg-info-soft text-info")}
-              style={{ top, height: Math.max((b.duration_min / 60) * 32, 16) }}>
-              {faDigits(b.due_time)} {b.title}
+              className={cn("absolute overflow-hidden rounded-lg px-1.5 py-0.5 shadow-sm ring-1 ring-inset transition",
+                b.draft ? "z-10 border-2 border-dashed border-brand bg-brand-soft text-brand ring-0" :
+                isClash ? "bg-danger-soft text-danger ring-danger-solid/20" : "bg-info-soft text-info ring-info/20")}
+              style={{ top, height: Math.max((b.duration_min / 60) * PX_PER_HOUR, 18), right: `calc(${col * widthPct}% + ${col ? 2 : 0}px)`, width: `calc(${widthPct}% - 2px)` }}>
+              <p className="truncate text-[10.5px] font-bold leading-tight"><bdi dir="ltr">{faDigits(b.due_time)}</bdi></p>
+              <p className="truncate text-[10.5px] leading-tight">{b.title}</p>
             </div>
           );
         })}
