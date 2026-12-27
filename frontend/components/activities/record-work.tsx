@@ -12,6 +12,8 @@ import { Button, Card, cn, Select } from "@/components/ui";
 import ActivityForm, { type Links } from "./activity-form";
 import { ActivityLine, Reactions, useActivityUI } from "./activity-ui";
 import TypeIcon from "./type-icon";
+import { CalendarPlus, StickyNote } from "lucide-react";
+import { SegTabs } from "@/components/ui/seg-tabs";
 
 export function useRecordTimeline(param: string) {
   return useQuery<any>({ queryKey: ["timeline", param], queryFn: () => api(`/timeline?${param}`) });
@@ -31,9 +33,8 @@ export default function RecordWork({ param, links, noteTarget }: { param: string
     <>
       {ui.modals}
       <Card>
-        <div role="tablist" className="mb-3 flex gap-2 border-b pb-2 text-sm">
-          <button role="tab" aria-selected={tab === "activity"} onClick={() => setTab("activity")} className={cn("rounded-md px-3 py-1", tab === "activity" ? "bg-brand-soft text-brand" : "text-hint")}>فعالیت جدید</button>
-          <button role="tab" aria-selected={tab === "note"} onClick={() => setTab("note")} className={cn("rounded-md px-3 py-1", tab === "note" ? "bg-brand-soft text-brand" : "text-hint")}>یادداشت</button>
+        <div className="mb-4">
+          <SegTabs value={tab} onChange={(k) => setTab(k as "activity" | "note")} items={[{ key: "activity", label: "فعالیت جدید", icon: CalendarPlus }, { key: "note", label: "یادداشت", icon: StickyNote }]} />
         </div>
         {tab === "activity" ? <ActivityForm key={key} links={links} compact onSaved={(r) => { setKey((k) => k + 1); ui.flash("فعالیت ثبت شد"); ui.refresh(r); reload(); }} /> : (
           <form className="space-y-2" onSubmit={async (e) => {
@@ -54,7 +55,7 @@ export default function RecordWork({ param, links, noteTarget }: { param: string
         )}
       </Card>
       <Card>
-        <h2 className="mb-2 font-medium">فعالیت‌های برنامه‌ریزی‌شده {tl.data ? `(${faDigits(tl.data.planned.length)})` : ""}</h2>
+        <h2 className="title-bar mb-3 text-sm font-extrabold">فعالیت‌های برنامه‌ریزی‌شده {tl.data ? `(${faDigits(tl.data.planned.length)})` : ""}</h2>
         {(tl.data?.planned ?? []).length === 0 ? <p className="text-sm text-hint">همه چیز در این پرونده مرتب است؛ فعالیتی برای آینده برنامه‌ریزی نشده.</p>
           : <div className="space-y-2">{tl.data.planned.map((a: any) => <ActivityLine key={a.id} a={a} ui={ui} />)}</div>}
       </Card>

@@ -12,6 +12,7 @@ import { addDays, DAY_CODES, dayLabel, isoToJ, todayIso, useActivityTypes, useCa
 import { useUsers } from "@/lib/pipelines";
 import { Button, cn, Input, Label, Select } from "@/components/ui";
 import TypeIcon from "./type-icon";
+import { ToggleChip } from "@/components/ui/toggle-chip";
 
 export type Links = { person?: Ref | null; company?: Ref | null; item?: Ref | null };
 type Ref = { id: string; title: string; kind?: string };
@@ -161,28 +162,28 @@ export default function ActivityForm({ activity, links, onSaved, onCancel, compa
   return (
     <form onSubmit={submit} className={cn("grid gap-4", !compact && "lg:grid-cols-[1fr_15rem]")} aria-label="فرم فعالیت">
       <div className="space-y-3">
-        <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="نوع فعالیت">
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="نوع فعالیت">
           {visibleTypes.map((x) => (
             <button key={x.id} type="button" role="radio" aria-checked={x.id === typeId} title={x.name} aria-label={x.name}
               onClick={() => setTypeId(x.id)}
-              className={cn("flex h-9 w-9 items-center justify-center rounded-lg border", x.id === typeId ? "border-brand bg-brand-soft" : "border-line hover:bg-ov")}>
-              <TypeIcon icon={x.icon} color={x.color} size={18} />
+              className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs transition", x.id === typeId ? "border-brand bg-brand-soft font-extrabold text-brand shadow-sm" : "border-line text-hint hover:bg-ov hover:text-text")}>
+              <TypeIcon icon={x.icon} color={x.color} size={16} />{x.name}
             </button>
           ))}
         </div>
         <Input value={title} onChange={(e) => { setTitle(e.target.value); setTitleTouched(true); }} placeholder="عنوان فعالیت" aria-label="عنوان فعالیت" required />
-        <div className="flex flex-wrap items-center gap-4 text-sm">
-          {!editing && <label className="flex items-center gap-1"><input type="checkbox" checked={done} onChange={(e) => setDone(e.target.checked)} /> این فعالیت انجام شده</label>}
-          <label className="flex items-center gap-1"><input type="checkbox" checked={needsResult} onChange={(e) => setNeedsResult(e.target.checked)} /> این فعالیت نیاز به توضیح دارد</label>
+        <div className="flex flex-wrap items-center gap-2">
+          {!editing && <ToggleChip checked={done} onChange={setDone}>این فعالیت انجام شده</ToggleChip>}
+          <ToggleChip checked={needsResult} onChange={setNeedsResult}>این فعالیت نیاز به توضیح دارد</ToggleChip>
         </div>
         {done && <textarea value={result} onChange={(e) => setResult(e.target.value)} rows={2} placeholder="نتیجه" aria-label="نتیجه" className="w-full rounded-lg border p-2 text-sm" />}
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-wrap items-end gap-3 rounded-lg border border-line bg-ov4 p-3">
           <div><Label>تاریخ</Label><DateField value={date} onChange={setDate} /></div>
           <div>
             <Label htmlFor="act-time">ساعت</Label>
             <Input id="act-time" type="time" value={time} disabled={noTime} onChange={(e) => setTime(e.target.value)} className="ltr w-28" />
           </div>
-          <label className="flex items-center gap-1 pb-2 text-sm"><input type="checkbox" checked={noTime} onChange={(e) => setNoTime(e.target.checked)} /> ساعت مشخص نیست</label>
+          <div className="pb-1"><ToggleChip checked={noTime} onChange={setNoTime}>ساعت مشخص نیست</ToggleChip></div>
           <div>
             <Label htmlFor="act-dur">مدت (دقیقه)</Label>
             <Input id="act-dur" inputMode="numeric" value={duration === "" ? "" : faDigits(duration)} className="w-24"

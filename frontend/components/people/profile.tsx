@@ -4,12 +4,12 @@ import { Fragment, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, Mail, MessageSquare, MoreVertical, Phone, Send, Star } from "lucide-react";
+import { Building2, Copy, Mail, MapPin, MessageCircle, MessageSquare, MoreVertical, Pencil, Phone, Send, Star, UserRound } from "lucide-react";
 import CallButton from "@/components/acquisition/call-button";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
 import { jDate } from "@/lib/jalali";
-import { Badge, Button, Card, Empty, Input, Modal, Select, ListSkeleton, useFlash } from "@/components/ui";
+import { Badge, Button, Card, Empty, Input, Modal, Num, Select, ListSkeleton, useFlash } from "@/components/ui";
 import MemberCard from "@/components/club/member-card";
 import SendDialog from "@/components/sms/send-dialog";
 import ContactForm from "@/components/people/contact-form";
@@ -69,140 +69,183 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
   const work = workEntries(tl.data, tab, () => qc.invalidateQueries({ queryKey: ["timeline", `${entity}_id=${id}`] }))
     .sort((x, y) => (y.at > x.at ? 1 : -1));
 
+  const person = entity === "person";
+  const mobile: string | undefined = p.phones.find((x: any) => x.kind === "mobile")?.number_norm ?? p.phones[0]?.number_norm;
+  const subtitle = person ? [p.job_title, p.companies[0]?.name].filter(Boolean).join("، ") : p.industry;
+  const heroBtn = "inline-flex min-h-10 items-center gap-2 rounded-md bg-rail-on px-3.5 text-sm font-bold text-rail-fg transition hover:bg-rail-hover";
+  const heroField = "mt-1 block min-w-44";
+  const item = "w-full rounded-md p-2 text-start hover:bg-ov";
+
   return (
-    <div className="grid gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
-      {entity === "person" && <SendDialog open={!!smsTo} onClose={() => setSmsTo(null)} number={smsTo ?? undefined} />}
-      {/* right column: info */}
-      <div className="space-y-4">
-        <Card className="space-y-3">
-          <div className="flex items-start gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-lg font-bold text-brand" aria-hidden>{title?.[0]}</div>
-            <div className="flex-1">
-              <h1 className="text-lg font-bold">{title} {p.vip && <Star size={14} className="inline text-warning" aria-label="VIP" />}</h1>
-              {p.job_title && <p className="text-sm text-hint">{p.job_title}</p>}
+    <div className="space-y-4">
+      {person && <SendDialog open={!!smsTo} onClose={() => setSmsTo(null)} number={smsTo ?? undefined} />}
+
+      <header className="rounded-xl bg-rail p-5 text-rail-fg shadow-md md:p-6">
+        <div className="flex items-start gap-4">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-accent text-2xl font-extrabold text-on-accent" aria-hidden>{title?.[0]}</div>
+          <div className="min-w-0 flex-1">
+            <h1 className="break-words text-2xl font-extrabold leading-snug">{title} {p.vip && <Star size={18} className="inline text-accent" aria-label="VIP" />}</h1>
+            {subtitle && <p className="text-sm opacity-80">{subtitle}</p>}
+            <div className="mt-1 flex flex-wrap gap-1.5">
               {p.system && <Badge tone="amber">رکورد سیستمی</Badge>}
+              {p.groups.map((g: any) => <Badge key={g.id} tone="brand">{g.name}</Badge>)}
             </div>
-            <div className="relative">
-              <Button variant="ghost" aria-label="منو" onClick={() => setMenu((m) => !m)}><MoreVertical size={18} /></Button>
-              {menu && (
-                <div className="absolute left-0 z-20 w-40 rounded-lg border bg-card p-1 text-sm shadow " onMouseLeave={() => setMenu(false)}>
-                  <button className="w-full rounded p-2 text-right hover:bg-ov" onClick={() => { togglePin(); setMenu(false); }}>{p.pinned ? "حذف پین" : "پین"}</button>
-                  <button className="w-full rounded p-2 text-right hover:bg-ov" onClick={() => { setEdit(true); setMenu(false); }}>ویرایش</button>
-                  {entity === "person" && <button className="w-full rounded p-2 text-right hover:bg-ov" onClick={() => { setSurveyOpen(true); setMenu(false); }}>ارسال نظرسنجی</button>}
-                  <button className="w-full rounded p-2 text-right hover:bg-ov" onClick={() => { setMergeOpen(true); setMenu(false); }}>ادغام با…</button>
-                  <button className="w-full rounded p-2 text-right text-danger hover:bg-danger-soft" onClick={remove}>حذف</button>
+          </div>
+          <div className="relative">
+            <button type="button" className={heroBtn} aria-label="منو" aria-expanded={menu} onClick={() => setMenu((m) => !m)}><MoreVertical size={18} /></button>
+            {menu && (
+              <div className="absolute end-0 z-20 mt-1 w-44 rounded-lg border border-line bg-card p-1 text-sm text-text shadow-lg" onMouseLeave={() => setMenu(false)}>
+                <button className={item} onClick={() => { togglePin(); setMenu(false); }}>{p.pinned ? "حذف پین" : "پین"}</button>
+                <button className={item} onClick={() => { setEdit(true); setMenu(false); }}>ویرایش</button>
+                {person && <button className={item} onClick={() => { setSurveyOpen(true); setMenu(false); }}>ارسال نظرسنجی</button>}
+                <button className={item} onClick={() => { setMergeOpen(true); setMenu(false); }}>ادغام با…</button>
+                <button className={`${item} text-danger`} onClick={remove}>حذف</button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
+          <div className="flex flex-wrap gap-2">
+            {mobile && <a className={heroBtn} href={`tel:${mobile}`}><Phone size={16} aria-hidden />تماس</a>}
+            {mobile && person && <button type="button" className={heroBtn} onClick={() => setSmsTo(mobile)}><MessageSquare size={16} aria-hidden />ارسال پیامک</button>}
+            {mobile && <a className={heroBtn} href={`https://wa.me/${intl(mobile)}`} target="_blank" rel="noreferrer"><MessageCircle size={16} aria-hidden />واتس‌اپ</a>}
+            <button type="button" className={heroBtn} onClick={() => setEdit(true)}><Pencil size={16} aria-hidden />ویرایش</button>
+          </div>
+          <div className="flex flex-wrap gap-3 text-xs">
+            <label className="block"><span className="opacity-70">مسئول</span>
+              <Select className={heroField} value={p.owner_id ?? ""} onChange={(e) => patch({ owner_id: e.target.value || null })} aria-label="مسئول">
+                <option value="">—</option>
+                {(users.data ?? []).filter((u: any) => u.is_active || u.id === p.owner_id).map((u: any) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
+              </Select>
+            </label>
+            <label className="block"><span className="opacity-70">پیگیری دوره‌ای{p.followup.next_due_jalali && `، بعدی: ${p.followup.next_due_jalali}`}</span>
+              <Select className={heroField} value={p.followup.period ?? ""} onChange={(e) => followup(e.target.value)} aria-label="پیگیری دوره‌ای">
+                {PERIODS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </Select>
+            </label>
+          </div>
+        </div>
+      </header>
+
+      {person && <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line shadow-sm md:grid-cols-4">
+        {([["ارزش طول عمر", money(p.stats.ltv)], ["تعداد خرید", faDigits(p.stats.orders_count)], ["میانگین سفارش", money(p.stats.avg_order)],
+          ["آخرین خرید", p.stats.last_purchase_at ? jDate(p.stats.last_purchase_at) : "ندارد"]] as const).map(([l, v]) =>
+          <div key={l} className="bg-card p-4"><div className="text-xs text-hint">{l}</div><div className="mt-1 font-extrabold"><Num>{v}</Num></div></div>)}
+      </div>}
+
+      <div className="grid items-start gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
+        <div className="space-y-4">
+          <Card title="اطلاعات تماس">
+            <div className="space-y-2 text-sm">
+              {p.phones.map((ph: any) => (
+                <div key={ph.id} className="rounded-lg border border-line p-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-hint">{ph.kind_label}</span>
+                    {ph.is_shared && <Badge tone="amber">مشترک</Badge>}
+                    {ph.sms_opt_out && <Badge tone="red">لغو پیامک</Badge>}
+                    <span dir="ltr" className="ms-auto text-base font-bold">{faDigits(ph.number)}</span>
+                  </div>
+                  <div className="mt-2 flex items-center justify-end gap-1">
+                    <CallButton number={ph.number_norm} />
+                    <button onClick={() => copy(ph.number_norm)} aria-label="کپی" title="کپی" className={ACT}><Copy size={15} /></button>
+                    <button type="button" onClick={() => setSmsTo(ph.number_norm)} aria-label="پیامک" title="پیامک" className={ACT}><MessageSquare size={15} /></button>
+                    <a href={`https://wa.me/${intl(ph.number_norm)}`} target="_blank" rel="noreferrer" aria-label="واتس‌اپ" title="واتس‌اپ" className={ACT}><MessageCircle size={15} /></a>
+                    <a href={`https://t.me/+${intl(ph.number_norm)}`} target="_blank" rel="noreferrer" aria-label="تلگرام" title="تلگرام" className={ACT}><Send size={15} /></a>
+                  </div>
                 </div>
-              )}
-            </div>
-          </div>
-          <label className="block text-sm">مسئول
-            <Select value={p.owner_id ?? ""} onChange={(e) => patch({ owner_id: e.target.value || null })} aria-label="مسئول">
-              <option value="">—</option>
-              {(users.data ?? []).filter((u: any) => u.is_active || u.id === p.owner_id).map((u: any) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
-            </Select>
-          </label>
-          <label className="block text-sm">پیگیری دوره‌ای
-            <Select value={p.followup.period ?? ""} onChange={(e) => followup(e.target.value)} aria-label="پیگیری دوره‌ای">
-              {PERIODS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-            </Select>
-            {p.followup.next_due_jalali && <span className="text-xs text-hint">پیگیری بعدی: {p.followup.next_due_jalali}</span>}
-          </label>
-        </Card>
-
-        <Card className="space-y-2 text-sm">
-          <h2 className="font-medium">اطلاعات تماس</h2>
-          {p.phones.map((ph: any) => (
-            <div key={ph.id} className="flex items-center gap-1">
-              <span className="w-14 text-hint">{ph.kind_label}</span>
-              <span dir="ltr" className="flex-1 text-left">{faDigits(ph.number)}</span>
-              {ph.is_shared && <Badge tone="amber">مشترک</Badge>}
-              {ph.sms_opt_out && <Badge tone="red">لغو پیامک</Badge>}
-              <CallButton number={ph.number_norm} />
-              <button onClick={() => copy(ph.number_norm)} aria-label="کپی" className="p-1 hover:text-brand"><Copy size={15} /></button>
-              <button type="button" onClick={() => setSmsTo(ph.number_norm)} aria-label="پیامک" className="p-1 hover:text-brand"><MessageSquare size={15} /></button>
-              <a href={`https://wa.me/${intl(ph.number_norm)}`} target="_blank" rel="noreferrer" aria-label="واتس‌اپ" className="p-1 text-xs hover:text-brand">WA</a>
-              <a href={`https://t.me/+${intl(ph.number_norm)}`} target="_blank" rel="noreferrer" aria-label="تلگرام" className="p-1 hover:text-brand"><Send size={15} /></a>
-            </div>
-          ))}
-          {p.emails.map((e: string) => <p key={e} className="flex items-center gap-2"><Mail size={14} /><a dir="ltr" href={`mailto:${e}`}>{e}</a></p>)}
-          {p.addresses.map((a: any) => (
-            <p key={a.id} className="text-hint">{[a.province, a.city, a.address_line].filter(Boolean).join("، ")}
-              {a.postal_code && <span> — کد پستی <span dir="ltr">{faDigits(a.postal_code)}</span></span>}</p>
-          ))}
-          <dl className="grid grid-cols-2 gap-1 pt-2 text-xs">
-            <dt className="text-hint">کد اتوماتیک</dt><dd>{faDigits(p.auto_code)}</dd>
-            <dt className="text-hint">کد دستی</dt><dd>{p.manual_code ? faDigits(p.manual_code) : "—"}</dd>
-            {entity === "person" && <><dt className="text-hint">تاریخ تولد</dt><dd>{p.birthday_jalali ?? "—"}</dd></>}
-            {entity === "person" && p.name_raw && <><dt className="text-hint">نام در فروشگاه</dt><dd dir="ltr" className="text-right">{p.name_raw}</dd></>}
-            {entity === "company" && <><dt className="text-hint">شناسه ملی</dt><dd>{faDigits(p.national_id) || "—"}</dd>
-              <dt className="text-hint">کد اقتصادی</dt><dd>{faDigits(p.economic_code) || "—"}</dd>
-              <dt className="text-hint">صنعت</dt><dd>{p.industry ?? "—"}</dd></>}
-            <dt className="text-hint">ایجادکننده</dt><dd>{p.created_by ?? "سیستم"}</dd>
-            <dt className="text-hint">تاریخ ثبت</dt><dd>{jDate(p.created_at)}</dd>
-          </dl>
-          {p.groups.length > 0 && <div className="flex flex-wrap gap-1">{p.groups.map((g: any) => <Badge key={g.id} tone="brand">{g.name}</Badge>)}</div>}
-        </Card>
-
-        {p.custom_defs.length > 0 && (
-          <Card className="text-sm"><h2 className="mb-2 font-medium">فیلدهای اضافه</h2>
-            <dl className="grid grid-cols-2 gap-1">{p.custom_defs.map((cd: any) => <Fragment key={cd.id}><dt className="text-hint">{cd.label}</dt><dd>{String(p.custom[cd.id] ?? "—")}</dd></Fragment>)}</dl>
-          </Card>
-        )}
-
-        {entity === "person" ? (
-          <>
-            {p.companies.length > 0 && <Card className="text-sm"><h2 className="mb-2 font-medium">شرکت‌ها</h2>
-              {p.companies.map((c: any) => <p key={c.id}><Link className="text-brand" href={`/companies/${c.id}`}>{c.name}</Link>{c.role && <span className="text-hint"> — {c.role}</span>}</p>)}</Card>}
-            <Card className="text-sm">
-              <h2 className="mb-2 font-medium">نمایه مشتری</h2>
-              <dl className="grid grid-cols-2 gap-1">
-                <dt className="text-hint">ارزش طول عمر</dt><dd>{money(p.stats.ltv)}</dd>
-                <dt className="text-hint">تعداد خرید</dt><dd>{faDigits(p.stats.orders_count)}</dd>
-                <dt className="text-hint">میانگین سفارش</dt><dd>{money(p.stats.avg_order)}</dd>
-                <dt className="text-hint">آخرین خرید</dt><dd>{p.stats.last_purchase_at ? jDate(p.stats.last_purchase_at) : "—"}</dd>
-                <dt className="text-hint">کانال‌ها</dt><dd>{p.stats.channels.join("، ") || "—"}</dd>
-                <dt className="text-hint">سگمنت</dt><dd>{p.stats.rfm_segment ?? "—"}</dd>
-              </dl>
-            </Card>
-            <MemberCard personId={p.id} />
-          </>
-        ) : (
-          <Card className="text-sm"><h2 className="mb-2 font-medium">اشخاص این شرکت</h2>
-            {p.people.length === 0 ? <p className="text-hint">هنوز کسی به این شرکت وصل نشده است.</p> :
-              p.people.map((x: any, i: number) => x.masked ? <p key={i} className="text-hint">{x.name} (پنهان)</p> :
-                <p key={x.id}><Link className="text-brand" href={`/people/${x.id}`}>{x.name}</Link>{x.role && <span className="text-hint"> — {x.role}</span>}</p>)}
-          </Card>
-        )}
-        <Card className="text-sm"><h2 className="mb-1 font-medium">معاملات جاری</h2><p className="text-hint">معامله‌ای ثبت نشده است.</p>
-          <h2 className="mb-1 mt-3 font-medium">کارت‌های جاری</h2><p className="text-hint">کارتی ثبت نشده است.</p></Card>
-      </div>
-
-      {/* left column: work area */}
-      <div className="space-y-4">
-        <RecordWork param={`${entity}_id=${id}`} noteTarget={{ [`${entity}_id`]: id }}
-          links={entity === "person" ? { person: { id, title } } : { company: { id, title } }} />
-        <Card>
-          <div className="mb-3 flex flex-wrap gap-1" role="tablist">
-            {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-              className={`rounded-full px-3 py-1 text-sm ${tab === k ? "bg-accent text-on-accent" : "bg-ov "}`}>{l}</button>)}
-          </div>
-          {timeline.length === 0 && work.length === 0 ? <Empty title="چیزی برای نمایش نیست" hint="هنوز سابقه‌ای در این بخش ثبت نشده است." /> : (
-            <ol className="space-y-2 text-sm">
-              {work.map((w) => w.node)}
-              {timeline.map((h: any) => (
-                <li key={h.id} className="border-r-2 border-brand-soft pr-3">
-                  <p>{h.sentence}</p>
-                  <p className="text-xs text-hint">{h.at_jalali} {h.actor_type !== "user" && <Badge>{({ api: "API", system: "سیستم", sync: "همگام‌سازی", automation: "اتوماسیون" } as Record<string, string>)[h.actor_type] ?? h.actor_type}</Badge>}</p>
-                </li>
               ))}
-            </ol>
+              {p.phones.length === 0 && <p className="text-hint">شماره‌ای ثبت نشده است.</p>}
+              {p.emails.map((e: string) => <p key={e} className="flex items-center gap-2"><Mail size={15} className="text-brand" /><a dir="ltr" href={`mailto:${e}`}>{e}</a></p>)}
+              {p.addresses.map((a: any) => (
+                <p key={a.id} className="flex items-start gap-2"><MapPin size={15} className="mt-1 shrink-0 text-brand" /><span>{[a.province, a.city, a.address_line].filter(Boolean).join("، ")}
+                  {a.postal_code && <span> کد پستی <span dir="ltr">{faDigits(a.postal_code)}</span></span>}</span></p>
+              ))}
+              <dl className="grid grid-cols-2 gap-x-2 gap-y-1.5 border-t border-line pt-3 text-xs">
+                <dt className="text-hint">کد اتوماتیک</dt><dd>{faDigits(p.auto_code)}</dd>
+                <dt className="text-hint">کد دستی</dt><dd>{p.manual_code ? faDigits(p.manual_code) : "—"}</dd>
+                {person && <><dt className="text-hint">تاریخ تولد</dt><dd>{p.birthday_jalali ?? "—"}</dd></>}
+                {person && p.name_raw && <><dt className="text-hint">نام در فروشگاه</dt><dd dir="ltr" className="text-right">{p.name_raw}</dd></>}
+                {!person && <><dt className="text-hint">شناسه ملی</dt><dd>{faDigits(p.national_id) || "—"}</dd>
+                  <dt className="text-hint">کد اقتصادی</dt><dd>{faDigits(p.economic_code) || "—"}</dd>
+                  <dt className="text-hint">صنعت</dt><dd>{p.industry ?? "—"}</dd></>}
+                <dt className="text-hint">ایجادکننده</dt><dd>{p.created_by ?? "سیستم"}</dd>
+                <dt className="text-hint">تاریخ ثبت</dt><dd>{jDate(p.created_at)}</dd>
+                {person && <><dt className="text-hint">کانال‌ها</dt><dd>{p.stats.channels.join("، ") || "—"}</dd>
+                  <dt className="text-hint">سگمنت</dt><dd>{p.stats.rfm_segment ?? "—"}</dd></>}
+              </dl>
+              {p.notes_summary && <p className="whitespace-pre-line break-words border-t border-line pt-3 text-xs">{p.notes_summary}</p>}
+            </div>
+          </Card>
+
+          {p.custom_defs.length > 0 && (
+            <Card title="فیلدهای اضافه">
+              <dl className="grid grid-cols-2 gap-1 text-sm">{p.custom_defs.map((cd: any) => <Fragment key={cd.id}><dt className="text-hint">{cd.label}</dt><dd>{String(p.custom[cd.id] ?? "—")}</dd></Fragment>)}</dl>
+            </Card>
           )}
-        </Card>
+
+          {person ? (p.companies.length > 0 && <Card title="شرکت‌ها">
+            <div className="space-y-1 text-sm">{p.companies.map((c: any) => <Link key={c.id} href={`/companies/${c.id}`} className="flex items-center gap-2 rounded-md p-2 hover:bg-ov">
+              <Building2 size={16} className="shrink-0 text-brand" /><span className="font-medium">{c.name}</span>{c.role && <span className="text-xs text-hint">{c.role}</span>}</Link>)}</div></Card>
+          ) : (
+            <Card title="اشخاص این شرکت">
+              <div className="space-y-1 text-sm">{p.people.length === 0 ? <p className="text-hint">هنوز کسی به این شرکت وصل نشده است.</p> :
+                p.people.map((x: any, i: number) => x.masked ? <p key={i} className="p-2 text-hint">{x.name} (پنهان)</p> :
+                  <Link key={x.id} href={`/people/${x.id}`} className="flex items-center gap-2 rounded-md p-2 hover:bg-ov">
+                    <UserRound size={16} className="shrink-0 text-brand" /><span className="font-medium">{x.name}</span>{x.role && <span className="text-xs text-hint">{x.role}</span>}</Link>)}</div>
+            </Card>
+          )}
+
+          {person && <MemberCard personId={p.id} />}
+          <OpenItems entity={entity} id={id} />
+        </div>
+
+        <div className="min-w-0 space-y-4">
+          <RecordWork param={`${entity}_id=${id}`} noteTarget={{ [`${entity}_id`]: id }}
+            links={person ? { person: { id, title } } : { company: { id, title } }} />
+          <Card title="تاریخچه">
+            <div className="mb-4 flex flex-wrap gap-1.5" role="tablist">
+              {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+                className={`rounded-full px-3.5 py-1 text-sm transition ${tab === k ? "bg-accent font-bold text-on-accent" : "bg-ov text-hint hover:text-text"}`}>{l}</button>)}
+            </div>
+            {timeline.length === 0 && work.length === 0 ? <Empty title="چیزی برای نمایش نیست" hint="هنوز سابقه‌ای در این بخش ثبت نشده است." /> : (
+              <ol className="space-y-3 text-sm">
+                {work.map((w) => w.node)}
+                {timeline.map((h: any) => (
+                  <li key={h.id} className="border-s-2 border-brand-soft ps-3">
+                    <p>{h.sentence}</p>
+                    <p className="text-xs text-hint">{h.at_jalali} {h.actor_type !== "user" && <Badge>{({ api: "API", system: "سیستم", sync: "همگام‌سازی", automation: "اتوماسیون" } as Record<string, string>)[h.actor_type] ?? h.actor_type}</Badge>}</p>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Card>
+        </div>
       </div>
       <ContactForm entity={entity} open={edit} onClose={() => setEdit(false)} initial={p} onSaved={refresh} />
       <MergePicker entity={entity} open={mergeOpen} onClose={() => setMergeOpen(false)} self={id} />
-      {entity === "person" && <SurveyPicker open={surveyOpen} onClose={() => setSurveyOpen(false)} personId={id} />}
+      {person && <SurveyPicker open={surveyOpen} onClose={() => setSurveyOpen(false)} personId={id} />}
     </div>
+  );
+}
+
+const ACT = "flex h-8 w-8 items-center justify-center rounded-md bg-ov transition hover:bg-brand-soft hover:text-brand";
+
+function OpenItems({ entity, id }: { entity: Entity; id: string }) {
+  const load = (kind: string) => api<any>("/items/query", { method: "POST", json: { kind, status: ["open"], size: 5, filter: { field: `${kind}.${entity}_id`, cmp: "in", value: [id] } } });
+  const deals = useQuery({ queryKey: ["open-items", "deal", id], queryFn: () => load("deal") });
+  const cases = useQuery({ queryKey: ["open-items", "case", id], queryFn: () => load("case") });
+  return (
+    <>
+      {([["معاملات جاری", "deals", deals, "معامله‌ی بازی نیست."], ["کارت‌های جاری", "cases", cases, "کارت بازی نیست."]] as const).map(([title, path, q, none]) => (
+        <Card key={path} title={q.data?.total ? `${title} (${faDigits(q.data.total)})` : title}>
+          {q.isError ? <p className="text-sm text-hint">بارگیری نشد.</p> : !q.data ? <ListSkeleton rows={2} /> : q.data.items.length === 0 ? <p className="text-sm text-hint">{none}</p> :
+            <div className="space-y-2">{q.data.items.map((x: any) => <Link key={x.id} href={`/${path}/${x.id}`} className="block rounded-lg border border-line p-3 text-sm transition hover:bg-ov">
+              <div className="truncate font-bold">{x.title}</div>
+              <div className="flex justify-between gap-2 text-xs text-hint"><span className="truncate">{x.stage}</span>{x.amount != null && <Num>{money(x.amount)}</Num>}</div></Link>)}</div>}
+        </Card>
+      ))}
+    </>
   );
 }
 
