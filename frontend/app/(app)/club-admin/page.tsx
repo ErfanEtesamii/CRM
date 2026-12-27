@@ -1,18 +1,22 @@
 "use client";
 // Club dashboard + member list (SPEC 8.x).
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Coins, Download, Gift, Hourglass, PiggyBank, Repeat, Store, Ticket, TrendingUp, Trophy, UserPlus, Users, type LucideIcon } from "lucide-react";
 import ReactECharts from "echarts-for-react";
 import { api, download } from "@/lib/api";
-import { faDigits, money } from "@/lib/fa";
+import { faDigits, money, toAsciiDigits } from "@/lib/fa";
 import { jDate } from "@/lib/jalali";
 import { baseOption, resolveColors, CHART_COLORS } from "@/components/charts/theme";
-import { Avatar, Badge, Button, Card, CardSkeleton, Empty, ErrorState, Glance, Info, ListSkeleton, Num, SearchInput, Select } from "@/components/ui";
+import { Avatar, Badge, Button, Card, CardSkeleton, Empty, ErrorState, Glance, Info, ListSkeleton, Num, Input, JalaliDateInput, SearchInput, Select } from "@/components/ui";
 
 const pct = (v: number) => `${faDigits(Math.round(v * 100))}٪`;
 const RANGES = [7, 30, 90, 365];
+const NO_FILTER = { tier: "", from: "", to: "", min: "", max: "" };
+/** amount typed in Toman (Persian or Latin digits, with separators) -> digits only */
+const digits = (v: string) => toAsciiDigits(v).replace(/\D/g, "");
+const grouped = (v: string) => (v ? faDigits(Number(v).toLocaleString("en-US").replace(/,/g, "٬")) : "");
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => <section className="space-y-2"><h2 className="text-sm font-extrabold text-hint">{title}</h2>{children}</section>;
 
@@ -20,7 +24,22 @@ export default function ClubDashboard() {
   const [days, setDays] = useState(30);
   const [q, setQ] = useState("");
   const d = useQuery<any>({ queryKey: ["club-dash", days], queryFn: () => api(`/club/dashboard?days=${days}`) });
-  const ms = useQuery<any>({ queryKey: ["club-members", q], queryFn: () => api(`/club/members?q=${encodeURIComponent(q)}`) });
+  const [f, setF] = useState(NO_FILTER);
+  const [page, setPage] = useState(1);
+  const set = (k: keyof typeof NO_FILTER, v: string) => setF((old) => ({ ...old, [k]: v }));
+  useEffect(() => setPage(1), [q, f]);
+  const params = new URLSearchParams({ q, page: String(page) });
+  if (f.tier) params.set("tier_id", f.tier);
+  if (f.from) params.set("date_from", f.from);
+  if (f.to) params.set("date_to", f.to);
+  if (f.min) params.set("min_amount", String(Number(f.min) * 10));   // API speaks Rials
+  if (f.max) params.set("max_amount", String(Number(f.max) * 10));
+  const ms = useQuery<any>({ queryKey: ["club-members", params.toString()], queryFn: () => api(`/club/members?${params}`), placeholderData: keepPreviousData });
+  const total: number = ms.data?.total ?? 0;
+  const pages = Math.max(1, Math.ceil(total / (ms.data?.page_size ?? 50)));
+  const tierList: any[] = ms.data?.tiers ?? [];
+  const ranged = !!(f.from || f.to);
+  const filtered = !!(f.tier || f.from || f.to || f.min || f.max);
   const x = d.data;
   const tierTotal = (x?.members_by_tier ?? []).reduce((a: number, t: any) => a + (t.count || 0), 0);
   const colors = resolveColors(CHART_COLORS);
@@ -95,16 +114,33 @@ export default function ClubDashboard() {
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center gap-3"><h2 className="text-lg font-bold">فهرست اعضا</h2>
-          <SearchInput placeholder="جستجوی نام یا شماره عضویت" value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ("")} className="w-full max-w-xs" /></div>
-        {ms.isLoading ? <ListSkeleton rows={4} /> : members.length === 0 ? <Card tone="flat"><Empty title={q ? "عضوی با این مشخصات پیدا نشد" : "فهرست اعضا خالی است"} hint={q ? "نام یا شماره عضویت را دقیق‌تر بنویسید." : undefined} /></Card> :
+          <SearchInput placeholder="جستجوی نام یا شماره عضویت" value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ("")} className="w-full max-w-xs" />
+          {ms.data && <span className="text-sm text-hint">{faDigits(total)} عضو</span>}</div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="فیلتر سطح">
+          <Button size="sm" variant={f.tier ? "outline" : "primary"} aria-pressed={!f.tier} onClick={() => set("tier", "")}>همه ({faDigits(tierList.reduce((a, t) => a + t.count, 0))})</Button>
+          {tierList.map((t) => <Button key={t.id} size="sm" variant={f.tier === t.id ? "primary" : "outline"} aria-pressed={f.tier === t.id} onClick={() => set("tier", t.id)}>{t.name} ({faDigits(t.count)})</Button>)}
+        </div>
+        <div className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-card p-3 shadow-sm">
+          {([["from", "تاریخ خرید از"], ["to", "تاریخ خرید تا"]] as const).map(([k, l]) => <div key={k} className="w-40"><span className="mb-1 block text-xs text-hint">{l}</span>
+            <JalaliDateInput ariaLabel={l} value={f[k]} onChange={(v) => set(k, v)} clearable /></div>)}
+          {([["min", "مبلغ خرید از (تومان)"], ["max", "مبلغ خرید تا (تومان)"]] as const).map(([k, l]) => <label key={k} className="w-44"><span className="mb-1 block text-xs text-hint">{l}</span>
+            <Input inputMode="numeric" dir="ltr" value={grouped(f[k])} onChange={(e) => set(k, digits(e.target.value))} /></label>)}
+          {filtered && <Button variant="outline" onClick={() => setF(NO_FILTER)}>حذف فیلترها</Button>}
+        </div>
+        {ms.isLoading ? <ListSkeleton rows={4} /> : members.length === 0 ? <Card tone="flat"><Empty title={q || filtered ? "عضوی با این مشخصات پیدا نشد" : "فهرست اعضا خالی است"} hint={filtered ? "فیلترها را تغییر دهید یا حذف کنید." : q ? "نام یا شماره عضویت را دقیق‌تر بنویسید." : undefined} /></Card> :
           <div className="overflow-x-auto rounded-xl border border-line bg-card shadow-sm"><table className="w-full text-sm"><thead className="bg-card2 text-right text-xs text-hint"><tr>
-            {["نام", "شماره عضویت", "سطح", "امتیاز", "کیف پول", "خرید ۱۲ ماه", "آخرین خرید"].map((h) => <th key={h} className="whitespace-nowrap p-3 font-bold">{h}</th>)}</tr></thead>
+            {["نام", "شماره عضویت", "سطح", "امتیاز", "کیف پول", ranged ? "خرید در بازه" : "خرید ۱۲ ماه", ranged ? "آخرین خرید در بازه" : "آخرین خرید"].map((h) => <th key={h} className="whitespace-nowrap p-3 font-bold">{h}</th>)}</tr></thead>
             <tbody>{members.map((m: any) => <tr key={m.id} className="border-t border-line hover:bg-ov">
               <td className="p-3"><Link className="flex items-center gap-2.5 font-bold hover:text-brand" href={`/club-admin/members/${m.id}`}><Avatar name={m.name} id={m.id} size={30} />{m.name}</Link></td>
               <td className="p-3"><Num>{m.member_no}</Num></td><td className="p-3">{m.tier ? <Badge tone="brand">{m.tier}</Badge> : "—"}</td>
               <td className="p-3"><Num>{faDigits(m.points_available)}</Num>{m.points_pending ? <span className="text-xs text-hint"> (+{faDigits(m.points_pending)} در انتظار)</span> : null}</td>
-              <td className="p-3"><Num>{money(m.wallet_balance)}</Num></td><td className="p-3"><Num>{money(m.spend_12m)}</Num></td>
+              <td className="p-3"><Num>{money(m.wallet_balance)}</Num></td><td className="p-3"><Num>{money(m.spend)}</Num></td>
               <td className="p-3 text-hint">{m.last_purchase_at ? jDate(m.last_purchase_at) : "—"}</td></tr>)}</tbody></table></div>}
+        {pages > 1 && <div className="flex items-center justify-center gap-3 text-sm">
+          <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>قبلی</Button>
+          <span className="text-hint">صفحه {faDigits(page)} از {faDigits(pages)}</span>
+          <Button size="sm" variant="outline" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>بعدی</Button>
+        </div>}
       </section>
     </div>
   );

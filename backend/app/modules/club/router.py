@@ -101,23 +101,48 @@ async def enroll(pid: uuid.UUID, user=Depends(USE), session: AsyncSession = Depe
 
 
 @router.get("/members")
-async def members(q: str | None = None, tier_id: uuid.UUID | None = None, page: int = 1, user=Depends(USE), session: AsyncSession = Depends(db)):
+async def members(q: str | None = None, tier_id: uuid.UUID | None = None, date_from: date | None = None, date_to: date | None = None,
+                  min_amount: int | None = None, max_amount: int | None = None, page: int = 1, user=Depends(USE), session: AsyncSession = Depends(db)):
+    """Member list. A purchase-date range keeps members with a won deal inside it (Tehran days, both ends included), and the
+    amount filter then applies to the purchases of that range; without a range it applies to the 12-month spend."""
     from app.modules.people.models import Person
     from app.modules.pipelines.models import PipelineItem
-    stmt = select(ClubMember, Person).join(Person, Person.id == ClubMember.person_id).where(Person.deleted_at.is_(None))
+    won = [PipelineItem.kind == "deal", PipelineItem.status == "won", PipelineItem.deleted_at.is_(None)]
+    if date_from:
+        won.append(PipelineItem.won_at >= jalali.local_day_start_utc(date_from))
+    if date_to:
+        won.append(PipelineItem.won_at < jalali.local_day_start_utc(date_to + timedelta(days=1)))
+    buys = (select(PipelineItem.person_id.label("person_id"), func.max(PipelineItem.won_at).label("last_at"),
+                   func.sum(PipelineItem.amount).label("total")).where(*won).group_by(PipelineItem.person_id).subquery())
+    ranged = bool(date_from or date_to)
+    spend = buys.c.total if ranged else ClubMember.spend_12m
+    conds = [Person.deleted_at.is_(None)]
+    if q:
+        conds.append(or_(Person.display_name.ilike(f"%{q}%"), ClubMember.member_no.ilike(f"%{q}%")))
+    if ranged:
+        conds.append(buys.c.person_id.is_not(None))
+    if min_amount is not None:
+        conds.append(spend >= min_amount)
+    if max_amount is not None:
+        conds.append(spend <= max_amount)
+
+    def query(*cols):
+        return (select(*cols).select_from(ClubMember).join(Person, Person.id == ClubMember.person_id)
+                .outerjoin(buys, buys.c.person_id == Person.id).where(*conds))
+
+    # per-tier counts ignore the tier filter itself, so every tier button shows what it would list
+    counts = dict((await session.execute(query(ClubMember.tier_id, func.count()).group_by(ClubMember.tier_id))).all())
+    ts = await svc.tiers(session)
+    stmt = query(ClubMember, Person, spend.label("spend"), buys.c.last_at)
     if tier_id:
         stmt = stmt.where(ClubMember.tier_id == tier_id)
-    if q:
-        stmt = stmt.where(or_(Person.display_name.ilike(f"%{q}%"), ClubMember.member_no.ilike(f"%{q}%")))
-    total = (await session.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
-    rows = (await session.execute(stmt.order_by(ClubMember.spend_12m.desc()).limit(50).offset((page - 1) * 50))).all()
-    tiers = {t.id: t.name for t in await svc.tiers(session)}
-    out = []
-    for m, p in rows:
-        last = (await session.execute(select(func.max(PipelineItem.won_at)).where(PipelineItem.person_id == p.id, PipelineItem.status == "won"))).scalar_one()
-        out.append({"id": str(m.id), "person_id": str(p.id), "name": p.display_name, "member_no": m.member_no, "tier": tiers[m.tier_id], "points_available": m.points_available,
-                    "points_pending": m.points_pending, "wallet_balance": m.wallet_balance, "spend_12m": m.spend_12m, "last_purchase_at": last, "joined_via": m.joined_via})
-    return {"total": total, "items": out}
+    total = counts.get(tier_id, 0) if tier_id else sum(counts.values())
+    rows = (await session.execute(stmt.order_by(spend.desc(), ClubMember.member_no).limit(50).offset((max(page, 1) - 1) * 50))).all()
+    names = {t.id: t.name for t in ts}
+    out = [{"id": str(m.id), "person_id": str(p.id), "name": p.display_name, "member_no": m.member_no, "tier": names[m.tier_id],
+            "points_available": m.points_available, "points_pending": m.points_pending, "wallet_balance": m.wallet_balance,
+            "spend_12m": m.spend_12m, "spend": int(sp or 0), "last_purchase_at": last, "joined_via": m.joined_via} for m, p, sp, last in rows]
+    return {"total": total, "page_size": 50, "tiers": [{"id": str(t.id), "name": t.name, "count": counts.get(t.id, 0)} for t in ts], "items": out}
 
 
 @router.get("/members/{mid}")

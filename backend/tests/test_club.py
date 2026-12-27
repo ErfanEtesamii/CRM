@@ -511,3 +511,32 @@ def test_yearly_occasion_campaign_due_once_per_jalali_year():
     assert not _yearly_due(yalda, noon, noon.replace(hour=10))            # already ran this year
     assert _yearly_due(yalda, datetime(2025, 12, 21, 8, 0, tzinfo=timezone.utc), noon)   # last run was last Yalda
     assert not _yearly_due(yalda, None, datetime(2026, 12, 22, 8, 0, tzinfo=timezone.utc))
+
+
+async def test_member_list_filters_and_pages(client, sm, make_user):
+    await make_user("boss@x.ir", role="owner")
+    async with sm() as s:
+        pl, st = await base(s)
+        for i, amount in enumerate((5_000_000, 40_000_000)):
+            p = await person(s, mobile=f"0912111000{i}")
+            it = await won(s, pl, st, p, amount)
+            await club.on_deal_won(s, it)
+        await s.commit()
+    r = await client.post("/api/v1/auth/login", json={"email": "boss@x.ir", "password": PASSWORD})
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+    async def get(**params):
+        r = await client.get("/api/v1/club/members", params=params, headers=h)
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    all_ = await get()
+    assert all_["total"] == 2 and all_["tiers"][0]["count"] == 2
+    assert [m["spend"] for m in all_["items"]] == [40_000_000, 5_000_000]
+    assert (await get(tier_id=all_["tiers"][1]["id"]))["total"] == 0
+    assert (await get(min_amount=10_000_000))["total"] == 1
+    assert (await get(max_amount=10_000_000))["total"] == 1
+    today = date.today()
+    assert (await get(date_from=str(today - timedelta(days=2)), date_to=str(today + timedelta(days=1))))["total"] == 2
+    assert (await get(date_to=str(today - timedelta(days=2))))["total"] == 0
+    assert (await get(page=2))["items"] == []
