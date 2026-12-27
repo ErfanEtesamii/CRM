@@ -5,11 +5,12 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, Columns3, Filter, Plus, Star, UserCheck, UserPlus, Users, UsersRound, UserX } from "lucide-react";
+import { Building2, ChevronLeft, ChevronRight, Columns3, Filter, Plus, Star, UserCheck, UserPlus, Users, UsersRound, UserX } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
 import { jDate } from "@/lib/jalali";
-import { Badge, Button, Card, Empty, Glance, Input, Modal, Num, Select } from "@/components/ui";
+import { Badge, Button, Card, cn, Empty, ErrorState, Glance, ListSkeleton, Modal, Num, SearchInput, Select } from "@/components/ui";
+import { SegTabs } from "@/components/ui/seg-tabs";
 import FilterBuilder from "@/components/filter-builder";
 import ContactForm from "@/components/people/contact-form";
 import SendDialog from "@/components/sms/send-dialog";
@@ -27,6 +28,18 @@ const DEFAULT_COLS: Record<Entity, string[]> = {
   company: ["title", "mobile", "industry", "city", "groups", "owner", "created_at"],
 };
 const emptyFilter = { op: "and" as const, items: [] as any[] };
+
+const AVATAR_TONES = ["bg-brand-soft text-brand", "bg-success-soft text-success", "bg-warning-soft text-warning", "bg-info-soft text-info", "bg-purple-soft text-purple"];
+
+/** Initials circle; the colour is derived from the name so a contact keeps it across pages. */
+function Avatar({ name, small }: { name: string; small?: boolean }) {
+  const words = (name || "").trim().split(/\s+/).filter(Boolean);
+  const initials = words.length > 1 ? `${words[0][0]}\u200c${words[words.length - 1][0]}` : (words[0]?.[0] ?? "؟");
+  const tone = AVATAR_TONES[Array.from(name || "").reduce((n, ch) => n + ch.charCodeAt(0), 0) % AVATAR_TONES.length];
+  return <span aria-hidden className={cn("flex shrink-0 items-center justify-center rounded-full font-bold", tone, small ? "h-6 w-6 text-[10px]" : "h-9 w-9 text-xs")}>{initials}</span>;
+}
+
+const none = <span className="text-hint/60">—</span>;
 
 function loadCols(e: Entity) {
   try { return JSON.parse(localStorage.getItem(`crm.cols.${e}`) || "null") || DEFAULT_COLS[e]; } catch { return DEFAULT_COLS[e]; }
@@ -96,16 +109,23 @@ function PeopleList() {
 
   const cell = (it: any, c: string) => {
     switch (c) {
-      case "title": return <Link className="font-medium text-brand hover:underline" href={`${base}/${it.id}`}>{it.title}{it.vip && <Star size={12} className="mr-1 inline text-warning" aria-label="VIP" />}</Link>;
-      case "mobile": return <span dir="ltr">{faDigits(it.mobile)}</span>;
-      case "companies": return (it.companies ?? []).map((c: any) => c.name).join("، ");
-      case "groups": return <div className="flex flex-wrap gap-1">{(it.groups ?? []).map((g: any) => <Badge key={g.id}>{g.name}</Badge>)}</div>;
-      case "created_at": return jDate(it.created_at);
-      case "last_purchase_at": return it.last_purchase_at ? jDate(it.last_purchase_at) : "—";
-      case "ltv": return it.ltv ? money(it.ltv) : "—";
-      case "auto_code": return faDigits(it.auto_code);
-      case "club_tier": return it.club_tier ?? "—";
-      default: return it[c] ?? "—";
+      case "title": return (
+        <div className="flex items-center gap-3">
+          <Avatar name={it.title} />
+          <Link className="max-w-[18rem] truncate font-bold text-text transition hover:text-brand hover:underline" title={it.title} href={`${base}/${it.id}`}><bdi>{it.title}</bdi></Link>
+          {it.vip && <Star size={13} className="shrink-0 fill-current text-warning" aria-label="VIP" />}
+        </div>
+      );
+      case "mobile": return it.mobile ? <a href={`tel:${it.mobile}`} dir="ltr" className="whitespace-nowrap tracking-wide hover:text-brand">{faDigits(it.mobile)}</a> : none;
+      case "companies": return (it.companies ?? []).map((c: any) => c.name).join("، ") || none;
+      case "groups": return it.groups?.length ? <div className="flex flex-wrap gap-1">{it.groups.map((g: any) => <Badge key={g.id} tone="brand">{g.name}</Badge>)}</div> : none;
+      case "owner": return it.owner ? <span className="flex items-center gap-2 whitespace-nowrap"><Avatar name={it.owner} small />{it.owner}</span> : <Badge tone="warning">بی‌مسئول</Badge>;
+      case "created_at": return <span className="whitespace-nowrap text-hint">{jDate(it.created_at)}</span>;
+      case "last_purchase_at": return it.last_purchase_at ? <span className="whitespace-nowrap">{jDate(it.last_purchase_at)}</span> : none;
+      case "ltv": return it.ltv ? <span className="whitespace-nowrap font-bold">{money(it.ltv)}</span> : none;
+      case "auto_code": return <span className="text-hint">{faDigits(it.auto_code)}</span>;
+      case "club_tier": return it.club_tier ? <Badge tone="warning">{it.club_tier}</Badge> : none;
+      default: return it[c] || none;
     }
   };
 
@@ -121,14 +141,11 @@ function PeopleList() {
           { label: "مال من", value: <Num>{faDigits(st.mine ?? 0)}</Num>, icon: UserCheck, tone: "info", zero: !st.mine },
           { label: "گروه", value: <Num>{faDigits(Array.isArray(groups.data) ? groups.data.length : 0)}</Num>, icon: UsersRound, tone: "neutral", zero: !(Array.isArray(groups.data) && groups.data.length) },
         ] }] : []} />
-      <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" className="flex rounded-lg border bg-card p-0.5 ">
-          {(["person", "company"] as Entity[]).map((e) => (
-            <button key={e} role="tab" aria-selected={entity === e} onClick={() => router.push(e === "person" ? "/people" : "/people?tab=companies")}
-              className={`rounded-md px-3 py-1 text-sm ${entity === e ? "bg-accent text-on-accent" : ""}`}>{e === "person" ? "اشخاص" : "شرکت‌ها"}</button>
-          ))}
-        </div>
-        <Input className="w-56" placeholder="جستجو با نام، موبایل، کد…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} aria-label="جستجو در فهرست" />
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card p-3 shadow-sm">
+        <SegTabs items={[{ key: "person", label: "اشخاص", icon: Users }, { key: "company", label: "شرکت‌ها", icon: Building2 }]}
+          value={entity} onChange={(e) => router.push(e === "person" ? "/people" : "/people?tab=companies")} />
+        <SearchInput className="min-w-[14rem] flex-1" placeholder="جستجو با نام، موبایل، کد…" value={q} aria-label="جستجو در فهرست"
+          onChange={(e) => { setQ(e.target.value); setPage(1); }} onClear={() => { setQ(""); setPage(1); }} />
         <Select className="w-40" value={group} onChange={(e) => { setGroup(e.target.value); setPage(1); }} aria-label="گروه">
           <option value="">همه گروه‌ها</option>
           {(groups.data ?? []).map((g: any) => <option key={g.id} value={g.id}>{g.name} ({faDigits(g.count)})</option>)}
@@ -140,8 +157,8 @@ function PeopleList() {
           <option value="">نماهای ذخیره‌شده</option>
           {(views.data ?? []).map((v: any) => <option key={v.id} value={v.id}>{v.name}</option>)}
         </Select>
-        <Button variant="outline" onClick={() => setShowFilter((x) => !x)}><Filter size={16} /> فیلتر پیشرفته{activeFilter ? ` (${faDigits(filter.items.length)})` : ""}</Button>
-        <Button variant="ghost" onClick={() => setColsOpen(true)} aria-label="ستون‌ها"><Columns3 size={16} /></Button>
+        <Button variant={activeFilter || showFilter ? "secondary" : "outline"} onClick={() => setShowFilter((x) => !x)}><Filter size={16} /> فیلتر پیشرفته{activeFilter ? ` (${faDigits(filter.items.length)})` : ""}</Button>
+        <Button variant="outline" className="px-3" onClick={() => setColsOpen(true)} aria-label="ستون‌ها" title="ستون‌ها"><Columns3 size={16} /></Button>
       </div>
       {showFilter && (
         <Card className="space-y-2">
@@ -151,8 +168,8 @@ function PeopleList() {
         </Card>
       )}
       {sel.length > 0 && (
-        <Card className="flex flex-wrap items-center gap-2 py-2">
-          <span className="text-sm">{faDigits(sel.length)} مورد انتخاب شده</span>
+        <div className="sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-xl border border-accent bg-card p-3 shadow-md">
+          <span className="me-2 text-sm font-bold">{faDigits(sel.length)} مورد انتخاب شده</span>
           <Button variant="outline" onClick={() => setBulk("add_group")}>افزودن به گروه</Button>
           <Button variant="outline" onClick={() => setBulk("change_owner")}>تغییر مسئول</Button>
           <Button variant="outline" onClick={() => runBulk("set_vip")}>VIP</Button>
@@ -165,43 +182,48 @@ function PeopleList() {
           )}
           {entity === "person" && sel.length === 2 && <Button variant="outline" onClick={() => router.push(`/merge?entity=person&a=${sel[0]}&b=${sel[1]}`)}>ادغام این دو</Button>}
           <Button variant="danger" onClick={() => confirm("موارد انتخاب‌شده حذف شوند؟") && runBulk("delete")}>حذف</Button>
-        </Card>
+          <Button variant="ghost" className="ms-auto" onClick={() => setSel([])}>لغو انتخاب</Button>
+        </div>
       )}
       {msg && <p role="status" className="text-sm text-hint">{msg}</p>}
-      <Card className="overflow-x-auto p-0">
-        {items.length === 0 && !list.isLoading ? (
-          <Empty title={entity === "person" ? "هنوز شخصی اینجا نیست" : "هنوز شرکتی اینجا نیست"} hint="با دکمه بالا اضافه کنید یا از «تنظیمات › ورود اطلاعات» فایل اکسل بارگذاری کنید." />
+      <section className="overflow-hidden rounded-xl border border-line bg-card shadow-sm">
+        {list.isError ? <ErrorState onRetry={() => list.refetch()} /> : list.isLoading ? <div className="p-4"><ListSkeleton rows={8} /></div> : items.length === 0 ? (
+          q || group || activeFilter
+            ? <Empty title="موردی پیدا نشد" hint="عبارت جستجو، گروه یا فیلتر را تغییر دهید." />
+            : <Empty title={entity === "person" ? "هنوز شخصی اینجا نیست" : "هنوز شرکتی اینجا نیست"} hint="با دکمه بالا اضافه کنید یا از «تنظیمات › ورود اطلاعات» فایل اکسل بارگذاری کنید." />
         ) : (
-          <table className="w-full text-sm">
-            <thead className="bg-card text-hint ">
-              <tr>
-                <th className="w-8 p-3"><input type="checkbox" aria-label="انتخاب همه" checked={visibleIds.length > 0 && visibleIds.every((i: string) => sel.includes(i))}
-                  onChange={(e) => setSel(e.target.checked ? Array.from(new Set([...sel, ...visibleIds])) : sel.filter((s) => !visibleIds.includes(s)))} /></th>
-                {cols.map((c) => <th key={c} className="p-3 text-right font-medium">{COLS[entity].find((x) => x[0] === c)?.[1]}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((it: any, i: number) => it.masked ? (
-                <tr key={`m${i}`} className="border-t text-hint"><td /><td className="p-3" colSpan={cols.length}>{it.title} <Badge>پنهان</Badge></td></tr>
-              ) : (
-                <tr key={it.id} className="border-t hover:bg-ov ">
-                  <td className="p-3"><input type="checkbox" aria-label={`انتخاب ${it.title}`} checked={sel.includes(it.id)}
-                    onChange={(e) => setSel(e.target.checked ? [...sel, it.id] : sel.filter((s) => s !== it.id))} /></td>
-                  {cols.map((c) => <td key={c} className="p-3">{cell(it, c)}</td>)}
+          <div className="overflow-x-auto p-2">
+            <table className="w-full text-sm">
+              <thead>
+                <tr>
+                  <th className="w-10"><input type="checkbox" aria-label="انتخاب همه" checked={visibleIds.length > 0 && visibleIds.every((i: string) => sel.includes(i))}
+                    onChange={(e) => setSel(e.target.checked ? Array.from(new Set([...sel, ...visibleIds])) : sel.filter((s) => !visibleIds.includes(s)))} /></th>
+                  {cols.map((c) => <th key={c}>{COLS[entity].find((x) => x[0] === c)?.[1]}</th>)}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {items.map((it: any, i: number) => it.masked ? (
+                  <tr key={`m${i}`} className="text-hint"><td /><td colSpan={cols.length}>{it.title} <Badge>پنهان</Badge></td></tr>
+                ) : (
+                  <tr key={it.id} className={cn(sel.includes(it.id) && "!bg-brand-soft")}>
+                    <td><input type="checkbox" aria-label={`انتخاب ${it.title}`} checked={sel.includes(it.id)}
+                      onChange={(e) => setSel(e.target.checked ? [...sel, it.id] : sel.filter((s) => s !== it.id))} /></td>
+                    {cols.map((c) => <td key={c}>{cell(it, c)}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
-      </Card>
-      <div className="flex items-center justify-between text-sm text-hint">
-        <span>{faDigits(list.data?.total ?? 0)} مورد</span>
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>قبلی</Button>
-          <span>صفحه {faDigits(page)} از {faDigits(pages)}</span>
-          <Button variant="ghost" disabled={page >= pages} onClick={() => setPage(page + 1)}>بعدی</Button>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2.5 text-sm text-hint">
+          <span>{faDigits(list.data?.total ?? 0)} مورد</span>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronRight size={14} aria-hidden /> قبلی</Button>
+            <span className="rounded-md bg-card2 px-3 py-1 text-xs font-bold text-text">صفحه {faDigits(page)} از {faDigits(pages)}</span>
+            <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => setPage(page + 1)}>بعدی <ChevronLeft size={14} aria-hidden /></Button>
+          </div>
         </div>
-      </div>
+      </section>
       <ContactForm entity={entity} open={create} onClose={() => setCreate(false)} onSaved={(id) => router.push(`${base}/${id}`)} />
       <Modal open={colsOpen} onClose={() => setColsOpen(false)} title="ستون‌ها">
         {COLS[entity].map(([k, l]) => (
