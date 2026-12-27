@@ -384,30 +384,40 @@ function OwnerDay({ owner, date, setDate, draft, skipId }: { owner: string; date
           ))}
         </div>
       )}
-      <div className="relative mr-10 border-r border-line" style={{ height: dayHeight }}>
-        {hours.map((h, i) => (
-          <div key={h} className="absolute inset-x-0 border-t border-line/60" style={{ top: i * PX_PER_HOUR }}>
-            <span className="absolute -top-2 -right-10 w-9 text-left text-[10px] text-hint">{faDigits(h)}:۰۰</span>
-          </div>
-        ))}
-        {blocks.map((b: any) => {
-          const top = ((mins(b.due_time) - 8 * 60) / 60) * PX_PER_HOUR;
-          if (top < -8 || top > dayHeight) return null;
-          const { col, cols } = layout.get(b) ?? { col: 0, cols: 1 };
-          const widthPct = 100 / cols;
-          const isClash = !b.draft && clash(b);
-          return (
-            <div key={b.id} data-testid={b.draft ? "draft-block" : undefined}
-              className={cn("absolute overflow-hidden rounded-lg px-1.5 py-0.5 shadow-sm ring-1 ring-inset transition",
-                b.draft ? "z-10 border-2 border-dashed border-brand bg-brand-soft text-brand ring-0" :
-                isClash ? "bg-danger-soft text-danger ring-danger-solid/20" : "bg-info-soft text-info ring-info/20")}
-              style={{ top, height: Math.max((b.duration_min / 60) * PX_PER_HOUR, 18), right: `calc(${col * widthPct}% + ${col ? 2 : 0}px)`, width: `calc(${widthPct}% - 2px)` }}>
-              <p className="truncate text-[10.5px] font-bold leading-tight"><bdi dir="ltr">{faDigits(b.due_time)}</bdi></p>
-              <p className="truncate text-[10.5px] leading-tight">{b.title}</p>
+      {(() => {
+        const MIN_COL = 68; // px - narrower than this and the time/title stop being readable
+        const maxCols = Math.max(1, ...blocks.map((b: any) => layout.get(b)?.cols ?? 1));
+        const trackWidth = maxCols * MIN_COL;
+        return (
+          <div className="overflow-x-auto overflow-y-hidden rounded-lg">
+            <div className="relative mr-10" style={{ height: dayHeight, width: trackWidth, minWidth: "100%" }}>
+              <div className="pointer-events-none absolute inset-y-0 right-0 border-r border-line" />
+              {hours.map((h, i) => (
+                <div key={h} className="absolute inset-x-0 border-t border-line/60" style={{ top: i * PX_PER_HOUR }}>
+                  <span className="absolute -top-2 -right-10 w-9 text-left text-[10px] text-hint">{faDigits(h)}:۰۰</span>
+                </div>
+              ))}
+              {blocks.map((b: any) => {
+                const top = ((mins(b.due_time) - 8 * 60) / 60) * PX_PER_HOUR;
+                if (top < -8 || top > dayHeight) return null;
+                const { col, cols } = layout.get(b) ?? { col: 0, cols: 1 };
+                const colWidth = trackWidth / cols;
+                const isClash = !b.draft && clash(b);
+                return (
+                  <div key={b.id} data-testid={b.draft ? "draft-block" : undefined} title={`${b.due_time} ${b.title}`}
+                    className={cn("absolute overflow-hidden rounded-lg px-1.5 py-0.5 shadow-sm ring-1 ring-inset transition",
+                      b.draft ? "z-10 border-2 border-dashed border-brand bg-brand-soft text-brand ring-0" :
+                      isClash ? "bg-danger-soft text-danger ring-danger-solid/20" : "bg-info-soft text-info ring-info/20")}
+                    style={{ top, height: Math.max((b.duration_min / 60) * PX_PER_HOUR, 18), right: col * colWidth + (col ? 2 : 0), width: colWidth - 2 }}>
+                    <p className="truncate text-[10.5px] font-bold leading-tight"><bdi dir="ltr">{faDigits(b.due_time)}</bdi></p>
+                    <p className="truncate text-[10.5px] leading-tight">{b.title}</p>
+                  </div>
+                );
+              })}
             </div>
-          );
-        })}
-      </div>
+          </div>
+        );
+      })()}
     </aside>
   );
 }
