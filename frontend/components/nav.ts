@@ -1,4 +1,4 @@
-import { Hash, BarChart3, CalendarCheck, Contact, Copy, FileCog, FileSpreadsheet, FileUp, Gift, Handshake, History, Home, KeySquare, Landmark, LifeBuoy, MessageSquare, Package, PackageCheck, PlugZap, Settings, ShieldCheck, Sparkles, Tags, Users, Users2, Workflow, type LucideIcon } from "lucide-react";
+import { BookOpen, ClipboardList, KanbanSquare, Magnet, Receipt, StickyNote, Store, Target, Hash, BarChart3, CalendarCheck, Contact, Copy, FileCog, FileSpreadsheet, FileUp, Gift, Handshake, History, Home, KeySquare, Landmark, LifeBuoy, MessageSquare, Package, PackageCheck, PlugZap, Settings, ShieldCheck, Sparkles, Tags, Users, Users2, Workflow, type LucideIcon } from "lucide-react";
 
 import { hubPaths } from "@/components/shell/hubs";
 
@@ -8,14 +8,29 @@ export type NavGroup = { key: string; label: string; items: NavItem[] };
 // Every existing route is still reachable; settings pages live under the /settings hub.
 export const NAV_GROUPS: NavGroup[] = [
   { key: "main", label: "", items: [
-    { href: "/", label: "امروز", icon: Home, match: hubPaths("today") },
-    { href: "/deals", label: "فروش", icon: Handshake, match: [...hubPaths("sales"), "/forecast"] },
-    { href: "/people", label: "مشتریان", icon: Contact, match: [...hubPaths("customers"), "/companies", "/club-admin"] },
+    { href: "/", label: "امروز", icon: Home, },
+    { href: "/deals", label: "فروش", icon: Handshake, match: ["/deals", "/forecast"] },
+    { href: "/people", label: "مشتریان", icon: Contact, match: ["/people", "/companies", "/settings/club"] },
     { href: "/order-automation", label: "سفارش‌ها", icon: PackageCheck },
     { href: "/sms", label: "پیامک", icon: MessageSquare, match: ["/sms", "/settings/sms"] },
-    { href: "/tickets", label: "پشتیبانی", icon: LifeBuoy, match: hubPaths("support") },
+    { href: "/tickets", label: "پشتیبانی", icon: LifeBuoy, },
     { href: "/analytics", label: "گزارش‌ها", icon: BarChart3, match: ["/analytics"] },
-    { href: "/settings", label: "تنظیمات", icon: Settings, match: ["/settings", "/pipelines", ...hubPaths("connections")] },
+    { href: "/settings", label: "تنظیمات", icon: Settings, match: ["/settings", "/pipelines"] },
+  ] },
+  // everything else is one tap away, folded under «بیشتر»
+  { key: "more", label: "بیشتر", items: [
+    { href: "/activities", label: "فعالیت‌ها", icon: CalendarCheck },
+    { href: "/notes", label: "یادداشت‌ها", icon: StickyNote },
+    { href: "/cases", label: "کارت‌ها", icon: KanbanSquare },
+    { href: "/finance", label: "صورت‌های مالی", icon: Receipt },
+    { href: "/club-admin", label: "باشگاه", icon: Gift },
+    { href: "/club-admin/in-person", label: "فروش حضوری", icon: Store },
+    { href: "/acquisition", label: "جذب مشتری", icon: Magnet },
+    { href: "/forms", label: "فرم‌های وب", icon: ClipboardList },
+    { href: "/warranty", label: "گارانتی", icon: ShieldCheck },
+    { href: "/surveys", label: "نظرسنجی‌ها", icon: Target },
+    { href: "/api-panel", label: "اتصال‌ها", icon: PlugZap, match: hubPaths("connections") },
+    { href: "/help", label: "آموزش", icon: BookOpen },
   ] },
 ];
 
@@ -41,8 +56,9 @@ export function applyMenu(groups: NavGroup[], prefs?: MenuPrefs | null): NavGrou
 
 const under = (path: string, base: string) => path === base || (base !== "/" && path.startsWith(`${base}/`));
 export function isActive(path: string, it: NavItem) {
-  // /settings/sms and /settings/club belong to the SMS and customer panels, not to «تنظیمات»
-  if (it.href === "/settings" && (under(path, "/settings/sms") || under(path, "/settings/club"))) return false;
+  // some /settings pages belong to the SMS, customer and connection entries, not to «تنظیمات»
+  if (it.href === "/settings" && ["/settings/sms", "/settings/club", ...hubPaths("connections")].some((p) => under(path, p))) return false;
+  if (it.href === "/club-admin" && under(path, "/club-admin/in-person")) return false;
   return (it.match ?? [it.href]).some((m) => under(path, m));
 }
 

@@ -1,12 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { LogOut, ShieldCheck } from "lucide-react";
+import { Bell, Globe2, Laptop, Lock, LogOut, ShieldCheck } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, toAsciiDigits } from "@/lib/fa";
 import { ago } from "@/lib/jalali";
 import { Button, Card, Empty, Info, Input, Switch } from "@/components/ui";
 import { PageHeader } from "@/components/ui/page-header";
+
+const Ico = ({ icon: I, tone }: { icon: any; tone: string }) => <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-on-accent" style={{ background: tone }}><I size={16} aria-hidden /></span>;
 
 export default function SecurityPage() {
   const qc = useQueryClient();
@@ -34,14 +36,14 @@ export default function SecurityPage() {
     <div className="max-w-4xl space-y-3 pb-24">
       <PageHeader title="امنیت" description="محدودکردن ورود به آی‌پی‌های مشخص، اعلان رویدادهای امنیتی، قفل حساب و مدیریت نشست‌های فعال." />
 
-      <Card title={<>آی‌پی‌های مجاز <Info text="اگر فهرست خالی باشد ورود از همه‌جا مجاز است. هر خط یک آی‌پی یا بازه مثل 192.168.1.0/24" /></>}
+      <Card title={<><Ico icon={Globe2} tone="var(--accent-2)" />آی‌پی‌های مجاز <Info text="اگر فهرست خالی باشد ورود از همه‌جا مجاز است. هر خط یک آی‌پی یا بازه مثل 192.168.1.0/24" /></>}
         summary={sec.data.ip_allowlist.length ? `${faDigits(sec.data.ip_allowlist.length)} نشانی مجاز` : "بدون محدودیت"}>
         <textarea dir="ltr" rows={4} aria-label="آی‌پی‌های مجاز" placeholder="192.168.1.0/24" className="w-full rounded-xl border border-line bg-field p-3 font-mono text-sm" value={ips} onChange={(e) => setIps(e.target.value)} />
         <div className="mt-3"><Button variant="outline" onClick={test}>آزمایش آی‌پی فعلی من</Button></div>
       </Card>
 
       <div className="grid items-start gap-3 md:grid-cols-2">
-        <Card title="اعلان‌های امنیتی" summary={`${faDigits(sec.data.notify_on.length)} رویداد به مدیر خبر داده می‌شود`}>
+        <Card title={<><Ico icon={Bell} tone="var(--accent)" />اعلان‌های امنیتی</>} summary={`${faDigits(sec.data.notify_on.length)} رویداد به مدیر خبر داده می‌شود`}>
           <div className="space-y-2">
             {Object.entries(sec.data.events).map(([k, l]) => (
               <div key={k} className="flex items-center gap-3 rounded-xl bg-ov px-3 py-2.5 text-sm">
@@ -50,7 +52,7 @@ export default function SecurityPage() {
             ))}
           </div>
         </Card>
-        <Card title="قفل حساب" summary={`پس از ${faDigits(sec.data.max_failed_logins)} ورود ناموفق`}>
+        <Card title={<><Ico icon={Lock} tone="var(--purple)" />قفل حساب</>} summary={`پس از ${faDigits(sec.data.max_failed_logins)} ورود ناموفق`}>
           <label className="block text-sm">حداکثر ورود ناموفق پیش از قفل شدن
             <Input className="mt-2 w-28 text-center text-lg font-extrabold" value={faDigits(maxFail)} onChange={(e) => setMaxFail(Number(toAsciiDigits(e.target.value)) || 3)} /></label>
         </Card>
@@ -61,7 +63,7 @@ export default function SecurityPage() {
         {msg && <p role="status" className="rounded-lg bg-brand-soft px-3 py-1.5 text-sm text-brand">{msg}</p>}
       </div>
 
-      <Card title="نشست‌های فعال">
+      <Card title={<><Ico icon={Laptop} tone="var(--green-deco)" />نشست‌های فعال</>}>
         {list.length === 0 ? <Empty title="نشست فعالی نیست" /> : (
           <ul className="space-y-2">
             {list.map((s: any) => (

@@ -32,21 +32,29 @@ function ThemeToggle() {
 function NavList({ path, collapsed, onNavigate, menu }: { path: string; collapsed?: boolean; onNavigate?: () => void; menu?: MenuPrefs | null }) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   useEffect(() => { try { setOpen(JSON.parse(localStorage.getItem("faraz-nav") ?? "{}")); } catch { /* ignore */ } }, []);
-  const toggle = (k: string) => setOpen((o) => { const n = { ...o, [k]: !(o[k] ?? true) }; try { localStorage.setItem("faraz-nav", JSON.stringify(n)); } catch { /* ignore */ } return n; });
+  const toggle = (k: string) => setOpen((o) => { const n = { ...o, [k]: !(o[k] ?? k !== "more") }; try { localStorage.setItem("faraz-nav", JSON.stringify(n)); } catch { /* ignore */ } return n; });
   return (
     <nav className="rail-scroll flex-1 space-y-4 overflow-y-auto px-3 py-3" aria-label="منوی اصلی">
       {applyMenu(NAV_GROUPS, menu).map((g) => {
         const hasActive = g.items.some((i) => isActive(path, i));
-        const expanded = collapsed || hasActive || (open[g.key] ?? true);
+        const more = g.key === "more";
+        const expanded = more ? hasActive || (open[g.key] ?? false) : collapsed || hasActive || (open[g.key] ?? true);
         const single = g.items.length === 1;
         return (
           <div key={g.key}>
-            {!collapsed && !single && g.label && (
+            {more && (
+              <button onClick={() => toggle(g.key)} aria-expanded={expanded} title={collapsed ? g.label : undefined}
+                className={cn("flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-sm text-rail-text transition hover:bg-rail-hover hover:text-rail-fg", collapsed && "justify-center")}>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rail-hover"><Ellipsis size={17} aria-hidden /></span>
+                {!collapsed && <><span className="flex-1 text-start">{g.label}</span><ChevronDown size={14} aria-hidden className={cn("transition", !expanded && "rotate-90")} /></>}
+              </button>
+            )}
+            {!more && !collapsed && !single && g.label && (
               <button onClick={() => toggle(g.key)} aria-expanded={expanded} className="mb-1.5 flex w-full items-center gap-2 px-2 text-[11px] font-extrabold tracking-wide text-rail-text opacity-60 transition hover:text-rail-text">
                 <span>{g.label}</span><span className="h-px flex-1 bg-rail-on" aria-hidden /><ChevronDown size={12} aria-hidden className={cn("transition", !expanded && "-rotate-90")} />
               </button>
             )}
-            {collapsed && !single && g.label && <div className="mx-3 mb-2 h-px bg-rail-on" aria-hidden />}
+            {!more && collapsed && !single && g.label && <div className="mx-3 mb-2 h-px bg-rail-on" aria-hidden />}
             {expanded && (
               <ul className="space-y-1">
                 {g.items.map((it) => {
@@ -54,9 +62,11 @@ function NavList({ path, collapsed, onNavigate, menu }: { path: string; collapse
                   return (
                     <li key={it.href}>
                       <Link href={it.href} onClick={onNavigate} aria-current={on ? "page" : undefined} title={collapsed ? it.label : undefined}
-                        className={cn("flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm transition", collapsed && "justify-center px-0",
-                          on ? "bg-rail-on font-bold text-rail-fg" : "text-rail-text hover:bg-rail-hover hover:text-rail-fg")}>
-                        <it.icon size={18} aria-hidden className={cn("shrink-0", on && "text-accent")} />
+                        className={cn("group relative flex min-h-11 items-center gap-3 rounded-xl px-2 text-sm transition duration-200", collapsed && "justify-center",
+                          on ? "font-bold text-rail-fg shadow-sm" : "text-rail-text hover:bg-rail-hover hover:text-rail-fg")}
+                        style={on ? { background: "linear-gradient(270deg, color-mix(in srgb, var(--accent) 26%, transparent), rgba(255,255,255,.06))" } : undefined}>
+                        {on && <span className="absolute inset-y-2.5 -right-3 w-1 rounded-full bg-accent" aria-hidden />}
+                        <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition duration-200 group-hover:scale-105", on ? "bg-accent text-on-accent shadow-md" : "bg-rail-hover")}><it.icon size={17} aria-hidden /></span>
                         {!collapsed && <span className="truncate">{it.label}</span>}
                       </Link>
                     </li>
@@ -120,8 +130,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen">
-      <aside className={cn("fixed inset-y-0 right-0 z-30 hidden flex-col border-l border-line bg-rail text-rail-text transition-[width] duration-300 ease-out lg:flex", collapsed ? "w-[76px]" : "w-[264px]")}
->
+      <aside className={cn("fixed inset-y-0 right-0 z-30 hidden flex-col border-l border-rail-hover bg-rail text-rail-text shadow-lg transition-[width] duration-300 ease-out lg:flex", collapsed ? "w-[76px]" : "w-[264px]")}
+        style={{ background: "linear-gradient(180deg, var(--rail) 0%, color-mix(in srgb, var(--rail) 82%, black) 100%)" }}>
         <CompanySwitcher collapsed={collapsed} />
         <NavList path={path} collapsed={collapsed} menu={me.data?.settings?.menu} />
         <UserCard me={me.data} collapsed={collapsed} />

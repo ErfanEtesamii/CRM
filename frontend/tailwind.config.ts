@@ -29,7 +29,7 @@ export default {
       },
       borderColor: { DEFAULT: v("border") },
       ringColor: { DEFAULT: v("accent") },
-      borderRadius: { sm: "6px", md: "8px", lg: "10px", xl: "12px", "2xl": "12px", "3xl": "14px" },
+      borderRadius: { sm: "10px", md: "12px", lg: "16px", xl: "22px" },
       boxShadow: { sm: v("shadow-1"), DEFAULT: v("shadow-1"), md: v("shadow-2"), lg: v("shadow-2"), xl: v("shadow-2"), pop: v("lift-pop"), lift: v("lift-sm") },
       transitionTimingFunction: { out: "cubic-bezier(.2,.8,.2,1)" },
       keyframes: {

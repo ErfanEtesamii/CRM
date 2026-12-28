@@ -106,10 +106,10 @@ export function Card({ className, children, title, action, tone = "base", footer
 }) {
   const [open, setOpen] = useState(false);
   if (summary !== undefined) return (
-    <section className={cn("rounded-xl border border-line bg-card", className, "!space-y-0")}>
+    <section className={cn("rounded-2xl border border-line bg-card shadow-sm", className, "!space-y-0")}>
       <header className="flex min-h-14 items-center gap-3 px-4 py-2">
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-bold">{title}</h2>
+          <h2 className="title-bar flex items-center gap-2 text-sm font-extrabold">{title}</h2>
           <p className="truncate text-xs text-hint">{summary}</p>
         </div>
         {action}
@@ -121,7 +121,7 @@ export function Card({ className, children, title, action, tone = "base", footer
   );
   return (
     <section className={cn("rounded-xl p-4 md:p-5 max-sm:p-3.5",
-      tone === "base" && "border border-line bg-card", tone === "raised" && "border border-line bg-card2 shadow-md", tone === "flat" && "border border-line bg-transparent", className)}>
+      tone === "base" && "border border-line bg-card shadow-sm", tone === "raised" && "border border-line bg-card2 shadow-md", tone === "flat" && "border border-line bg-transparent", className)}>
       {(title || action) && (
         <header className="mb-3 flex items-center gap-2">
           {title && <h2 className="title-bar flex-1 text-sm font-extrabold">{title}</h2>}

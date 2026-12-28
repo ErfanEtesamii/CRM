@@ -29,7 +29,7 @@ export default function BoardGlance({ kind, pipelineId, quick, setQuick, refresh
 }) {
   const g = useQuery<any>({ queryKey: ["board-glance", pipelineId, refreshKey], queryFn: () => api(`/pipelines/${pipelineId}/glance`) });
   const d = g.data;
-  if (!d) return <div className="h-9 rounded-lg skeleton" aria-hidden />;
+  if (!d) return <div className="h-[58px] rounded-2xl skeleton" aria-hidden />;
   const flip = (k: keyof Quick) => setQuick({ ...quick, [k]: !quick[k] });
   const deal = kind === "deal";
   const tiles: T[] = [
@@ -49,14 +49,18 @@ export default function BoardGlance({ kind, pipelineId, quick, setQuick, refresh
         const zero = t.value === 0;
         const body = (
           <>
-            <span className="text-xs text-hint">{t.label}</span>
-            <span className={cn("num whitespace-nowrap font-bold", t.value === -1 ? "text-sm" : "text-base", zero ? "text-hint" : t.tone === "text-brand" || t.tone === "text-info" ? "text-text" : t.tone)}>{t.value === -1 ? t.hint : faDigits(t.value)}</span>
+            <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ov", zero ? "text-hint" : t.tone)} aria-hidden><t.icon size={16} /></span>
+            <span className="min-w-0 leading-tight">
+              <span className="block whitespace-nowrap text-[11px] font-bold text-hint">{t.label}</span>
+              <span className={cn("num block whitespace-nowrap font-extrabold", t.value === -1 ? "text-sm" : "text-lg", zero ? "text-hint" : "text-text")}>{t.value === -1 ? t.hint : faDigits(t.value)}</span>
+              {t.value !== -1 && t.hint && <span className="block whitespace-nowrap text-[10.5px] text-hint">{t.hint}</span>}
+            </span>
           </>
         );
-        const cls = cn("inline-flex min-h-9 shrink-0 items-baseline gap-2 whitespace-nowrap rounded-lg border px-3 py-1 text-start transition", t.on ? "border-accent bg-brand-soft" : "border-line bg-card");
+        const cls = cn("flex min-w-[118px] flex-[1_0_auto] items-center gap-2 rounded-2xl border bg-card px-2.5 py-1.5 text-start shadow-sm transition", t.on ? "border-accent ring-2 ring-accent" : "border-line");
         return t.onClick
-          ? <button key={t.key} type="button" aria-pressed={t.on} onClick={t.onClick} title={t.value !== -1 && t.hint ? t.hint : "نمایش فقط همین‌ها"} className={cn(cls, "hover:border-accent")}>{body}</button>
-          : <div key={t.key} className={cls} title={t.value !== -1 ? t.hint : undefined}>{body}</div>;
+          ? <button key={t.key} type="button" aria-pressed={t.on} onClick={t.onClick} title="نمایش فقط همین‌ها" className={cn(cls, "hover:-translate-y-0.5 hover:border-accent")}>{body}</button>
+          : <div key={t.key} className={cls}>{body}</div>;
       })}
     </div>
   );

@@ -13,17 +13,24 @@ export function SourceDot({ source }: { source: string }) {
   return <span aria-hidden className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: colorOf(source) }} />;
 }
 
-const VALUE = { brand: "", accent: "", info: "", success: "text-success", danger: "text-danger" };
+const TILE = {
+  brand: "bg-brand-soft text-brand", accent: "bg-warning-soft text-warning", success: "bg-success-soft text-success",
+  danger: "bg-danger-soft text-danger", info: "bg-info-soft text-info",
+};
 
-export function Stat({ label, value, hint, tone = "brand", onClick }: {
-  icon?: LucideIcon; label: string; value: string; hint?: React.ReactNode; tone?: keyof typeof VALUE; onClick?: () => void;
+export function Stat({ icon: I, label, value, hint, tone = "brand", onClick }: {
+  icon: LucideIcon; label: string; value: string; hint?: React.ReactNode; tone?: keyof typeof TILE; onClick?: () => void;
 }) {
   const Tag = onClick ? "button" : "div";
   return (
-    <Tag onClick={onClick} className={cn("block w-full rounded-xl border border-line bg-card px-4 py-3 text-right", onClick && "transition hover:border-accent")}>
-      <span className="block text-xs text-hint">{label}</span>
-      <span className={cn("num mt-0.5 block truncate text-lg font-bold", VALUE[tone])}>{value}</span>
-      {hint && <span className="block text-xs text-hint">{hint}</span>}
+    <Tag onClick={onClick} className={cn("flex w-full items-start gap-3 rounded-2xl border border-line bg-card p-4 text-right shadow-sm",
+      onClick && "transition duration-200 hover:-translate-y-0.5 hover:shadow-md")}>
+      <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl", TILE[tone])}><I size={22} aria-hidden /></span>
+      <span className="min-w-0">
+        <span className="block text-xs text-hint">{label}</span>
+        <span className="mt-1 block truncate text-xl font-black">{value}</span>
+        {hint && <span className="mt-0.5 block text-xs text-hint">{hint}</span>}
+      </span>
     </Tag>
   );
 }

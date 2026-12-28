@@ -37,10 +37,10 @@ export default function LoginPage() {
 
   return (
     <main className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <section className="relative flex flex-col justify-between overflow-hidden p-8 text-[var(--panel-fg)] max-lg:hidden" style={{ background: "linear-gradient(160deg, var(--panel-a) 0%, var(--panel-b) 100%)" }}>
+      <section className="relative flex flex-col justify-between overflow-hidden p-8 text-[var(--rail-fg)] max-lg:hidden" style={{ background: "linear-gradient(160deg, var(--panel-a) 0%, var(--panel-b) 100%)" }}>
         <span aria-hidden className="pointer-events-none absolute -right-20 -top-28 h-[28rem] w-[28rem] rounded-full opacity-40 blur-3xl" style={{ background: "radial-gradient(circle, var(--accent), transparent 68%)" }} />
         <span aria-hidden className="pointer-events-none absolute -bottom-36 -left-20 h-[24rem] w-[24rem] rounded-full opacity-30 blur-3xl" style={{ background: "radial-gradient(circle, var(--teal), transparent 68%)" }} />
-        <span aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.04]" style={{ backgroundImage: "radial-gradient(var(--panel-fg) 1px, transparent 1px)", backgroundSize: "26px 26px" }} />
+        <span aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.04]" style={{ backgroundImage: "radial-gradient(var(--rail-fg) 1px, transparent 1px)", backgroundSize: "26px 26px" }} />
         <div className="relative flex items-center gap-3">
           <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent text-xl font-black text-on-accent shadow-lift" style={{ boxShadow: "0 10px 26px -8px var(--accent)" }} aria-hidden>ف</span>
           <span className="text-xl font-extrabold">فرازهنر</span>
