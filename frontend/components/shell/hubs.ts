@@ -1,11 +1,34 @@
 // «پنل‌ها»: related pages that used to be scattered, shown under one menu entry with a shared tab bar.
-import { Bot, Calculator, ClipboardList, Gift, Inbox, KeyRound, Link2, Magnet, MessageCircle, MessageSquareText, Package, PlugZap, Blocks, Send, Settings2, Store, type LucideIcon } from "lucide-react";
+import { Blocks, Bot, CalendarCheck, Calculator, ClipboardList, Contact, Gift, Handshake, Home, Inbox, KanbanSquare, KeyRound, LifeBuoy, Link2, Magnet, MessageCircle, MessageSquareText, Package, PlugZap, Receipt, Send, Settings2, ShieldCheck, StickyNote, Store, Target, type LucideIcon } from "lucide-react";
 
 /** `admin` tabs are only offered to users who can change settings. */
 export type HubTab = { href: string; label: string; icon: LucideIcon; admin?: boolean };
 export type Hub = { key: string; title: string; icon: LucideIcon; tabs: HubTab[] };
 
 export const HUBS: Hub[] = [
+  { key: "today", title: "امروز", icon: Home, tabs: [
+    { href: "/", label: "کارهای من", icon: Home },
+    { href: "/activities", label: "فعالیت‌ها", icon: CalendarCheck },
+    { href: "/notes", label: "یادداشت‌ها", icon: StickyNote },
+  ] },
+  { key: "sales", title: "فروش", icon: Handshake, tabs: [
+    { href: "/deals", label: "معاملات", icon: Handshake },
+    { href: "/cases", label: "کارت‌ها", icon: KanbanSquare },
+    { href: "/finance", label: "صورت‌های مالی", icon: Receipt },
+  ] },
+  { key: "customers", title: "مشتریان", icon: Contact, tabs: [
+    { href: "/people", label: "اشخاص و شرکت‌ها", icon: Contact },
+    { href: "/club-admin", label: "باشگاه", icon: Gift },
+    { href: "/club-admin/in-person", label: "فروش حضوری", icon: Store },
+    { href: "/acquisition", label: "جذب مشتری", icon: Magnet },
+    { href: "/forms", label: "فرم‌های وب", icon: ClipboardList },
+    { href: "/warranty", label: "گارانتی", icon: ShieldCheck },
+    { href: "/settings/club", label: "تنظیمات باشگاه", icon: Settings2, admin: true },
+  ] },
+  { key: "support", title: "پشتیبانی", icon: LifeBuoy, tabs: [
+    { href: "/tickets", label: "تیکت‌ها", icon: LifeBuoy },
+    { href: "/surveys", label: "نظرسنجی‌ها", icon: Target },
+  ] },
   { key: "connections", title: "اتصال‌ها", icon: PlugZap, tabs: [
     { href: "/api-panel", label: "فروشگاه‌ها و کلیدها", icon: KeyRound, admin: true },
     { href: "/order-bots", label: "ربات سفارش‌ها", icon: MessageCircle, admin: true },
@@ -20,15 +43,6 @@ export const HUBS: Hub[] = [
     { href: "/sms/orders", label: "پیامک سفارش‌ها", icon: Send, admin: true },
     { href: "/sms/rules", label: "متن و قواعد سفارش", icon: Settings2, admin: true },
     { href: "/settings/sms", label: "خط‌ها و قالب‌ها", icon: MessageSquareText, admin: true },
-  ] },
-  { key: "club", title: "باشگاه مشتریان", icon: Gift, tabs: [
-    { href: "/club-admin", label: "اعضا و گزارش", icon: Gift },
-    { href: "/club-admin/in-person", label: "فروش حضوری", icon: Store },
-    { href: "/settings/club", label: "تنظیمات باشگاه", icon: Settings2, admin: true },
-  ] },
-  { key: "acquisition", title: "جذب مشتری", icon: Magnet, tabs: [
-    { href: "/acquisition", label: "کانال‌ها", icon: Magnet },
-    { href: "/forms", label: "فرم‌های وب", icon: ClipboardList },
   ] },
 ];
 

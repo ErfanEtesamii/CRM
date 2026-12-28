@@ -37,8 +37,8 @@ export default function Accounting() {
           { label: "خطادار", value: <Num>{faDigits(d.failed)}</Num>, icon: XCircle, tone: "danger", zero: !d.failed },
           { label: "آخرین آزمایش", value: d.last_test ? (d.last_test.ok ? "موفق" : "ناموفق") : "—", hint: d.last_test ? jDateTime(d.last_test.at) : undefined, icon: RefreshCw, tone: d.last_test?.ok ? "success" : "warning", zero: !d.last_test },
         ] }]} />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <Card title="نرم‌افزار حسابداری">
+      <div className="grid items-start gap-3 lg:grid-cols-2">
+        <Card title="نرم‌افزار حسابداری" summary={PROVIDERS.find((p) => p.key === d.provider)?.title ?? "انتخاب نشده"}>
           <div className="grid gap-2 sm:grid-cols-3">
             {PROVIDERS.map((p) => (
               <button key={p.key} type="button" aria-pressed={v.provider === p.key} onClick={() => setV({ ...v, provider: p.key })}
@@ -58,7 +58,7 @@ export default function Accounting() {
             <Button loading={save.isPending} onClick={() => save.mutate()}>ذخیره</Button>
           </div>
         </Card>
-        <Card title={<span className="flex items-center gap-2"><FileSpreadsheet size={16} aria-hidden /> خروجی برای سپیدار</span>}>
+        <Card title={<span className="flex items-center gap-2"><FileSpreadsheet size={16} aria-hidden /> خروجی برای سپیدار</span>} summary="دریافت فایل اکسل فاکتورها">
           <p className="mb-3 text-sm text-hint">ردیف‌های فاکتورهای صادرشده با ستون‌های «ورود اطلاعات فاکتور فروش از اکسل» سپیدار. بازه را خالی بگذارید تا همه بیایند.</p>
           <div className="flex flex-wrap items-end gap-2">
             <Field label="از">{() => <JalaliDateInput ariaLabel="از تاریخ" className="w-36" value={range.start} onChange={(x) => setRange({ ...range, start: x })} clearable />}</Field>

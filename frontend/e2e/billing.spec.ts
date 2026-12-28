@@ -88,10 +88,14 @@ test("proforma -> public accept with OTP -> invoice and totals", async ({ page, 
 test("billing settings save", async ({ page }) => {
   await login(page);
   await page.goto("/settings/billing");
+  const edit = (title: string) => page.locator("section", { has: page.getByRole("heading", { name: title }) }).getByRole("button", { name: "ویرایش" }).click();
+  await edit("اطلاعات حقوقی فروشنده");
   await page.getByLabel("نام حقوقی فروشنده").fill("فرازهنر (تست)");
+  await edit("قواعد پیش‌فاکتور و تخفیف");
   await page.getByLabel("حد تخفیف نیازمند تأیید ٪").fill("12");
   await page.getByRole("button", { name: "ذخیره تنظیمات" }).click();
   await expect(page.getByRole("status").filter({ hasText: "ذخیره شد" })).toBeVisible();
+  await edit("قالب چاپ");
   await page.getByRole("button", { name: "پیش‌نمایش زنده" }).click();
   await expect(page.frameLocator("iframe[title='پیش‌نمایش قالب']").locator("body")).not.toBeEmpty();
 });

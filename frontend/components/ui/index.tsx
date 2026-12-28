@@ -99,12 +99,29 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
 }
 
 /* ---------- Surfaces ---------- */
-export function Card({ className, children, title, action, tone = "base", footer }: {
+export function Card({ className, children, title, action, tone = "base", footer, summary }: {
   className?: string; children: ReactNode; title?: ReactNode; action?: ReactNode; tone?: "base" | "raised" | "flat"; footer?: ReactNode;
+  /** With a summary the card is one row (title, current state, «ویرایش») and its form opens on demand. */
+  summary?: ReactNode;
 }) {
+  const [open, setOpen] = useState(false);
+  if (summary !== undefined) return (
+    <section className={cn("rounded-xl border border-line bg-card", className, "!space-y-0")}>
+      <header className="flex min-h-14 items-center gap-3 px-4 py-2">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-sm font-bold">{title}</h2>
+          <p className="truncate text-xs text-hint">{summary}</p>
+        </div>
+        {action}
+        <Button type="button" variant="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "بستن" : "ویرایش"}</Button>
+      </header>
+      {/* kept mounted so unsaved edits survive closing */}
+      <div hidden={!open} className="space-y-3 border-t border-line p-4">{children}{footer}</div>
+    </section>
+  );
   return (
     <section className={cn("rounded-xl p-4 md:p-5 max-sm:p-3.5",
-      tone === "base" && "border border-line bg-card shadow-sm", tone === "raised" && "border border-line bg-card2 shadow-md", tone === "flat" && "border border-line bg-transparent", className)}>
+      tone === "base" && "border border-line bg-card", tone === "raised" && "border border-line bg-card2 shadow-md", tone === "flat" && "border border-line bg-transparent", className)}>
       {(title || action) && (
         <header className="mb-3 flex items-center gap-2">
           {title && <h2 className="title-bar flex-1 text-sm font-extrabold">{title}</h2>}

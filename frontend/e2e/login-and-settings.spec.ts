@@ -10,10 +10,10 @@ test("owner logs in, manages a role, and sees the change in the audit log", asyn
   await page.getByLabel("ایمیل").fill(EMAIL);
   await page.getByLabel("رمز عبور").fill(PASSWORD);
   await page.getByRole("button", { name: "ورود" }).click();
-  await expect(page.getByText("سلام")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "منوی اصلی" })).toBeVisible();
 
   await page.getByRole("navigation", { name: "منوی اصلی" }).getByRole("link", { name: "تنظیمات", exact: true }).click();
-  await page.getByRole("link", { name: "کاربران", exact: true }).click();
+  await page.getByRole("link", { name: /^کاربران/ }).first().click();
   await expect(page.getByRole("heading", { name: "جواد ترک ترابی" })).toBeVisible();
 
   await page.getByRole("navigation", { name: "بخش‌های تنظیمات" }).getByRole("link", { name: "دسترسی عملیاتی", exact: true }).click();

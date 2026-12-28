@@ -15,7 +15,7 @@ async function login(page: Page) {
 
 test("people list, profile and duplicate warning", async ({ page }) => {
   await login(page);
-  await page.getByRole("navigation", { name: "منوی اصلی" }).getByRole("link", { name: "اشخاص و شرکت‌ها", exact: true }).click();
+  await page.getByRole("navigation", { name: "منوی اصلی" }).getByRole("link", { name: "مشتریان", exact: true }).click();
   await expect(page.getByRole("link", { name: "زهرا موسوی" })).toBeVisible();
   await page.getByLabel("جستجو در فهرست").fill("۰۹۱۳۹۸۷۶۵۴۳");
   await expect(page.getByRole("link", { name: "زهرا موسوی" })).toBeVisible();

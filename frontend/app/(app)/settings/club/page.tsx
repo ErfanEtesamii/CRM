@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
-import { Badge, Button, Input, Label, Num, Switch } from "@/components/ui";
+import { Badge, Button, Card, Input, Label, Num, Switch } from "@/components/ui";
 import { PageHeader } from "@/components/ui/page-header";
 import { SegTabs } from "@/components/ui/seg-tabs";
 import { Coins, Crown, History, Megaphone, ScrollText, Settings2, type LucideIcon } from "lucide-react";
@@ -54,16 +54,15 @@ function Program({ p, ok, bad }: P & { p: any }) {
       min_redeem_points: n(rest.min_redeem_points), max_redeem_percent: n(rest.max_redeem_percent), active: rest.active, settings: { thank_you_percent: n(thank_you_percent), referral_monthly_limit: n(referral_monthly_limit), approval_threshold: n(approval_threshold) } } }); ok("ذخیره شد"); } catch (e) { bad(e); }
   }
   return (
-    <div className="max-w-4xl space-y-4">
+    <div className="max-w-3xl space-y-3">
       <div className="flex items-center gap-4 rounded-2xl border border-line bg-card p-4 shadow-sm">
         <Switch label="برنامه فعال است" checked={f.active} onChange={(v) => setF({ ...f, active: v })} />
         <div><b className="block">{f.active ? "برنامه‌ی باشگاه فعال است" : "برنامه‌ی باشگاه غیرفعال است"}</b><span className="text-xs text-hint">با غیرفعال‌کردن، امتیاز جدید ثبت نمی‌شود.</span></div>
       </div>
       {groups.map(([title, hint, fields]) => (
-        <div key={title} className="rounded-2xl border border-line bg-card p-5 shadow-sm">
-          <div className="mb-4"><h3 className="flex items-center gap-2 text-base font-extrabold before:h-5 before:w-1 before:rounded-full before:bg-accent before:content-['']">{title}</h3><p className="mt-1 text-xs text-hint">{hint}</p></div>
+        <Card key={title} title={title} summary={hint}>
           <div className="grid gap-4 md:grid-cols-2">{fields.map(([k, l]) => <div key={k}><Label htmlFor={k}>{l}</Label><Input id={k} dir="ltr" className="text-right font-bold" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></div>)}</div>
-        </div>))}
+        </Card>))}
       <Button size="lg" onClick={save}>ذخیره</Button>
     </div>
   );

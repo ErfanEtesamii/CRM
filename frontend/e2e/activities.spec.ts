@@ -64,7 +64,8 @@ test("my day: add an activity for a deal, complete it, plan the next one", async
 
   // the deal page shows the done activity in the timeline and the planned one; add a note
   await page.goto("/deals");
-  await page.getByRole("navigation", { name: "منوی اصلی" }).getByRole("link", { name: "فعالیت‌ها" }).click();
+  await page.getByRole("navigation", { name: "منوی اصلی" }).getByRole("link", { name: "امروز", exact: true }).click();
+  await page.getByRole("navigation", { name: "بخش‌های امروز" }).getByRole("link", { name: "فعالیت‌ها" }).click();
   await page.getByRole("tab", { name: "فردا" }).click();
   const row = page.getByTestId("activity-row").filter({ hasText: "ارسال کاتالوگ" }).filter({ hasText: dealTitle });
   await expect(row.first()).toBeVisible();
@@ -80,7 +81,8 @@ test("my day: add an activity for a deal, complete it, plan the next one", async
 
 test("activities list tabs and calendar drag to reschedule", async ({ page }) => {
   await login(page);
-  await page.getByRole("navigation", { name: "منوی اصلی" }).getByRole("link", { name: "فعالیت‌ها" }).click();
+  await page.getByRole("navigation", { name: "منوی اصلی" }).getByRole("link", { name: "امروز", exact: true }).click();
+  await page.getByRole("navigation", { name: "بخش‌های امروز" }).getByRole("link", { name: "فعالیت‌ها" }).click();
   await page.getByLabel("دامنه").selectOption("all");
   await page.getByRole("tab", { name: /تاریخ گذشته/ }).click();
   await expect(page.getByTestId("activity-row").filter({ hasText: "پیگیری پیش‌فاکتور فولاد" })).toBeVisible();

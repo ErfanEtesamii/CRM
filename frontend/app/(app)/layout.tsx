@@ -41,12 +41,12 @@ function NavList({ path, collapsed, onNavigate, menu }: { path: string; collapse
         const single = g.items.length === 1;
         return (
           <div key={g.key}>
-            {!collapsed && !single && (
+            {!collapsed && !single && g.label && (
               <button onClick={() => toggle(g.key)} aria-expanded={expanded} className="mb-1.5 flex w-full items-center gap-2 px-2 text-[11px] font-extrabold tracking-wide text-rail-text opacity-60 transition hover:text-rail-text">
                 <span>{g.label}</span><span className="h-px flex-1 bg-rail-on" aria-hidden /><ChevronDown size={12} aria-hidden className={cn("transition", !expanded && "-rotate-90")} />
               </button>
             )}
-            {collapsed && !single && <div className="mx-3 mb-2 h-px bg-rail-on" aria-hidden />}
+            {collapsed && !single && g.label && <div className="mx-3 mb-2 h-px bg-rail-on" aria-hidden />}
             {expanded && (
               <ul className="space-y-1">
                 {g.items.map((it) => {
@@ -54,11 +54,9 @@ function NavList({ path, collapsed, onNavigate, menu }: { path: string; collapse
                   return (
                     <li key={it.href}>
                       <Link href={it.href} onClick={onNavigate} aria-current={on ? "page" : undefined} title={collapsed ? it.label : undefined}
-                        className={cn("group relative flex min-h-11 items-center gap-3 rounded-xl px-2 text-sm transition duration-200", collapsed && "justify-center",
-                          on ? "font-bold text-rail-fg shadow-sm" : "text-rail-text hover:bg-rail-hover hover:text-rail-fg")}
-                        style={on ? { background: "linear-gradient(270deg, color-mix(in srgb, var(--accent) 26%, transparent), rgba(255,255,255,.06))" } : undefined}>
-                        {on && <span className="absolute inset-y-2.5 -right-3 w-1 rounded-full bg-accent" aria-hidden />}
-                        <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition duration-200 group-hover:scale-105", on ? "bg-accent text-on-accent shadow-md" : "bg-rail-hover")}><it.icon size={17} aria-hidden /></span>
+                        className={cn("flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm transition", collapsed && "justify-center px-0",
+                          on ? "bg-rail-on font-bold text-rail-fg" : "text-rail-text hover:bg-rail-hover hover:text-rail-fg")}>
+                        <it.icon size={18} aria-hidden className={cn("shrink-0", on && "text-accent")} />
                         {!collapsed && <span className="truncate">{it.label}</span>}
                       </Link>
                     </li>
@@ -122,8 +120,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen">
-      <aside className={cn("fixed inset-y-0 right-0 z-30 hidden flex-col border-l border-rail-hover bg-rail text-rail-text shadow-lg transition-[width] duration-300 ease-out lg:flex", collapsed ? "w-[76px]" : "w-[264px]")}
-        style={{ background: "linear-gradient(180deg, var(--rail) 0%, color-mix(in srgb, var(--rail) 82%, black) 100%)" }}>
+      <aside className={cn("fixed inset-y-0 right-0 z-30 hidden flex-col border-l border-line bg-rail text-rail-text transition-[width] duration-300 ease-out lg:flex", collapsed ? "w-[76px]" : "w-[264px]")}
+>
         <CompanySwitcher collapsed={collapsed} />
         <NavList path={path} collapsed={collapsed} menu={me.data?.settings?.menu} />
         <UserCard me={me.data} collapsed={collapsed} />

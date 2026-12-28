@@ -1,47 +1,21 @@
-import { Award, BookOpen, Hash, Magnet, StickyNote, BarChart3, CalendarCheck, Contact, Copy, FileCog, FileSpreadsheet, FileUp, Gift, Handshake, History, Home, KanbanSquare, KeySquare, Landmark, LayoutDashboard, LifeBuoy, MessageSquare, Package, PackageCheck, PlugZap, Receipt, Settings, ShieldCheck, Sparkles, Tags, Target, Users, Users2, Workflow, type LucideIcon } from "lucide-react";
+import { Hash, BarChart3, CalendarCheck, Contact, Copy, FileCog, FileSpreadsheet, FileUp, Gift, Handshake, History, Home, KeySquare, Landmark, LifeBuoy, MessageSquare, Package, PackageCheck, PlugZap, Settings, ShieldCheck, Sparkles, Tags, Users, Users2, Workflow, type LucideIcon } from "lucide-react";
 
-import { HUBS, hubPaths } from "@/components/shell/hubs";
+import { hubPaths } from "@/components/shell/hubs";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; match?: string[] };
 export type NavGroup = { key: string; label: string; items: NavItem[] };
 
 // Every existing route is still reachable; settings pages live under the /settings hub.
 export const NAV_GROUPS: NavGroup[] = [
-  { key: "daily", label: "کار روزانه", items: [
-    { href: "/", label: "کارهای امروز من", icon: Home },
-    { href: "/activities", label: "فعالیت‌ها", icon: CalendarCheck },
-    { href: "/notes", label: "یادداشت‌ها", icon: StickyNote },
-  ] },
-  { key: "sales", label: "فروش", items: [
-    { href: "/deals", label: "معاملات", icon: Handshake },
-    { href: "/cases", label: "کارت‌ها", icon: KanbanSquare },
-    { href: "/people", label: "اشخاص و شرکت‌ها", icon: Contact },
-    { href: "/finance", label: "صورت‌های مالی", icon: Receipt },
-  ] },
-  { key: "shop", label: "فروشگاه", items: [
-    { href: "/order-automation", label: "اتوماسیون سفارشات", icon: PackageCheck },
-    { href: "/warranty", label: "گارانتی", icon: ShieldCheck },
-  ] },
-  { key: "comm", label: "ارتباط", items: [
+  { key: "main", label: "", items: [
+    { href: "/", label: "امروز", icon: Home, match: hubPaths("today") },
+    { href: "/deals", label: "فروش", icon: Handshake, match: [...hubPaths("sales"), "/forecast"] },
+    { href: "/people", label: "مشتریان", icon: Contact, match: [...hubPaths("customers"), "/companies", "/club-admin"] },
+    { href: "/order-automation", label: "سفارش‌ها", icon: PackageCheck },
     { href: "/sms", label: "پیامک", icon: MessageSquare, match: ["/sms", "/settings/sms"] },
-    { href: "/tickets", label: "پشتیبانی و تیکت", icon: LifeBuoy },
-    { href: "/surveys", label: "نظرسنجی‌ها", icon: Target },
-  ] },
-  { key: "customers", label: "مشتریان", items: [
-    { href: "/acquisition", label: "جذب مشتری", icon: Magnet, match: hubPaths("acquisition") },
-    { href: "/club-admin", label: "باشگاه مشتریان", icon: Gift, match: ["/club-admin", "/settings/club"] },
-  ] },
-  { key: "analytics", label: "تحلیل", items: [
-    { href: "/analytics", label: "نشانگر", icon: LayoutDashboard },
-    { href: "/analytics/reports/incoming", label: "گزارش‌ها", icon: BarChart3, match: ["/analytics/reports"] },
-    { href: "/analytics/goals", label: "اهداف", icon: Award },
-  ] },
-  { key: "settings", label: "مدیریت", items: [
-    { href: "/marketplace", label: "اتصال‌ها", icon: PlugZap, match: hubPaths("connections") },
-    { href: "/settings", label: "تنظیمات", icon: Settings, match: ["/settings"] },
-  ] },
-  { key: "help", label: "راهنما", items: [
-    { href: "/help", label: "آموزش", icon: BookOpen },
+    { href: "/tickets", label: "پشتیبانی", icon: LifeBuoy, match: hubPaths("support") },
+    { href: "/analytics", label: "گزارش‌ها", icon: BarChart3, match: ["/analytics"] },
+    { href: "/settings", label: "تنظیمات", icon: Settings, match: ["/settings", "/pipelines", ...hubPaths("connections")] },
   ] },
 ];
 
@@ -65,13 +39,11 @@ export function applyMenu(groups: NavGroup[], prefs?: MenuPrefs | null): NavGrou
   }).filter((g) => g.items.length);
 }
 
+const under = (path: string, base: string) => path === base || (base !== "/" && path.startsWith(`${base}/`));
 export function isActive(path: string, it: NavItem) {
-  if (it.href === "/") return path === "/";
-  // pages that moved into their own panel no longer light up «تنظیمات»
-  if (it.href === "/settings" && HUBS.some((h) => h.tabs.some((t) => path.startsWith(t.href) && t.href.startsWith("/settings/")))) return false;
-  if (it.match) return it.match.some((m) => path === m || path.startsWith(`${m}/`));
-  if (it.href === "/analytics") return path === "/analytics";
-  return path.startsWith(it.href);
+  // /settings/sms and /settings/club belong to the SMS and customer panels, not to «تنظیمات»
+  if (it.href === "/settings" && (under(path, "/settings/sms") || under(path, "/settings/club"))) return false;
+  return (it.match ?? [it.href]).some((m) => under(path, m));
 }
 
 // Settings sub-navigation (the /settings hub)

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { faDigits } from "@/lib/fa";
 import SmsSettings from "@/components/order-automation/sms-settings";
 import { SMS_BUTTONS, type Save } from "@/components/order-automation/shared";
 import { useOrderSettings } from "@/components/order-automation/use-settings";
@@ -10,7 +11,7 @@ import { PageHeader } from "@/components/ui/page-header";
 function Buttons({ hidden: saved, save }: { hidden: string[]; save: Save }) {
   const [hidden, setHidden] = useState(saved);
   return (
-    <Card title="دکمه‌های پنل ارسال (در CRM و ربات)" className="space-y-3">
+    <Card title="دکمه‌های پنل ارسال (در CRM و ربات)" className="space-y-3" summary={saved.length ? `${faDigits(SMS_BUTTONS.length - saved.length)} از ${faDigits(SMS_BUTTONS.length)} روشن` : "همه روشن"}>
       <ul className="grid gap-1.5 sm:grid-cols-2">{SMS_BUTTONS.map(([key, label]) => (
         <li key={key} className="flex items-center gap-3 rounded-xl bg-ov px-3 py-2 text-sm">
           <Switch label={label} checked={!hidden.includes(key)} onChange={(on) => setHidden(on ? hidden.filter((k) => k !== key) : [...hidden, key])} />

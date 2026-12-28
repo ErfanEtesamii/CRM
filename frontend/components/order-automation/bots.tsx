@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Search, Send } from "lucide-react";
 import { api } from "@/lib/api";
+import { faDigits } from "@/lib/fa";
 import { Button, Card, Input, Label, useToast } from "@/components/ui";
 import { Text, Toggle, type Save } from "./shared";
 
@@ -24,7 +25,8 @@ export default function Messenger({ name, title, value, save }: { name: "telegra
     setFound((list) => (list ?? []).filter((y) => y.id !== c.id));
   }
   return (
-    <Card title={title} className="space-y-3">
+    <Card title={title} className="space-y-3"
+      summary={!value.enabled ? (value.has_token ? "توکن ثبت شده، ارسال خاموش" : "هنوز وصل نشده") : `روشن، ${faDigits(value.chats.length)} گیرنده`}>
       <Toggle label={`ارسال پیام‌ها به ${title}`} checked={v.enabled} onChange={(enabled) => setV({ ...v, enabled })} />
       <Text label="توکن ربات" type="password" value={v.token} placeholder={value.has_token ? "ثبت شده، برای تغییر بنویسید" : ""} onChange={(token) => setV({ ...v, token })} />
       <div className="space-y-2">

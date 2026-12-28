@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Button, Card, Input, Select, Textarea } from "@/components/ui";
+import { faDigits } from "@/lib/fa";
 import { Text, Toggle, type Save } from "./shared";
 
 export default function SmsSettings({ s, save }: { s: any; save: Save }) {
@@ -10,8 +11,9 @@ export default function SmsSettings({ s, save }: { s: any; save: Save }) {
   const set = (patch: any) => setC({ ...c, ...patch });
   const rec = (i: number, key: "phone" | "name", text: string) => setE({ ...e, recipients: e.recipients.map((r: any, j: number) => j === i ? { ...r, [key]: text } : r) });
   return (
-    <div className="grid gap-3 lg:grid-cols-2">
-      <Card title="پیامک سفارش اکسپرس (به همکاران)" className="space-y-3">
+    <div className="grid items-start gap-3 lg:grid-cols-2">
+      <Card title="پیامک سفارش اکسپرس (به همکاران)" className="space-y-3"
+        summary={s.express.recipients.length ? `${faDigits(s.express.recipients.length)} گیرنده، مبدأ ${s.express.origin}` : "گیرنده‌ای تعریف نشده"}>
         <p className="text-xs text-hint">توکن و خط مدیر پیامک را در <Link className="text-brand" href="/api-panel">اتصال‌ها</Link> وارد کنید.</p>
         {e.recipients.map((r: any, i: number) => (
           <div key={i} className="flex gap-2">
@@ -29,7 +31,8 @@ export default function SmsSettings({ s, save }: { s: any; save: Save }) {
         <p className="text-xs text-hint">متغیرها: <span dir="ltr">{"{seq} {platform} {city} {items}"}</span></p>
         <Button onClick={() => save({ express: e })}>ذخیره</Button>
       </Card>
-      <Card title="پیامک ۱ به مشتری (سیم‌کارت شرکت)" className="space-y-3">
+      <Card title="پیامک ۱ به مشتری (سیم‌کارت شرکت)" className="space-y-3"
+        summary={!s.customer_sms.enabled ? "خاموش" : `روشن، ${s.customer_sms.mode === "auto" ? "خودکار" : "دستی"}${s.customer_sms.dry_run ? "، آزمایشی" : ""}`}>
         <Toggle label="فعال" hint="تا وقتی سرویس قدیمی روی سرور روشن است فعال نکنید تا مشتری دو پیامک نگیرد." checked={c.enabled} onChange={(enabled) => set({ enabled })} />
         <Toggle label="آزمایشی (بدون ارسال واقعی)" checked={c.dry_run} onChange={(dry_run) => set({ dry_run })} />
         <Toggle label="تأیید پیش از ارسال دستی" checked={c.confirm} onChange={(confirm) => set({ confirm })} />

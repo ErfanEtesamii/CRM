@@ -2,7 +2,7 @@
 // «شخصی‌سازی»: which tabs, dashboard widgets and order tools exist, and the follow-up checklist.
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
-import { toAsciiDigits } from "@/lib/fa";
+import { faDigits, toAsciiDigits } from "@/lib/fa";
 import { Button, Card, Input, Select, Switch, cn } from "@/components/ui";
 import { DASHBOARD_WIDGETS, FOLLOWUPS, ORDER_ACTIONS, ORDER_FIELDS, type Save } from "./shared";
 
@@ -46,10 +46,10 @@ export default function Customize({ s, tabs, save }: { s: any; tabs: [string, st
   }
 
   return (
-    <div className="space-y-4">
-      <Card title="تب‌های صفحه" className="space-y-2"><Switches items={tabs} hidden={ui.hidden_tabs} onChange={(h) => set("hidden_tabs", h)} /></Card>
+    <div className="max-w-4xl space-y-3">
+      <Card title="تب‌های صفحه" summary={ui.hidden_tabs.length ? `${faDigits(ui.hidden_tabs.length)} مورد خاموش` : "همه روشن"}><Switches items={tabs} hidden={ui.hidden_tabs} onChange={(h) => set("hidden_tabs", h)} /></Card>
 
-      <Card title="داشبورد: نمایش و ترتیب بخش‌ها">
+      <Card title="گزارش فروش: نمایش و ترتیب بخش‌ها" summary={ui.hidden_widgets.length ? `${faDigits(ui.hidden_widgets.length)} مورد خاموش` : "همه روشن"}>
         {groups.map(([title, keys]) => (
           <div key={title} className="mb-3 last:mb-0">
             <p className="mb-1.5 text-xs font-bold text-hint">{title}</p>
@@ -68,12 +68,12 @@ export default function Customize({ s, tabs, save }: { s: any; tabs: [string, st
         ))}
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="سفارش‌ها: ابزارها"><Switches items={ORDER_ACTIONS} hidden={ui.hidden_order_actions} onChange={(h) => set("hidden_order_actions", h)} /></Card>
-        <Card title="سفارش‌ها: اطلاعات هر ردیف"><Switches items={ORDER_FIELDS} hidden={ui.hidden_order_fields} onChange={(h) => set("hidden_order_fields", h)} /></Card>
+      <div className="grid items-start gap-3 lg:grid-cols-2">
+        <Card title="سفارش‌ها: ابزارها" summary={ui.hidden_order_actions.length ? `${faDigits(ui.hidden_order_actions.length)} مورد خاموش` : "همه روشن"}><Switches items={ORDER_ACTIONS} hidden={ui.hidden_order_actions} onChange={(h) => set("hidden_order_actions", h)} /></Card>
+        <Card title="سفارش‌ها: اطلاعات هر ردیف" summary={ui.hidden_order_fields.length ? `${faDigits(ui.hidden_order_fields.length)} مورد خاموش` : "همه روشن"}><Switches items={ORDER_FIELDS} hidden={ui.hidden_order_fields} onChange={(h) => set("hidden_order_fields", h)} /></Card>
       </div>
 
-      <Card title="فعالیت‌های پیگیری هر سفارش" className="space-y-3">
+      <Card title="فعالیت‌های پیگیری هر سفارش" summary={custom.length ? `${faDigits(custom.length)} فعالیت اضافه` : "فعالیت‌های استاندارد"}>
         <p className="text-xs text-hint">روی سفارش‌های تازه اعمال می‌شود. عنوان خالی یعنی همان نام اصلی. «جابه‌جایی» ساعت موعد را جلو (مثبت) یا عقب (منفی) می‌برد.</p>
         <ul className="space-y-2">{FOLLOWUPS.map(([key, name]) => (
           <li key={key} className="grid items-center gap-2 rounded-xl bg-ov p-2 sm:grid-cols-[auto_9rem_minmax(0,1fr)_8rem]">
