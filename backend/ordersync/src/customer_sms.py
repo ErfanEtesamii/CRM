@@ -123,7 +123,11 @@ def display_phone(phone: str | None) -> str:
 
 
 def build_message(first_name: str | None) -> str:
-    """The پیامک ۱ text for one customer (see first_name_of)."""
+    """The پیامک ۱ text for one customer (see first_name_of). CUSTOMER_SMS_TEXT replaces the built-in
+    wording; "{name}" in it is the customer's first name."""
+    template = os.getenv("CUSTOMER_SMS_TEXT", "").strip()
+    if template:
+        return template.replace("{name}", first_name or _NAME_FALLBACK)
     return f"{first_name or _NAME_FALLBACK} جان سفارشت در فراز هنر ثبت و در حال پردازشه📦\nfarazhonar.com"
 
 

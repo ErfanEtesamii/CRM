@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Button, Card, Input, Select } from "@/components/ui";
+import { Button, Card, Input, Select, Textarea } from "@/components/ui";
 import { Text, Toggle, type Save } from "./shared";
 
 export default function SmsSettings({ s, save }: { s: any; save: Save }) {
@@ -24,6 +24,9 @@ export default function SmsSettings({ s, save }: { s: any; save: Save }) {
           <Text rtl label="شهر مبدأ" value={e.origin} onChange={(origin) => setE({ ...e, origin })} />
           <Text rtl label="مبدأ اسنپ‌شاپ دوم" value={e.origin_snappshop2} onChange={(v) => setE({ ...e, origin_snappshop2: v })} />
         </div>
+        <label className="block text-sm"><span className="mb-1 block font-medium text-hint">متن دلخواه پیامک اکسپرس (خالی یعنی متن اصلی)</span>
+          <Textarea className="w-full" rows={4} value={e.template} onChange={(ev) => setE({ ...e, template: ev.target.value })} placeholder={"{seq}. {platform}\n{city}\n{items}"} /></label>
+        <p className="text-xs text-hint">متغیرها: <span dir="ltr">{"{seq} {platform} {city} {items}"}</span></p>
         <Button onClick={() => save({ express: e })}>ذخیره</Button>
       </Card>
       <Card title="پیامک ۱ به مشتری (سیم‌کارت شرکت)" className="space-y-3">
@@ -42,7 +45,11 @@ export default function SmsSettings({ s, save }: { s: any; save: Save }) {
           <Text label="شماره‌ی آزمایش" value={c.test_phone} onChange={(test_phone) => set({ test_phone })} />
           <Text label="فقط این منابع (خالی یعنی همه)" value={c.platforms} placeholder="basalam,snappshop" onChange={(platforms) => set({ platforms })} />
         </div>
-        <Button onClick={() => save({ customer_sms: c })}>ذخیره</Button>
+        <label className="block text-sm"><span className="mb-1 block font-medium text-hint">متن پیامک ۱ (خالی یعنی متن اصلی)</span>
+          <Textarea className="w-full" rows={3} value={c.text} onChange={(ev) => set({ text: ev.target.value })} placeholder={"{name} جان سفارشت در فراز هنر ثبت و در حال پردازشه📦\nfarazhonar.com"} /></label>
+        <p className="text-xs text-hint"><span dir="ltr">{"{name}"}</span> اسم کوچک مشتری است (اگر نباشد «دوست»).</p>
+        <Button onClick={() => { const { hidden_buttons: _, ...body } = c; save({ customer_sms: body }); }}>ذخیره</Button>
+        <Link href="/sms?tab=orders" className="block text-sm text-brand">رفتن به پنل ارسال</Link>
       </Card>
     </div>
   );

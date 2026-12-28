@@ -1,4 +1,5 @@
 """Order automation: the API panel, the engine environment, the Didar-compatible API and the order webhook."""
+import uuid
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import func, select
@@ -217,3 +218,44 @@ async def test_bot_test_and_chat_discovery(client, owner, sm, monkeypatch):
     await client.post("/api/v1/ordersync/start")
     assert (await client.get("/api/v1/ordersync/bots/telegram/chats")).status_code == 409
     assert [c[0] for c in calls] == ["sendMessage", "getUpdates"]
+
+
+async def test_followup_checklist_is_editable(client, owner, sm):
+    client.headers.update(owner)
+    r = await client.put("/api/v1/ordersync/settings", json={"checklist": {
+        "builtin": {"SMS2": {"enabled": False}, "NEW_CALL": {"title": "زنگ خوش‌آمد", "shift_hours": 2},
+                    "nope": {"enabled": False}},
+        "custom": [{"title": "ارسال کاتالوگ", "after_hours": 24, "type": "SMS1"}, {"title": " "}]}})
+    assert r.status_code == 200 and list(r.json()["settings"]["checklist"]["builtin"]) == ["SMS2", "NEW_CALL"]
+    order = {"customer": {"name": "مینا احمدی", "phone": "09121112233"}, "items": [{"title": "گز", "unit_price": 1000}]}
+    made = (await client.post("/api/v1/ordersync/orders/manual", json=order)).json()
+    async with sm() as s:
+        titles = set((await s.execute(select(Activity.title).where(Activity.item_id == uuid.UUID(made["id"])))).scalars())
+    assert titles == {"زنگ خوش‌آمد", "پیامک 1", "ارسال محصول", "پیامک 3", "تماس رضایت", "ارسال کاتالوگ"}
+
+
+async def test_sms_panel_hands_commands_to_the_engine(client, owner, sm, tmp_path, monkeypatch):
+    import json, time
+    from app.modules.ordersync import panel
+    client.headers.update(owner)
+    monkeypatch.setattr(panel, "_panel_dir", lambda: tmp_path)
+    assert (await client.get("/api/v1/ordersync/sms")).json()["live"] is False
+    assert (await client.post("/api/v1/ordersync/sms/start", json={})).status_code == 409   # engine not running
+    (tmp_path / "state.json").write_text(json.dumps({"at": time.time(), "results": []}))
+
+    async def answer(_seconds):          # stands in for the engine
+        for path in (tmp_path / "inbox").glob("*.json"):
+            command = json.loads(path.read_text())
+            (tmp_path / "state.json").write_text(json.dumps({"at": time.time(), "results": [
+                {"id": command["id"], "ok": command["action"] != "clear", "message": command["args"]["phone"]}]}))
+            path.unlink()
+
+    monkeypatch.setattr(panel.asyncio, "sleep", answer)
+    r = await client.post("/api/v1/ordersync/sms/demo", json={"phone": "0912"})
+    assert r.status_code == 200 and r.json() == {"message": "0912"}
+    assert (await client.post("/api/v1/ordersync/sms/clear", json={})).status_code == 400
+    await client.put("/api/v1/ordersync/settings", json={"customer_sms": {"hidden_buttons": ["demo"], "text": "{name} سلام"}})
+    assert (await client.post("/api/v1/ordersync/sms/demo", json={})).status_code == 403
+    async with sm() as s:
+        env, _ = await service.build_env(s)
+    assert env["CUSTOMER_SMS_HIDDEN"] == "demo"

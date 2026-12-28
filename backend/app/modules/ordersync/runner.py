@@ -41,6 +41,7 @@ def child_env(panel_env: dict[str, str], directory: Path) -> dict[str, str]:
     env.update(panel_env)
     env["DB_PATH"] = str(directory / "sync.db")
     env["DIDAR_PRODUCT_CATALOG_XLSX"] = str(ENGINE_DIR / "data" / "didar_product_catalog.xlsx")
+    env["PANEL_DIR"] = str(directory / "panel")   # the CRM's SMS panel talks to the engine through here
     env["PYTHONUNBUFFERED"] = "1"
     env["PYTHONUTF8"] = "1"    # Windows would otherwise use the ANSI code page and fail on Persian text
     return env

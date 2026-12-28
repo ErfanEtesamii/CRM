@@ -14,13 +14,21 @@ DEFAULTS: dict = {
     "poll_interval": 120, "dry_run": False, "deal_poll": True, "digikala_warehouse": False, "owner_id": "",
     "telegram": {"enabled": False, "token": "", "chats": [], "owner_chat_ids": ""},
     "bale": {"enabled": False, "token": "", "chats": []},
-    "express": {"recipients": [], "origin": "تهران", "origin_snappshop2": "اصفهان"},
+    "express": {"recipients": [], "origin": "تهران", "origin_snappshop2": "اصفهان", "template": ""},
     "customer_sms": {"enabled": False, "dry_run": False, "mode": "manual", "route_mode": "cloud", "platforms": "",
                      "delay_hours": 5, "quiet_start": 21, "quiet_end": 9, "daily_cap": 150, "operator_chat_ids": "",
-                     "ip_chat_id": "", "test_phone": "", "confirm": True},
+                     "ip_chat_id": "", "test_phone": "", "confirm": True, "text": "", "hidden_buttons": []},
     "extra_env": {},
+    # what the CRM shows (never reaches the engine)
+    "ui": {"hidden_tabs": [], "widgets": [], "hidden_widgets": [], "hidden_order_actions": [],
+           "hidden_order_fields": []},
+    # follow-ups created for every new order; built-in keys are activity type suffixes
+    "checklist": {"builtin": {}, "custom": []},
 }
 SECRET_PATHS = (("telegram", "token"), ("bale", "token"))
+BUILTIN_FOLLOWUPS = (("NEW_CALL", "تماس جدید"), ("SMS1", "پیامک 1"), ("SMS2", "پیامک 2"), ("SHIP", "ارسال محصول"),
+                     ("SMS3", "پیامک 3"), ("SATISFACTION_CALL", "تماس رضایت"))
+SMS_BUTTONS = ("send", "demo", "names", "edit", "status", "retry", "test", "clear")
 # extra_env may only tune the engine; it can never redirect it or reach the CRM's own secrets
 EXTRA_PREFIXES = ("CUSTOMER_SMS_", "SMS_GATEWAY_", "DIDAR_PIPELINE_STAGE_", "DIDAR_DEAL_LABEL_TITLE_",
                   "EXPRESS_", "DIGIKALA_EXPRESS_", "DIGIKALA_TOKEN_", "DIGIKALA_ID_", "LOG_LEVEL",
@@ -58,6 +66,8 @@ async def save_settings(session, data: dict) -> dict:
             if bad:
                 raise ValueError("این متغیرها مجاز نیستند: " + ", ".join(bad))
             cfg[key] = {k: str(v) for k, v in value.items()}
+        elif key == "checklist":
+            cfg[key] = clean_checklist(value)
         elif isinstance(DEFAULTS[key], dict):
             incoming = {k: v for k, v in value.items() if k in DEFAULTS[key] and v is not None}
             for group, secret in SECRET_PATHS:
@@ -73,6 +83,21 @@ async def save_settings(session, data: dict) -> dict:
     row.config_enc = encrypt_json(cfg)
     await session.flush()
     return cfg
+
+
+def clean_checklist(value: dict) -> dict:
+    keys = {k for k, _ in BUILTIN_FOLLOWUPS}
+    builtin = {}
+    for key, rule in (value.get("builtin") or {}).items():
+        if key in keys:
+            builtin[key] = {"enabled": bool(rule.get("enabled", True)), "title": str(rule.get("title") or "").strip()[:100],
+                            "shift_hours": min(max(int(rule.get("shift_hours") or 0), -720), 720)}
+    custom = [{"title": str(r.get("title") or "").strip()[:100],
+               "after_hours": min(max(int(r.get("after_hours") or 0), 0), 24 * 90),
+               "type": r.get("type") if r.get("type") in keys else "NEW_CALL",
+               "enabled": bool(r.get("enabled", True))}
+              for r in (value.get("custom") or []) if str(r.get("title") or "").strip()]
+    return {"builtin": builtin, "custom": custom[:15]}
 
 
 async def connections(session) -> dict[str, ApiConnection]:
@@ -139,11 +164,16 @@ async def build_env(session) -> tuple[dict[str, str], list[str]]:
     for i, r in enumerate([r for r in express["recipients"] if str(r.get("phone") or "").strip()], 1):
         env[f"EXPRESS_ALERT_SMS_RECIPIENT_{i}"] = str(r["phone"]).strip()
         env[f"EXPRESS_ALERT_SMS_RECIPIENT_{i}_NAME"] = str(r.get("name") or "")
+    if express["template"].strip():
+        env["EXPRESS_SMS_TEMPLATE"] = express["template"].strip()
     env["EXPRESS_SMS_ORIGIN"] = express["origin"]
     env["EXPRESS_SMS_ORIGIN_SNAPPSHOP2"] = express["origin_snappshop2"]
 
     sms = cfg["customer_sms"]
     env["CUSTOMER_SMS_ENABLED"] = _flag(sms["enabled"])
+    if sms["text"].strip():
+        env["CUSTOMER_SMS_TEXT"] = sms["text"].strip()
+    env["CUSTOMER_SMS_HIDDEN"] = ",".join(sorted(set(sms["hidden_buttons"]) & set(SMS_BUTTONS)))
     if sms["enabled"]:
         env.update({"CUSTOMER_SMS_DRY_RUN": _flag(sms["dry_run"]), "CUSTOMER_SMS_MODE": str(sms["mode"]),
                     "CUSTOMER_SMS_ROUTE_MODE": str(sms["route_mode"]), "CUSTOMER_SMS_PLATFORMS": str(sms["platforms"]),

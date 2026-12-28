@@ -121,6 +121,8 @@ class SettingsIn(BaseModel):
     express: dict | None = None
     customer_sms: dict | None = None
     extra_env: dict[str, str] | None = None
+    ui: dict | None = None
+    checklist: dict | None = None
 
 
 @router.put("/settings")

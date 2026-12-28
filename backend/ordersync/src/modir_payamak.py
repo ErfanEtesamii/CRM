@@ -419,6 +419,13 @@ class ModirPayamakNotifier:
         """
         _dot, short = _SHORT_PLATFORM.get(order.source, ("", order.source))
         head = f"{seq}. {short}" if seq is not None else short
+        template = os.getenv("EXPRESS_SMS_TEMPLATE", "").strip()
+        if template:      # "{seq}" "{platform}" "{city}" "{items}"
+            values = {"{seq}": str(seq or ""), "{platform}": short, "{city}": _origin_city(order.source),
+                      "{items}": "\n".join(_item_lines(order))}
+            for key, value in values.items():
+                template = template.replace(key, value)
+            return template
         return "\n".join([head, f"{_ORIGIN_PREFIX} {_origin_city(order.source)}", *_item_lines(order)])
 
     # ------------------------------------------------------------------
@@ -507,4 +514,4 @@ class ModirPayamakNotifier:
                 f"{method} failed: {meta.get('message')!r} "
                 f"(code={meta.get('message_code')!r})"
             )
-        return payload
+        return payload

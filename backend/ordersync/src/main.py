@@ -7,6 +7,8 @@ Run directly for local testing:  python -m src.main
 """
 from __future__ import annotations
 
+import os
+
 from apscheduler.schedulers.blocking import BlockingScheduler
 
 from src.config import settings
@@ -28,6 +30,7 @@ from src.reporting import check_health, generate_daily_report
 from src.source_alerts import SourceOutageAlerter
 from src.sources import source_allowed
 from src.sync_engine import SyncEngine
+from src.panel_bridge import PanelBridge
 from src.sms_batch import SmsBatchController
 from src.telegram import TelegramNotifier
 
@@ -265,7 +268,7 @@ def run_forever() -> None:
         engine.customer_sms, telegram, engine.customer_sms_batch_status_check
     )
     telegram.sms_batch = sms_batch
-    if engine.customer_sms.mode() == "manual" and not sms_batch.operators():
+    if engine.customer_sms.mode() == "manual" and not sms_batch.operators() and not os.getenv("PANEL_DIR"):
         log.warning(
             "customer_sms: manual mode but CUSTOMER_SMS_OPERATOR_CHAT_IDS is empty - "
             "nobody can start a send (see .env.example)"
@@ -278,6 +281,11 @@ def run_forever() -> None:
         max_instances=1,
         coalesce=True,
     )
+
+    # The same SMS panel inside the CRM (src/panel_bridge.py).
+    if os.getenv("PANEL_DIR"):
+        bridge = PanelBridge(sms_batch, os.getenv("PANEL_DIR"))
+        scheduler.add_job(bridge.run, "interval", seconds=3, args=[repository], max_instances=1, coalesce=True)
 
     log.info(
         "order-sync-platform starting - polling every %d seconds",

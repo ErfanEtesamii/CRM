@@ -49,3 +49,23 @@ export function Toggle({ label, hint, checked, onChange }: { label: string; hint
 export function Text({ label, value, onChange, rtl, ...p }: { label: string; value: string | number; onChange: (v: string) => void; placeholder?: string; type?: string; rtl?: boolean }) {
   return <label className="block text-sm"><span className="mb-1 block font-medium text-hint">{label}</span><Input className="w-full" dir={rtl ? "rtl" : "ltr"} autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} {...p} /></label>;
 }
+
+/** Everything an admin can switch on or off on the order-automation and SMS pages. */
+export const DASHBOARD_WIDGETS: [string, string][] = [
+  ["today", "سفارش امروز"], ["period", "سفارش‌های دوره"], ["revenue", "فروش دوره"], ["average", "میانگین هر سفارش"],
+  ["overdue", "پیگیری عقب‌افتاده"], ["tasks", "پیگیری‌های تا آخر امروز"], ["stages", "مسیر سفارش‌های باز"],
+  ["daily", "نمودار سفارش‌های روزانه"], ["share", "سهم منبع‌ها"], ["products", "پرفروش‌ترین محصول‌ها"], ["cities", "شهرهای مشتریان"],
+];
+export const ORDER_ACTIONS: [string, string][] = [
+  ["manual", "ثبت سفارش دستی"], ["export", "خروجی اکسل"], ["sms", "پیامک گروهی"], ["move", "تغییر مرحله (تکی و گروهی)"],
+];
+export const ORDER_FIELDS: [string, string][] = [
+  ["phone", "موبایل"], ["city", "شهر"], ["lines", "کالاها"], ["order_id", "شماره سفارش"], ["amount", "مبلغ"], ["pending", "تعداد پیگیری باز"],
+];
+export const SMS_BUTTONS: [string, string][] = [
+  ["send", "ارسال پیامک اول (صف)"], ["demo", "دموی پیامک"], ["names", "تأیید اسم‌ها"], ["edit", "ویرایش گیرنده‌ها"],
+  ["status", "وضعیت صف"], ["retry", "ارسال مجدد تأییدنشده‌ها"], ["test", "ارسال تست"], ["clear", "خالی کردن صف"],
+];
+export const FOLLOWUPS: [string, string][] = [
+  ["NEW_CALL", "تماس جدید"], ["SMS1", "پیامک 1"], ["SMS2", "پیامک 2"], ["SHIP", "ارسال محصول"], ["SMS3", "پیامک 3"], ["SATISFACTION_CALL", "تماس رضایت"],
+];

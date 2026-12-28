@@ -67,7 +67,9 @@ function ManualOrder({ open, onClose, onDone }: { open: boolean; onClose: () => 
   );
 }
 
-export default function Orders({ initialStage }: { initialStage: string }) {
+export default function Orders({ initialStage, ui }: { initialStage: string; ui: { hidden_order_actions: string[]; hidden_order_fields: string[] } }) {
+  const can = (a: string) => !ui.hidden_order_actions.includes(a);
+  const show = (f: string) => !ui.hidden_order_fields.includes(f);
   const toast = useToast();
   const qc = useQueryClient();
   const [text, setText] = useState("");
@@ -124,13 +126,13 @@ export default function Orders({ initialStage }: { initialStage: string }) {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-hint">{d ? <><b className="text-text">{faDigits(d.total)}</b> سفارش، جمع <b className="text-text">{money(d.amount)}</b></> : "…"}</p>
-          <div className="flex gap-2"><Button variant="outline" onClick={exportCsv}><Download size={16} aria-hidden /> خروجی اکسل</Button><Button onClick={() => setManual(true)}><Plus size={16} aria-hidden /> سفارش دستی</Button></div>
+          <div className="flex gap-2">{can("export") && <Button variant="outline" onClick={exportCsv}><Download size={16} aria-hidden /> خروجی اکسل</Button>}{can("manual") && <Button onClick={() => setManual(true)}><Plus size={16} aria-hidden /> سفارش دستی</Button>}</div>
         </div>
         {chosen.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 rounded-xl bg-brand-soft p-2">
             <b className="px-2 text-sm">{faDigits(chosen.length)} انتخاب شده</b>
-            <Select aria-label="انتقال انتخاب‌شده‌ها به مرحله" value="" disabled={busy} onChange={(e) => e.target.value && moveMany(chosen, e.target.value)}><option value="">انتقال به مرحله…</option>{d?.stages.map((s: any) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
-            <Button variant="outline" disabled={!people.length} onClick={() => setSms(true)}><MessageSquare size={16} aria-hidden /> پیامک به مشتریان</Button>
+            {can("move") && <Select aria-label="انتقال انتخاب‌شده‌ها به مرحله" value="" disabled={busy} onChange={(e) => e.target.value && moveMany(chosen, e.target.value)}><option value="">انتقال به مرحله…</option>{d?.stages.map((s: any) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>}
+            {can("sms") && <Button variant="outline" disabled={!people.length} onClick={() => setSms(true)}><MessageSquare size={16} aria-hidden /> پیامک به مشتریان</Button>}
             <Button variant="ghost" onClick={() => setPicked({})}>لغو انتخاب</Button>
           </div>
         )}
@@ -147,18 +149,18 @@ export default function Orders({ initialStage }: { initialStage: string }) {
               <input type="checkbox" className="justify-self-start" aria-label={`انتخاب سفارش ${o.number}`} checked={!!picked[o.id]} onChange={(e) => { const next = { ...picked }; if (e.target.checked) next[o.id] = o; else delete next[o.id]; setPicked(next); }} />
               <div className="min-w-0">
                 <Link href={`/deals/${o.id}`} className="block truncate font-bold hover:text-brand">{o.person?.name ?? o.title}</Link>
-                <p className="flex flex-wrap items-center gap-x-2 text-xs text-hint">{o.person?.phone && <span dir="ltr">{o.person.phone}</span>}{o.person?.city && <span>{o.person.city}</span>}</p>
+                <p className="flex flex-wrap items-center gap-x-2 text-xs text-hint">{show("phone") && o.person?.phone && <span dir="ltr">{o.person.phone}</span>}{show("city") && o.person?.city && <span>{o.person.city}</span>}</p>
               </div>
               <div className="min-w-0">
-                <p className="flex items-center gap-2 text-xs"><SourceDot source={o.source} /><b>{o.source_label}</b><span dir="ltr" className="truncate text-hint">{o.order_id}</span></p>
-                <p className="mt-1 truncate text-sm">{o.lines.map((l: any) => `${l.title} × ${faDigits(l.qty)}`).join("، ") || "—"}</p>
+                <p className="flex items-center gap-2 text-xs"><SourceDot source={o.source} /><b>{o.source_label}</b>{show("order_id") && <span dir="ltr" className="truncate text-hint">{o.order_id}</span>}</p>
+                {show("lines") && <p className="mt-1 truncate text-sm">{o.lines.map((l: any) => `${l.title} × ${faDigits(l.qty)}`).join("، ") || "—"}</p>}
                 <p className="text-xs text-hint">{jDateTime(o.created_at)}</p>
               </div>
               <div>
-                <p className="font-black">{money(o.amount)}</p>
-                <div className="mt-1 flex flex-wrap gap-1"><Badge tone={STATUS[o.status]?.[1]}>{STATUS[o.status]?.[0]}</Badge>{o.pending > 0 && <Badge tone="warning">{faDigits(o.pending)} پیگیری</Badge>}</div>
+                {show("amount") && <p className="font-black">{money(o.amount)}</p>}
+                <div className="mt-1 flex flex-wrap gap-1"><Badge tone={STATUS[o.status]?.[1]}>{STATUS[o.status]?.[0]}</Badge>{show("pending") && o.pending > 0 && <Badge tone="warning">{faDigits(o.pending)} پیگیری</Badge>}</div>
               </div>
-              <Select aria-label={`مرحله‌ی سفارش ${o.number}`} value={o.stage_id} disabled={busy || o.status !== "open"} onChange={(e) => moveMany([o], e.target.value)}>{d.stages.some((s: any) => s.id === o.stage_id) ? null : <option value={o.stage_id}>کاریز دیگر</option>}{d.stages.map((s: any) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
+              <Select aria-label={`مرحله‌ی سفارش ${o.number}`} value={o.stage_id} disabled={busy || o.status !== "open" || !can("move")} onChange={(e) => moveMany([o], e.target.value)}>{d.stages.some((s: any) => s.id === o.stage_id) ? null : <option value={o.stage_id}>کاریز دیگر</option>}{d.stages.map((s: any) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
             </li>
           ))}</ul>
           {pages > 1 && <div className="flex items-center justify-center gap-3"><Button variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>قبلی</Button><span className="text-sm text-hint">صفحه‌ی {faDigits(page)} از {faDigits(pages)}</span><Button variant="outline" disabled={page >= pages} onClick={() => setPage(page + 1)}>بعدی</Button></div>}

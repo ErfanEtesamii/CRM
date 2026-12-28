@@ -2,9 +2,14 @@
 source health, bot test / chat discovery and manual orders.
 
 An "order" is a deal whose external_ref is "<source>:<order id>" (the engine, the webhook and manual entry)."""
+import asyncio
+import json
+import os
 import re
+import time as _time
 import uuid
 from datetime import datetime, time, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -21,6 +26,7 @@ from app.core.secrets import decrypt_json
 from app.modules.activities.models import Activity
 from app.modules.ordersync import bootstrap, service, webhook
 from app.modules.ordersync.catalog import PROVIDERS, missing_fields
+from app.modules.ordersync.runner import data_dir
 from app.modules.people.models import Address, ContactPhone, Person
 from app.modules.pipelines.models import DealLine, PipelineItem, Stage
 
@@ -294,6 +300,73 @@ async def bot_chats(channel: str, user=Depends(ADMIN), session: AsyncSession = D
             name = chat.get("title") or " ".join(filter(None, [chat.get("first_name"), chat.get("last_name")]))
             found[str(chat["id"])] = name or chat.get("username") or ""
     return [{"id": i, "name": n} for i, n in found.items()]
+
+
+# ---------------- the bot's SMS panel, inside the CRM ----------------
+
+SMS_ACTIONS = {"start": "send", "cancel": "send", "demo": "demo", "approve": "names", "edit": "edit",
+               "retry": "retry", "test": "test", "clear": "clear"}
+
+
+def _panel_dir() -> Path:
+    return data_dir() / "panel"
+
+
+def _read_state() -> dict | None:
+    try:
+        return json.loads((_panel_dir() / "state.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _live(state: dict | None) -> bool:
+    return bool(state and _time.time() - state.get("at", 0) < 30)
+
+
+@router.get("/sms")
+async def sms_panel(user=Depends(ADMIN), session: AsyncSession = Depends(db)):
+    cfg = (await service.settings_of(session))["customer_sms"]
+    await session.commit()
+    state = _read_state()
+    return {"live": _live(state), "configured": bool(cfg["enabled"]), "hidden": cfg["hidden_buttons"], "state": state}
+
+
+class SmsCommand(BaseModel):
+    rowid: int | None = None
+    all: bool = False
+    name: str = Field(default="", max_length=100)
+    phone: str = Field(default="", max_length=20)
+    ip: str = Field(default="", max_length=40)
+    cloud: bool = False
+    override_quiet: bool = False
+
+
+@router.post("/sms/{action}")
+async def sms_command(action: str, body: SmsCommand, user=Depends(ADMIN), session: AsyncSession = Depends(db)):
+    """Hand one button press to the engine and wait briefly for its answer."""
+    if action not in SMS_ACTIONS:
+        raise _bad("دستور ناشناخته", 404)
+    cfg = (await service.settings_of(session))["customer_sms"]
+    await session.commit()
+    if SMS_ACTIONS[action] in cfg["hidden_buttons"]:
+        raise _bad("این قابلیت در تنظیمات غیرفعال شده است", 403)
+    if not _live(_read_state()):
+        raise _bad("موتور سفارش‌ها در حال اجرا نیست؛ اول «اتوماسیون سفارشات» را شروع کنید", 409)
+    command_id = uuid.uuid4().hex
+    inbox = _panel_dir() / "inbox"
+    inbox.mkdir(parents=True, exist_ok=True)
+    temp = inbox / f"{command_id}.tmp"
+    temp.write_text(json.dumps({"id": command_id, "action": action, "at": _time.time(),
+                                "args": body.model_dump()}, ensure_ascii=False), encoding="utf-8")
+    os.replace(temp, inbox / f"{command_id}.json")
+    for _ in range(40):
+        await asyncio.sleep(0.3)
+        for result in (_read_state() or {}).get("results", []):
+            if result["id"] == command_id:
+                if not result["ok"]:
+                    raise _bad(result["message"])
+                return {"message": result["message"]}
+    return {"message": "دستور فرستاده شد؛ نتیجه تا چند ثانیه دیگر در همین صفحه می‌آید"}
 
 
 # ---------------- manual order ----------------

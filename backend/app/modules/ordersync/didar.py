@@ -7,7 +7,7 @@ import hmac
 import logging
 import re
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Request
@@ -23,7 +23,7 @@ from app.modules.activities.models import Activity, ActivityType, Attachment, No
 from app.modules.billing import service as billing_svc
 from app.modules.billing.models import Product, ProductGroup
 from app.modules.identity.models import User
-from app.modules.ordersync import bootstrap
+from app.modules.ordersync import bootstrap, service
 from app.modules.ordersync.models import ContactCode
 from app.modules.people import service as people_svc
 from app.modules.people.models import Address, ContactPhone, Person
@@ -275,7 +275,37 @@ async def save_deal(session, deal: dict, items: list[dict]) -> PipelineItem:
         owner_id=owner.id if owner else None, person_id=person.id,
         external_ref=match.group(1)[:150] if match else None, tags=tags, lines=lines,
         description=description or None)
+    if item.external_ref:
+        await add_custom_followups(session, item)
     return item
+
+
+# returned for a follow-up that was switched off; attaching files to it is silently skipped
+SKIPPED_ACTIVITY = uuid.UUID("00000000-0000-4000-8000-0000000051cd")
+
+
+async def _followup_rule(session, type_id) -> dict:
+    ids = await bootstrap.ensure(session)
+    builtin = (await service.settings_of(session))["checklist"]["builtin"]
+    for key, rule in builtin.items():
+        if ids.get(f"DIDAR_ACTIVITY_TYPE_{key}_ID") == str(type_id):
+            return rule
+    return {}
+
+
+async def add_custom_followups(session, item: PipelineItem):
+    """The follow-ups an admin added to the checklist, relative to the order's registration."""
+    rules = [r for r in (await service.settings_of(session))["checklist"]["custom"] if r["enabled"]]
+    if not rules:
+        return
+    ids = await bootstrap.ensure(session)
+    owner = await bootstrap.default_owner(session, item.owner_id)
+    for rule in rules if owner else []:
+        due = (datetime.now(timezone.utc) + timedelta(hours=rule["after_hours"])).astimezone(TEHRAN)
+        await activity_svc.create_activity(
+            session, type_id=uuid.UUID(ids[f"DIDAR_ACTIVITY_TYPE_{rule['type']}_ID"]), title=rule["title"],
+            due_date=due.date(), due_time=due.time().replace(second=0, microsecond=0), owner_id=owner.id,
+            item_id=item.id, person_id=item.person_id, source="sync")
 
 
 async def add_activity(session, activity: dict, set_done: bool = False) -> uuid.UUID:
@@ -293,9 +323,13 @@ async def add_activity(session, activity: dict, set_done: bool = False) -> uuid.
     owner = await bootstrap.default_owner(session, _uuid(activity.get("OwnerId")) or item.owner_id)
     if owner is None:
         raise ApiError("هیچ کاربر فعالی برای مسئولیت فعالیت وجود ندارد")
-    due = (_parse_dt(activity.get("DueDate")) or datetime.now(timezone.utc)).astimezone(TEHRAN)
+    rule = await _followup_rule(session, kind.id)
+    if not rule.get("enabled", True):
+        return SKIPPED_ACTIVITY
+    due = (_parse_dt(activity.get("DueDate")) or datetime.now(timezone.utc)) + timedelta(hours=rule.get("shift_hours", 0))
+    due = due.astimezone(TEHRAN)
     a: Activity = await activity_svc.create_activity(
-        session, type_id=kind.id, title=str(activity.get("Title") or kind.name)[:300], due_date=due.date(),
+        session, type_id=kind.id, title=str(rule.get("title") or activity.get("Title") or kind.name)[:300], due_date=due.date(),
         due_time=due.time().replace(second=0, microsecond=0), owner_id=owner.id, item_id=item.id,
         person_id=item.person_id, source="sync")
     if set_done or activity.get("IsDone"):
@@ -471,6 +505,8 @@ async def attach(request: Request):
         files.append((upload.filename or "photo", upload.content_type, data))
 
     async def fn(s, body):
+        if _uuid(body.get("activityId")) == SKIPPED_ACTIVITY:
+            return []
         a = await s.get(Activity, _uuid(body.get("activityId"))) if _uuid(body.get("activityId")) else None
         if a is None:
             raise ApiError("فعالیت پیدا نشد")

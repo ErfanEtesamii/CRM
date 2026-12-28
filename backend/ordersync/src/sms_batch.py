@@ -104,6 +104,22 @@ def _env_int(name: str, default: int) -> int:
         return default
 
 
+# buttons an admin may switch off (CUSTOMER_SMS_HIDDEN, comma separated)
+_BUTTON_KEYS = {BUTTON_TEXT: "send", BUTTON_DEMO1: "demo", BUTTON_DEMO2: "demo", BUTTON_NAMES: "names",
+                BUTTON_EDIT: "edit", BUTTON_STATUS: "status", BUTTON_RETRY: "retry", BUTTON_TEST: "test",
+                BUTTON_CLEAR: "clear"}
+
+
+def _hidden(button: str) -> bool:
+    off = {k.strip() for k in os.getenv("CUSTOMER_SMS_HIDDEN", "").split(",") if k.strip()}
+    return _BUTTON_KEYS.get(button) in off
+
+
+def _visible(keyboard: dict) -> dict:
+    rows = [[b for b in row if not _hidden(b["text"])] for row in keyboard["keyboard"]]
+    return {**keyboard, "keyboard": [row for row in rows if row]}
+
+
 def _ids(name: str) -> list[int]:
     out: list[int] = []
     for part in os.getenv(name, "").split(","):
@@ -216,7 +232,7 @@ class SmsBatchController:
     def sms1_keyboard() -> dict:
         """پیامک اول (order registered): long labels two per row, short ones
         three per row (client request 2026-12-08)."""
-        return {
+        return _visible({
             "keyboard": [
                 [{"text": BUTTON_TEXT}, {"text": BUTTON_DEMO1}],
                 [{"text": BUTTON_NAMES}, {"text": BUTTON_EDIT}],
@@ -224,7 +240,7 @@ class SmsBatchController:
                 [{"text": BUTTON_TEST}, {"text": BUTTON_CLEAR}, {"text": BUTTON_BACK_PANEL}],
             ],
             "resize_keyboard": True,
-        }
+        })
 
     @staticmethod
     def sms2_keyboard() -> dict:
@@ -368,6 +384,9 @@ class SmsBatchController:
                         BUTTON_DEMO1, BUTTON_DEMO2):
                 if not self.is_operator(chat_id):
                     return False
+                if _hidden(text):      # an old keyboard may still show a switched-off button
+                    self._say(chat_id, "این دکمه در تنظیمات غیرفعال شده است.")
+                    return True
                 if text in (BUTTON_PANEL, BUTTON_BACK_PANEL):
                     self._say(chat_id, "📱 پنل پیامکی مشتریان:\nپیامک اول یا پیامک دوم را انتخاب کنید.", self.panel_keyboard())
                 elif text == BUTTON_SMS1:
@@ -1139,8 +1158,8 @@ class SmsBatchController:
     # ------------------------------------------------------------------
     def tick(self, repo: Repository, now: datetime | None = None) -> None:
         try:
-            if not self._tg.is_configured():
-                return
+            if not self._tg.is_configured() and not self._load(repo):
+                return      # a batch started from the CRM panel runs without a bot too
             with self._lock:
                 self._tick(repo, now or self._now())
         except Exception:
