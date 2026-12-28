@@ -1,8 +1,10 @@
 "use client";
-// Order automation: the embedded Order Sync engine — dashboard, orders, follow-ups, sources, bots, SMS, options.
+// Order automation: the embedded Order Sync engine — dashboard, orders, follow-ups, sources, options. Bots live in «اتصال‌ها» and SMS in «پیامک».
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Bot, LayoutDashboard, ListChecks, MessageSquare, Play, PlugZap, RotateCw, ShoppingBag, SlidersHorizontal, Square, Wand2 } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Activity, Bot, KeyRound, LayoutDashboard, ListChecks, MessageSquare, Play, PlugZap, RotateCw, ShoppingBag, SlidersHorizontal, Square, Wand2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { ago } from "@/lib/jalali";
 import { Button, Empty, ListSkeleton, cn, useToast } from "@/components/ui";
@@ -11,16 +13,13 @@ import Dashboard from "@/components/order-automation/dashboard";
 import Orders from "@/components/order-automation/orders";
 import Followups from "@/components/order-automation/followups";
 import Sources from "@/components/order-automation/sources";
-import Messenger from "@/components/order-automation/bots";
-import SmsSettings from "@/components/order-automation/sms-settings";
+import { useOrderSettings } from "@/components/order-automation/use-settings";
 import Options from "@/components/order-automation/options";
 import Customize from "@/components/order-automation/customize";
-import type { Save } from "@/components/order-automation/shared";
 
 const TABS = [
   { key: "dashboard", label: "داشبورد", icon: LayoutDashboard }, { key: "orders", label: "سفارش‌ها", icon: ShoppingBag },
   { key: "followups", label: "پیگیری امروز", icon: ListChecks }, { key: "sources", label: "منبع‌ها و گزارش", icon: PlugZap },
-  { key: "bots", label: "تلگرام و بله", icon: Bot }, { key: "sms", label: "پیامک‌ها", icon: MessageSquare },
   { key: "options", label: "تنظیمات", icon: SlidersHorizontal }, { key: "customize", label: "شخصی‌سازی", icon: Wand2 },
 ];
 
@@ -51,24 +50,27 @@ function Hero({ s, control }: { s: any; control: (a: "start" | "stop" | "restart
   );
 }
 
+// what used to be a tab here and now has its own panel
+const MOVED: Record<string, string> = { bots: "/order-bots", sms: "/sms/rules" };
+const RELATED = [
+  { href: "/api-panel", label: "کلیدهای فروشگاه‌ها", icon: KeyRound }, { href: "/order-bots", label: "ربات سفارش‌ها", icon: Bot },
+  { href: "/sms/orders", label: "ارسال پیامک سفارش‌ها", icon: MessageSquare },
+];
+
 export default function OrderAutomation() {
   const qc = useQueryClient();
   const toast = useToast();
+  const router = useRouter();
   const [tab, setTab] = useState("dashboard");
   const [stage, setStage] = useState("");
-  useEffect(() => { const t = new URLSearchParams(window.location.search).get("tab"); if (t && TABS.some((x) => x.key === t)) setTab(t); }, []);
-  const q = useQuery<any>({ queryKey: ["ordersync-settings"], queryFn: () => api("/ordersync/settings") });
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get("tab");
+    if (t && MOVED[t]) router.replace(MOVED[t]); else if (t && TABS.some((x) => x.key === t)) setTab(t);
+  }, [router]);
+  const { query: q, save } = useOrderSettings();
   const st = useQuery<any>({ queryKey: ["ordersync-status"], queryFn: () => api("/ordersync/status"), refetchInterval: 5000, enabled: !!q.data });
   const s = st.data;
   const open = (key: string, stageId = "") => { setStage(stageId); setTab(key); window.history.replaceState(null, "", `?tab=${key}`); };
-  const save: Save = async (patch) => {
-    try {
-      await api("/ordersync/settings", { method: "PUT", json: patch });
-      await qc.invalidateQueries({ queryKey: ["ordersync-settings"] });
-      toast.success("ذخیره شد");
-      return true;
-    } catch (e) { toast.error((e as Error).message); return false; }
-  };
   async function control(action: "start" | "stop" | "restart") {
     try { await api(`/ordersync/${action}`, { method: "POST" }); await qc.invalidateQueries({ queryKey: ["ordersync-status"] }); }
     catch (e) { toast.error((e as Error).message); }
@@ -90,11 +92,13 @@ export default function OrderAutomation() {
         {shown === "orders" && <Orders initialStage={stage} ui={cfg.ui} />}
         {shown === "followups" && <Followups />}
         {shown === "sources" && <Sources status={s} />}
-        {shown === "bots" && <div className="grid gap-3 lg:grid-cols-2"><Messenger name="telegram" title="تلگرام" value={cfg.telegram} save={save} /><Messenger name="bale" title="بله" value={cfg.bale} save={save} /></div>}
-        {shown === "sms" && <SmsSettings s={cfg} save={save} />}
         {shown === "options" && <Options s={cfg} users={q.data.users} save={save} />}
         {shown === "customize" && <Customize s={cfg} tabs={TABS.filter((t) => t.key !== "customize").map((t): [string, string] => [t.key, t.label])} save={save} />}
       </div>}
+      <nav aria-label="پنل‌های مرتبط" className="flex flex-wrap items-center gap-2 border-t border-line pt-4 text-sm">
+        <span className="text-hint">تنظیمات مرتبط:</span>
+        {RELATED.map((r) => <Link key={r.href} href={r.href} className="flex min-h-10 items-center gap-2 rounded-xl bg-ov px-3 text-brand transition hover:bg-brand-soft"><r.icon size={15} aria-hidden />{r.label}</Link>)}
+      </nav>
     </div>
   );
 }

@@ -1,10 +1,10 @@
 "use client";
-// «شخصی‌سازی»: which tabs, dashboard widgets, order tools and SMS buttons exist, and the follow-up checklist.
+// «شخصی‌سازی»: which tabs, dashboard widgets and order tools exist, and the follow-up checklist.
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { toAsciiDigits } from "@/lib/fa";
 import { Button, Card, Input, Select, Switch, cn } from "@/components/ui";
-import { DASHBOARD_WIDGETS, FOLLOWUPS, ORDER_ACTIONS, ORDER_FIELDS, SMS_BUTTONS, type Save } from "./shared";
+import { DASHBOARD_WIDGETS, FOLLOWUPS, ORDER_ACTIONS, ORDER_FIELDS, type Save } from "./shared";
 
 const CARDS = ["today", "period", "revenue", "average", "overdue", "tasks"];
 
@@ -27,7 +27,6 @@ export function orderedWidgets(saved: string[]): string[] {
 
 export default function Customize({ s, tabs, save }: { s: any; tabs: [string, string][]; save: Save }) {
   const [ui, setUi] = useState({ ...s.ui, widgets: orderedWidgets(s.ui.widgets) });
-  const [sms, setSms] = useState<string[]>(s.customer_sms.hidden_buttons);
   const [builtin, setBuiltin] = useState<Record<string, any>>(s.checklist.builtin);
   const [custom, setCustom] = useState<any[]>(s.checklist.custom);
   const [busy, setBusy] = useState(false);
@@ -42,10 +41,7 @@ export default function Customize({ s, tabs, save }: { s: any; tabs: [string, st
 
   async function submit() {
     setBusy(true);
-    const patch: Record<string, unknown> = { ui, checklist: { builtin, custom } };
-    // the SMS buttons reach the running engine, so only send them when they changed
-    if (JSON.stringify(sms) !== JSON.stringify(s.customer_sms.hidden_buttons)) patch.customer_sms = { hidden_buttons: sms };
-    await save(patch);
+    await save({ ui, checklist: { builtin, custom } });
     setBusy(false);
   }
 
@@ -76,8 +72,6 @@ export default function Customize({ s, tabs, save }: { s: any; tabs: [string, st
         <Card title="سفارش‌ها: ابزارها"><Switches items={ORDER_ACTIONS} hidden={ui.hidden_order_actions} onChange={(h) => set("hidden_order_actions", h)} /></Card>
         <Card title="سفارش‌ها: اطلاعات هر ردیف"><Switches items={ORDER_FIELDS} hidden={ui.hidden_order_fields} onChange={(h) => set("hidden_order_fields", h)} /></Card>
       </div>
-
-      <Card title="پنل پیامک سفارش‌ها (در CRM و ربات)"><Switches items={SMS_BUTTONS} hidden={sms} onChange={setSms} /></Card>
 
       <Card title="فعالیت‌های پیگیری هر سفارش" className="space-y-3">
         <p className="text-xs text-hint">روی سفارش‌های تازه اعمال می‌شود. عنوان خالی یعنی همان نام اصلی. «جابه‌جایی» ساعت موعد را جلو (مثبت) یا عقب (منفی) می‌برد.</p>

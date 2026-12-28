@@ -12,7 +12,7 @@ export default function SmsSettings({ s, save }: { s: any; save: Save }) {
   return (
     <div className="grid gap-3 lg:grid-cols-2">
       <Card title="پیامک سفارش اکسپرس (به همکاران)" className="space-y-3">
-        <p className="text-xs text-hint">توکن و خط مدیر پیامک را در <Link className="text-brand" href="/api-panel">پنل API</Link> وارد کنید.</p>
+        <p className="text-xs text-hint">توکن و خط مدیر پیامک را در <Link className="text-brand" href="/api-panel">اتصال‌ها</Link> وارد کنید.</p>
         {e.recipients.map((r: any, i: number) => (
           <div key={i} className="flex gap-2">
             <Input aria-label={`شماره گیرنده اکسپرس ${i + 1}`} dir="ltr" placeholder="09120000000" value={r.phone} onChange={(ev) => rec(i, "phone", ev.target.value)} />
@@ -49,7 +49,7 @@ export default function SmsSettings({ s, save }: { s: any; save: Save }) {
           <Textarea className="w-full" rows={3} value={c.text} onChange={(ev) => set({ text: ev.target.value })} placeholder={"{name} جان سفارشت در فراز هنر ثبت و در حال پردازشه📦\nfarazhonar.com"} /></label>
         <p className="text-xs text-hint"><span dir="ltr">{"{name}"}</span> اسم کوچک مشتری است (اگر نباشد «دوست»).</p>
         <Button onClick={() => { const { hidden_buttons: _, ...body } = c; save({ customer_sms: body }); }}>ذخیره</Button>
-        <Link href="/sms?tab=orders" className="block text-sm text-brand">رفتن به پنل ارسال</Link>
+        <Link href="/sms/orders" className="block text-sm text-brand">رفتن به پنل ارسال</Link>
       </Card>
     </div>
   );

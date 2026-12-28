@@ -4,17 +4,18 @@ import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { LayoutGrid } from "lucide-react";
 import { SETTINGS_GROUPS } from "@/components/nav";
+import { HUBS } from "@/components/shell/hubs";
 import { cn } from "@/components/ui";
 import { faDigits } from "@/lib/fa";
 
-const STANDALONE = ["/settings/bots"];
+const STANDALONE = HUBS.flatMap((h) => h.tabs.map((t) => t.href)).filter((href) => href.startsWith("/settings/"));
 const GROUP_COLORS = ["var(--purple)", "var(--accent)", "var(--accent-2)", "var(--green-deco)", "var(--brand)", "var(--orange)"];
 
 // Sub-navigation for every /settings/* page: a list on desktop, a select on small screens.
 export default function SettingsLayout({ children }: { children: ReactNode }) {
   const path = usePathname();
   const router = useRouter();
-  // /settings itself is the hub; pages that also have their own entry in the main menu open full-width, without the settings sidebar.
+  // /settings itself is the hub; pages that belong to their own panel open full-width, without the settings sidebar.
   if (path === "/settings" || STANDALONE.some((p) => path.startsWith(p))) return <>{children}</>;
   const all = SETTINGS_GROUPS.flatMap((g) => g.items);
   return (

@@ -53,7 +53,7 @@ export default function Sources({ status }: { status: any }) {
             <p className="text-xs text-hint">آخرین: {s.last_at ? jDateTime(s.last_at) : "هنوز نیامده"}</p>
             {s.enabled && s.missing.length > 0 && <p className="text-xs text-warning">کم دارد: {s.missing.join("، ")}</p>}
             {s.enabled && s.last_error && <p dir="ltr" title={s.last_error} className="line-clamp-3 break-all text-left font-mono text-[10px] text-danger">{s.last_error}</p>}
-            {(!s.enabled || s.missing.length > 0) && <Link href="/api-panel" className="inline-block text-sm text-brand">تنظیم در پنل API</Link>}
+            {(!s.enabled || s.missing.length > 0) && <Link href="/api-panel" className="inline-block text-sm text-brand">تنظیم در اتصال‌ها</Link>}
           </div>
         );
       })}</div>

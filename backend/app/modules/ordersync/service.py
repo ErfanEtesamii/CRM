@@ -139,7 +139,7 @@ async def build_env(session) -> tuple[dict[str, str], list[str]]:
             env[f"{source.upper()}_ENABLED"] = "true"
     env["ORDERSYNC_SOURCES"] = ",".join(sorted(sources))
     if not sources:
-        warnings.append("هیچ منبع سفارشی فعال نیست (پنل API)")
+        warnings.append("هیچ منبع سفارشی فعال نیست (اتصال‌ها)")
     if cfg["digikala_warehouse"] and "digikala" not in sources:
         env["DIGIKALA_WAREHOUSE_ENABLED"] = "false"
         warnings.append("ارسال به انبار دیجی‌کالا به اتصال فروشگاه اول نیاز دارد")

@@ -38,7 +38,7 @@ export default function OrderSms() {
     } catch (e) { toast.error((e as Error).message); return false; } finally { setBusy(""); }
   }
 
-  const setup = <p className="text-sm text-hint">گوشی را در <Link className="text-brand" href="/api-panel">پنل API</Link> وصل کنید و «پیامک ۱» را در <Link className="text-brand" href="/order-automation?tab=sms">اتوماسیون سفارشات</Link> روشن کنید.</p>;
+  const setup = <p className="text-sm text-hint">گوشی را در <Link className="text-brand" href="/api-panel">اتصال‌ها</Link> وصل کنید و «پیامک ۱» را در <Link className="text-brand" href="/sms/rules">متن و قواعد سفارش</Link> روشن کنید.</p>;
   if (!s) return <Card><Empty icon={<Smartphone size={22} />} title="هنوز اطلاعاتی از موتور سفارش‌ها نیامده" hint="اتوماسیون سفارشات را شروع کنید." />{setup}</Card>;
   const c = s.counts;
   const running = s.batch?.state === "running";
@@ -101,7 +101,7 @@ export default function OrderSms() {
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="متن پیامک اول"><p className="whitespace-pre-wrap rounded-xl bg-brand-soft p-3 text-sm leading-7">{s.sample}</p><p className="mt-2 text-xs text-hint">نمونه با اسم «جواد». <Link className="text-brand" href="/order-automation?tab=sms">تغییر متن</Link></p></Card>
+        <Card title="متن پیامک اول"><p className="whitespace-pre-wrap rounded-xl bg-brand-soft p-3 text-sm leading-7">{s.sample}</p><p className="mt-2 text-xs text-hint">نمونه با اسم «جواد». <Link className="text-brand" href="/sms/rules">تغییر متن</Link></p></Card>
         <Card title="نتیجه‌ی آخرین کارها">
           {s.results.length === 0 ? <p className="text-sm text-hint">هنوز کاری انجام نشده است.</p> : <ul className="max-h-48 space-y-1 overflow-auto text-sm">{[...s.results].reverse().map((r: any, i: number) => <li key={i} className={r.ok ? "" : "text-danger"}>{r.message}</li>)}</ul>}
         </Card>

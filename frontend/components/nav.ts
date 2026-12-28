@@ -1,4 +1,6 @@
-import { Award, Blocks, BookOpen, Calculator, CalendarHeart, Hash, Magnet, PhoneIncoming, StickyNote, BarChart3, Bot, CalendarCheck, ClipboardList, Contact, Copy, FileCog, FileSpreadsheet, FileUp, Gift, Handshake, History, Home, KanbanSquare, KeySquare, Landmark, LayoutDashboard, LifeBuoy, Link2, MessageSquare, Package, PackageCheck, PlugZap, Receipt, Settings, ShieldCheck, Sparkles, Store, Tags, Target, Users, Users2, Workflow, type LucideIcon } from "lucide-react";
+import { Award, BookOpen, Hash, Magnet, StickyNote, BarChart3, CalendarCheck, Contact, Copy, FileCog, FileSpreadsheet, FileUp, Gift, Handshake, History, Home, KanbanSquare, KeySquare, Landmark, LayoutDashboard, LifeBuoy, MessageSquare, Package, PackageCheck, PlugZap, Receipt, Settings, ShieldCheck, Sparkles, Tags, Target, Users, Users2, Workflow, type LucideIcon } from "lucide-react";
+
+import { HUBS, hubPaths } from "@/components/shell/hubs";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; match?: string[] };
 export type NavGroup = { key: string; label: string; items: NavItem[] };
@@ -15,22 +17,19 @@ export const NAV_GROUPS: NavGroup[] = [
     { href: "/cases", label: "کارت‌ها", icon: KanbanSquare },
     { href: "/people", label: "اشخاص و شرکت‌ها", icon: Contact },
     { href: "/finance", label: "صورت‌های مالی", icon: Receipt },
-    { href: "/club-admin/in-person", label: "فروش حضوری", icon: Store },
+  ] },
+  { key: "shop", label: "فروشگاه", items: [
     { href: "/order-automation", label: "اتوماسیون سفارشات", icon: PackageCheck },
-    { href: "/api-panel", label: "پنل API", icon: PlugZap },
+    { href: "/warranty", label: "گارانتی", icon: ShieldCheck },
   ] },
   { key: "comm", label: "ارتباط", items: [
-    { href: "/sms", label: "پیامک", icon: MessageSquare },
+    { href: "/sms", label: "پیامک", icon: MessageSquare, match: ["/sms", "/settings/sms"] },
     { href: "/tickets", label: "پشتیبانی و تیکت", icon: LifeBuoy },
     { href: "/surveys", label: "نظرسنجی‌ها", icon: Target },
-    { href: "/forms", label: "فرم‌های وب", icon: ClipboardList },
-    { href: "/settings/bots", label: "ربات‌ها", icon: Bot },
   ] },
   { key: "customers", label: "مشتریان", items: [
-    { href: "/acquisition", label: "جذب مشتری", icon: Magnet },
-    { href: "/marketplace", label: "بازارچه", icon: Blocks },
-    { href: "/club-admin", label: "باشگاه مشتریان", icon: Gift, match: ["/club-admin"] },
-    { href: "/warranty", label: "گارانتی", icon: ShieldCheck },
+    { href: "/acquisition", label: "جذب مشتری", icon: Magnet, match: hubPaths("acquisition") },
+    { href: "/club-admin", label: "باشگاه مشتریان", icon: Gift, match: ["/club-admin", "/settings/club"] },
   ] },
   { key: "analytics", label: "تحلیل", items: [
     { href: "/analytics", label: "نشانگر", icon: LayoutDashboard },
@@ -38,6 +37,7 @@ export const NAV_GROUPS: NavGroup[] = [
     { href: "/analytics/goals", label: "اهداف", icon: Award },
   ] },
   { key: "settings", label: "مدیریت", items: [
+    { href: "/marketplace", label: "اتصال‌ها", icon: PlugZap, match: hubPaths("connections") },
     { href: "/settings", label: "تنظیمات", icon: Settings, match: ["/settings"] },
   ] },
   { key: "help", label: "راهنما", items: [
@@ -67,8 +67,9 @@ export function applyMenu(groups: NavGroup[], prefs?: MenuPrefs | null): NavGrou
 
 export function isActive(path: string, it: NavItem) {
   if (it.href === "/") return path === "/";
-  if (it.href === "/settings" && path.startsWith("/settings/bots")) return false;
-  if (it.match) return it.match.some((m) => path.startsWith(m)) && !(it.href === "/club-admin" && path.startsWith("/club-admin/in-person"));
+  // pages that moved into their own panel no longer light up «تنظیمات»
+  if (it.href === "/settings" && HUBS.some((h) => h.tabs.some((t) => path.startsWith(t.href) && t.href.startsWith("/settings/")))) return false;
+  if (it.match) return it.match.some((m) => path === m || path.startsWith(`${m}/`));
   if (it.href === "/analytics") return path === "/analytics";
   return path.startsWith(it.href);
 }
@@ -91,24 +92,16 @@ export const SETTINGS_GROUPS: { label: string; items: { href: string; label: str
     { href: "/settings/groups", label: "گروه‌بندی", icon: FileCog, desc: "دسته‌بندی محصولات و موارد" },
     { href: "/settings/assignment", label: "تخصیص خودکار", icon: Sparkles, desc: "قواعد تخصیص خودکار معاملات به کاربران" },
   ] },
-  { label: "ارتباطات", items: [
-    { href: "/settings/sms", label: "تنظیمات پیامک", icon: MessageSquare, desc: "پنل پیامک، قالب‌ها و اعتبار" },
+  { label: "خودکارسازی و پنل‌ها", items: [
     { href: "/settings/automation", label: "اتوماسیون", icon: Workflow, desc: "برنامه‌های پیگیری و اتوماسیون" },
-    { href: "/settings/bots", label: "ربات‌ها", icon: Bot, desc: "ربات تلگرام و بله" },
-    { href: "/settings/club", label: "تنظیمات باشگاه", icon: Gift, desc: "سطح‌ها، امتیاز و قواعد باشگاه مشتریان" },
-    { href: "/acquisition?tab=calls", label: "کالر آی‌دی", icon: PhoneIncoming, desc: "نمایش پرونده‌ی تماس‌گیرنده هنگام زنگ خوردن" },
-    { href: "/acquisition?tab=occasions", label: "مناسبت‌های سازمانی", icon: CalendarHeart, desc: "پیگیری هدیه پیش از نوروز، یلدا و روز کارمند" },
-  ] },
-  { label: "یکپارچه‌سازی", items: [
-    { href: "/settings/sync", label: "همگام‌سازی سفارش‌ها", icon: Copy, desc: "اتصال به ووکامرس و همگام‌سازی موجودی" },
-    { href: "/settings/api", label: "API و وبهوک", icon: Link2, desc: "کلید API و اعلان رویدادها به سامانه‌های دیگر" },
-    { href: "/settings/accounting", label: "حسابداری", icon: Calculator, desc: "ارسال فاکتور به حسابفا و خروجی سپیدار" },
-    { href: "/marketplace", label: "بازارچه", icon: Blocks, desc: "همه‌ی اتصال‌ها و وضعیتشان" },
-    { href: "/settings/migration", label: "مهاجرت از دیدار", icon: FileUp, desc: "ورود داده از دیدار" },
+    { href: "/settings/sms", label: "پنل پیامک", icon: MessageSquare, desc: "خط‌ها، قالب‌ها و پیامک سفارش‌ها" },
+    { href: "/marketplace", label: "پنل اتصال‌ها", icon: PlugZap, desc: "فروشگاه‌ها، ربات‌ها، API و حسابداری" },
+    { href: "/settings/club", label: "پنل باشگاه", icon: Gift, desc: "سطح‌ها، امتیاز و قواعد باشگاه مشتریان" },
   ] },
   { label: "داده", items: [
     { href: "/settings/import", label: "ورود اطلاعات", icon: FileUp, desc: "ورود گروهی اشخاص، شرکت‌ها و معاملات" },
     { href: "/settings/export", label: "خروجی", icon: FileSpreadsheet, desc: "دانلود خروجی‌های آماده‌شده" },
+    { href: "/settings/migration", label: "مهاجرت از دیدار", icon: FileUp, desc: "ورود داده از دیدار" },
     { href: "/settings/duplicates", label: "موارد تکراری", icon: Copy, desc: "یافتن و ادغام موارد تکراری" },
   ] },
   { label: "امنیت و سوابق", items: [

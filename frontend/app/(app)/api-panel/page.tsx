@@ -3,8 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronDown, MessageSquare, Store } from "lucide-react";
 import { api } from "@/lib/api";
-import { Badge, Button, Card, Empty, Input, Label, ListSkeleton, Select, Switch, useToast } from "@/components/ui";
+import { Badge, Button, Card, Empty, Input, Label, ListSkeleton, Select, Switch, cn, useToast } from "@/components/ui";
 import { PageHeader } from "@/components/ui/page-header";
 
 type Field = { key: string; label: string; kind: "secret" | "text" | "unit"; value: string; has_value: boolean };
@@ -16,6 +17,8 @@ function ConnectionCard({ c, onSaved }: { c: Conn; onSaved: () => void }) {
   const [values, setValues] = useState<Record<string, string>>(initial);
   const [enabled, setEnabled] = useState(c.enabled);
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const filled = c.fields.some((f) => f.has_value);
   async function save() {
     setBusy(true);
     try {
@@ -26,7 +29,19 @@ function ConnectionCard({ c, onSaved }: { c: Conn; onSaved: () => void }) {
     } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
   }
   return (
-    <Card className="space-y-3" title={c.title} action={<Badge tone={c.enabled ? "success" : "neutral"}>{c.enabled ? "فعال" : "غیرفعال"}</Badge>}>
+    <Card className={cn(open && "space-y-3", "self-start")}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-11 w-full items-center gap-3 text-right">
+        <span aria-hidden className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", c.enabled ? "bg-success-soft text-success" : "bg-ov text-hint")}>
+          {c.group === "sms" ? <MessageSquare size={18} /> : <Store size={18} />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-extrabold">{c.title}</span>
+          <span className="block text-xs text-hint">{c.enabled ? (c.missing.length ? `ناقص: ${c.missing.join("، ")}` : "وصل است") : filled ? "اطلاعات ثبت شده، خاموش" : "هنوز تنظیم نشده"}</span>
+        </span>
+        <Badge tone={c.enabled ? "success" : "neutral"}>{c.enabled ? "فعال" : "غیرفعال"}</Badge>
+        <ChevronDown size={16} aria-hidden className={cn("shrink-0 text-hint transition", open && "rotate-180")} />
+      </button>
+      {open && <>
       {c.note && <p className="text-xs text-hint">{c.note}</p>}
       <div className="grid gap-2 sm:grid-cols-2">
         {c.fields.map((f) => (
@@ -47,6 +62,7 @@ function ConnectionCard({ c, onSaved }: { c: Conn; onSaved: () => void }) {
         <span className="flex items-center gap-2 text-sm"><Switch label={`فعال‌سازی ${c.title}`} checked={enabled} onChange={setEnabled} />فعال</span>
         <Button onClick={save} loading={busy}>ذخیره</Button>
       </div>
+      </>}
     </Card>
   );
 }
@@ -81,7 +97,7 @@ function Webhook() {
 export default function ApiPanel() {
   const qc = useQueryClient();
   const q = useQuery<Conn[]>({ queryKey: ["ordersync-connections"], queryFn: () => api("/ordersync/connections") });
-  const header = <PageHeader title="پنل API" description="کلیدهای فروشگاه‌ها و سرویس‌های پیامک را اینجا وارد کنید. «اتوماسیون سفارشات» از همین‌ها استفاده می‌کند." />;
+  const header = <PageHeader title="فروشگاه‌ها و کلیدها" description="کلیدهای فروشگاه‌ها و سرویس‌های پیامک را اینجا وارد کنید. «اتوماسیون سفارشات» از همین‌ها استفاده می‌کند." />;
   if (q.error) return <div>{header}<Empty title="دسترسی ندارید" hint={(q.error as Error).message} /></div>;
   if (!q.data) return <div>{header}<ListSkeleton rows={6} /></div>;
   const saved = () => qc.invalidateQueries({ queryKey: ["ordersync-connections"] });

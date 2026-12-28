@@ -15,6 +15,7 @@ import Shortcuts from "@/components/shortcuts";
 import { useTheme } from "@/components/providers";
 import { BOTTOM_TABS, NAV_GROUPS, applyMenu, isActive, type MenuPrefs } from "@/components/nav";
 import MenuCustomizer from "@/components/menu-customizer";
+import HubTabs from "@/components/shell/hub-tabs";
 import CallPopup from "@/components/acquisition/call-popup";
 
 function ThemeToggle() {
@@ -147,6 +148,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             <Menu trigger={<span className="flex h-9 items-center gap-1 rounded-md bg-accent px-3 text-sm font-bold text-on-accent hover:bg-accent-dark"><Plus size={16} aria-hidden /><span className="max-sm:hidden">افزودن</span></span>}>
               <MenuItem href="/deals?new=1">معامله</MenuItem><MenuItem href="/cases?new=1">کارت</MenuItem>
               <MenuItem href="/people?new=1">شخص یا شرکت</MenuItem><MenuItem href="/activities?new=1">فعالیت</MenuItem><MenuItem href="/sms">پیامک</MenuItem>
+              <MenuItem href="/club-admin/in-person">فروش حضوری</MenuItem>
               <MenuItem href="/acquisition?tab=events">سرنخ نمایشگاه</MenuItem>
             </Menu>
             <NotificationBell />
@@ -160,7 +162,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             </Menu>
           </div>
         </header>
-        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1440px] p-4 outline-none md:p-6">{children}</main>
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1440px] p-4 outline-none md:p-6"><HubTabs permissions={me.data?.permissions} />{children}</main>
       </div>
       <CallPopup />
       <MenuCustomizer open={customize} onClose={() => setCustomize(false)} prefs={me.data?.settings?.menu} />

@@ -2,6 +2,7 @@
 // SMS inbox (SPEC 7.5): folders (ورودی / ارسال‌شده / زمان‌بندی‌شده / دسته‌ها / در انتظار بازبینی), line filter,
 // all / unread, conversation view with a reply box.
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
@@ -10,8 +11,6 @@ import { Glance, Num } from "@/components/ui";
 import { Clock3, Inbox, MailOpen, MessageSquare, Send, ShieldCheck, XCircle } from "lucide-react";
 import { Badge, Button, Empty, Input, Select, cn } from "@/components/ui";
 import SendDialog from "@/components/sms/send-dialog";
-import OrderSms from "@/components/sms/order-sms";
-import { SegTabs } from "@/components/ui/seg-tabs";
 
 const FOLDERS = [
   { key: "inbox", label: "ورودی", count: "inbox" }, { key: "sent", label: "ارسال‌شده" },
@@ -20,18 +19,11 @@ const FOLDERS = [
 ];
 const fa = (n: number) => n.toLocaleString("fa-IR");
 
-/** Two panels on one page: the CRM's own SMS, and the order-automation queue (only for those allowed to run it). */
 export default function SmsPage() {
-  const [tab, setTab] = useState("crm");
-  useEffect(() => { if (new URLSearchParams(window.location.search).get("tab") === "orders") setTab("orders"); }, []);
-  const allowed = useQuery({ queryKey: ["ordersync-sms-allowed"], queryFn: () => api("/ordersync/sms"), retry: false, staleTime: 300_000 });
-  return (
-    <div className="space-y-4">
-      {allowed.data && <SegTabs value={tab} onChange={(k) => { setTab(k); window.history.replaceState(null, "", `?tab=${k}`); }}
-        items={[{ key: "crm", label: "پیامک‌های CRM", icon: MessageSquare }, { key: "orders", label: "پیامک سفارش‌ها", icon: Send }]} />}
-      {tab === "orders" ? <OrderSms /> : <CrmSms />}
-    </div>
-  );
+  // old links pointed at a tab of this page
+  const router = useRouter();
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("tab") === "orders") router.replace("/sms/orders"); }, [router]);
+  return <CrmSms />;
 }
 
 function CrmSms() {
