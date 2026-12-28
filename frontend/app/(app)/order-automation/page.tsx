@@ -92,11 +92,8 @@ export default function OrderAutomation() {
       {!cfg ? <ListSkeleton rows={6} /> : <div key={shown} className="animate-rise">
         {shown === "dashboard" && (
           <div className="space-y-6">
-            <Todo onOpen={open} />
-            <section className="space-y-3">
-              <Button variant="outline" aria-expanded={report} onClick={() => setReport(!report)}><LayoutDashboard size={16} aria-hidden /> {report ? "بستن گزارش فروش" : "دیدن گزارش فروش"}</Button>
-              {report && <Dashboard onOpen={open} ui={cfg.ui} />}
-            </section>
+            <Todo onOpen={open} actions={<Button aria-expanded={report} onClick={() => setReport(!report)}><LayoutDashboard size={16} aria-hidden /> {report ? "بستن گزارش فروش" : "دیدن گزارش فروش"}</Button>} />
+            {report && <Dashboard onOpen={open} ui={cfg.ui} />}
           </div>
         )}
         {shown === "orders" && <Orders initialStage={stage} ui={cfg.ui} />}
