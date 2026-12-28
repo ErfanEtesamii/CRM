@@ -27,6 +27,7 @@ import Composer from "./detail/composer";
 import PlannedActivities from "./detail/planned-activities";
 import TimelineSection from "./detail/timeline";
 import { LinesEditor, MovePipeline } from "./detail/modals";
+import SendDialog from "@/components/sms/send-dialog";
 
 export default function ItemDetail({ id }: { id: string }) {
   const router = useRouter();
@@ -47,6 +48,7 @@ export default function ItemDetail({ id }: { id: string }) {
   const [moveOpen, setMoveOpen] = useState<"" | "move" | "convert">("");
   const [tab, setTab] = useState("all");
   const [asc, setAsc] = useState(false);
+  const [smsOpen, setSmsOpen] = useState(false);
 
   const refresh = () => { qc.invalidateQueries({ queryKey: ["item", id] }); };
   const it = d.data;
@@ -91,6 +93,7 @@ export default function ItemDetail({ id }: { id: string }) {
   return (
     <div className="space-y-4">
       {ui.modals}
+      {smsOpen && it.person && <SendDialog open onClose={() => setSmsOpen(false)} itemId={id} person={{ id: it.person.id, title: it.person.name ?? it.person.display_name ?? "مشتری" }} />}
       <ItemHeader
         it={it} id={id} kind={kind} isOpen={isOpen}
         onSaveTitle={(title) => patch({ title })}
@@ -111,6 +114,7 @@ export default function ItemDetail({ id }: { id: string }) {
         <div className="space-y-4 [&>*]:border-ov12 [&>*]:border-t-4 [&>*]:border-t-brand [&>*]:shadow-md">
           <InfoPanel it={it} kind={kind} tags={tags.data ?? []} sources={sources.data ?? []} users={users.data ?? []} patch={patch} onOpenLines={() => setLinesOpen(true)} />
           <PersonCompanyCard it={it} patch={patch} />
+          {it.person && <Box><Button variant="outline" className="w-full" onClick={() => setSmsOpen(true)}>ارسال پیامک به مشتری</Button></Box>}
           {kind === "deal" && <Box><PaymentsPanel it={it} onChanged={refresh} /></Box>}
           {kind === "deal" && it.person && <ClubCard itemId={id} personId={it.person.id} />}
           {kind === "deal" && <ShipmentCard itemId={id} canEdit={it.can.edit} />}

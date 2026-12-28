@@ -29,3 +29,23 @@ async def test_smsir_ippanel_melipayamak_ghasedak():
     assert (await d.GhasedakDriver({"api_key": "G"}, fake(200, {"result": {"code": 200}, "items": [44]}, seen)).send("0912", "x")).provider_id == "44"
     retry = await d.SmsIrDriver({"api_key": "A"}, fake(503, {}, seen)).send("0912", "x")
     assert not retry.ok and retry.retryable
+
+
+async def test_modirpayamak_token_uses_the_edge_api_and_password_lines_keep_the_old_one():
+    seen = []
+    r = await d.ModirPayamakDriver({"api_key": "TK", "sender": "+983000"}, fake(200, {"meta": {"status": True}, "data": {"message_outbox_ids": [11]}}, seen)).send("09121234567", "سلام")
+    assert r.ok and r.provider_id == "11" and seen[0][1] == d.ModirPayamakDriver.EDGE_URL
+    assert seen[0][2]["headers"] == {"Authorization": "TK"} and seen[0][2]["json"]["params"]["recipients"] == ["+989121234567"]
+    await d.ModirPayamakDriver({"username": "u", "password": "p"}, fake(200, {"RetStatus": 1}, seen)).send("0912", "x")
+    assert "payamak-panel" in seen[1][1]
+
+
+async def test_custom_http_fills_placeholders_safely():
+    seen = []
+    cfg = {"api_url": "https://sms.test/send?k={api_key}", "api_key": "a&b", "sender": "3000",
+           "headers": '{"X-Key": "{api_key}"}', "body": '{"mobile": "{to}", "msg": "{text}", "from": "{sender}"}'}
+    r = await d.CustomHttpDriver(cfg, fake(200, {"id": 5}, seen)).send("0912", 'x " {api_key}')
+    assert r.ok and r.provider_id == "5" and seen[0][1] == "https://sms.test/send?k=a%26b"
+    assert seen[0][2]["json"] == {"mobile": "0912", "msg": 'x " {api_key}', "from": "3000"}
+    assert not (await d.CustomHttpDriver({**cfg, "body": "{bad"}, fake(200, {}, [])).send("0912", "x")).ok
+    assert not (await d.CustomHttpDriver({}, fake(200, {}, [])).send("0912", "x")).ok

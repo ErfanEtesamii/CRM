@@ -21,7 +21,7 @@ from app.modules.identity.models import User
 from app.modules.identity.service import Conflict
 from app.modules.people import service as people
 from app.modules.people.models import ContactEmail, ContactGroupMember, ContactPhone, Person
-from app.modules.pipelines.models import PipelineItem
+from app.modules.pipelines.models import DealLine, PipelineItem
 from app.modules.sms import drivers
 from app.modules.sms.models import SmsBatch, SmsInboundRule, SmsLine, SmsMessage, SmsSettings, SmsTemplate
 from app.shared import jalali
@@ -51,13 +51,14 @@ PLACEHOLDERS = {
     "club.points": "امتیاز باشگاه", "club.tier": "سطح باشگاه", "coupon.code": "کد تخفیف",
     "coupon.expires_at": "انقضای کد تخفیف", "invoice.link": "لینک فاکتور", "installment.amount": "مبلغ قسط",
     "installment.due_date": "سررسید قسط", "company.name": "نام شرکت", "user.name": "نام کاربر",
+    "deal.products": "نام محصولات", "date.today": "تاریخ امروز",
 }
 _PH_RE = re.compile(r"\{\{\s*([a-z_]+\.[a-z_]+)\s*\}\}")
 DIDAR_MAP = {
     "contact.FirstName": "person.first_name", "contact.LastName": "person.last_name",
     "contact.FullName": "person.display_name", "contact.DisplayName": "person.display_name",
     "person.FirstName": "person.first_name", "person.LastName": "person.last_name",
-    "deal.Title": "deal.title", "deal.Number": "deal.number", "deal.Amount": "deal.amount",
+    "deal.Title": "deal.title", "deal.Products": "deal.products", "deal.Number": "deal.number", "deal.Amount": "deal.amount",
     "company.Name": "company.name", "user.FullName": "user.name", "user.Name": "user.name",
 }
 _DIDAR_RE = re.compile(r"\[\*\s*([\w.]+)\s*\*\]")
@@ -100,7 +101,7 @@ def count_parts(text: str) -> dict:
 
 
 async def build_context(session, *, person_id=None, item_id=None, user=None, extra: dict | None = None) -> dict:
-    ctx: dict = {}
+    ctx: dict = {"date.today": jalali.format_jalali_date(jalali.tehran_today())}
     item = await session.get(PipelineItem, item_id) if item_id else None
     if item is not None and person_id is None:
         person_id = item.person_id
@@ -111,6 +112,10 @@ async def build_context(session, *, person_id=None, item_id=None, user=None, ext
     if item is not None:
         ctx.update({"deal.number": jalali.fa_digits(item.number), "deal.title": item.title,
                     "deal.amount": jalali.fa_digits(f"{item.amount:,}")})
+        titles = (await session.execute(select(DealLine.title_snapshot).where(DealLine.item_id == item.id)
+                                        .order_by(DealLine.order))).scalars().all()
+        if titles:
+            ctx["deal.products"] = "، ".join(titles)
         if item.company_id:
             from app.modules.people.models import Company
             c = await session.get(Company, item.company_id)

@@ -1,0 +1,99 @@
+"use client";
+// API panel: every outside service the CRM talks to — marketplaces and the site, SMS, and the order webhook.
+import { useState } from "react";
+import Link from "next/link";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { Badge, Button, Card, Empty, Input, Label, ListSkeleton, Select, Switch, useToast } from "@/components/ui";
+import { PageHeader } from "@/components/ui/page-header";
+
+type Field = { key: string; label: string; kind: "secret" | "text" | "unit"; value: string; has_value: boolean };
+type Conn = { provider: string; title: string; group: "marketplace" | "sms"; note: string | null; enabled: boolean; missing: string[]; fields: Field[] };
+
+function ConnectionCard({ c, onSaved }: { c: Conn; onSaved: () => void }) {
+  const toast = useToast();
+  const initial = () => Object.fromEntries(c.fields.map((f) => [f.key, f.value]));
+  const [values, setValues] = useState<Record<string, string>>(initial);
+  const [enabled, setEnabled] = useState(c.enabled);
+  const [busy, setBusy] = useState(false);
+  async function save() {
+    setBusy(true);
+    try {
+      await api(`/ordersync/connections/${c.provider}`, { method: "PUT", json: { enabled, config: values } });
+      setValues((v) => Object.fromEntries(c.fields.map((f) => [f.key, f.kind === "secret" ? "" : v[f.key]])));
+      toast.success("ذخیره شد");
+      onSaved();
+    } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
+  }
+  return (
+    <Card className="space-y-3" title={c.title} action={<Badge tone={c.enabled ? "success" : "neutral"}>{c.enabled ? "فعال" : "غیرفعال"}</Badge>}>
+      {c.note && <p className="text-xs text-hint">{c.note}</p>}
+      <div className="grid gap-2 sm:grid-cols-2">
+        {c.fields.map((f) => (
+          <div key={f.key}>
+            <Label htmlFor={`${c.provider}-${f.key}`}>{f.label}</Label>
+            {f.kind === "unit" ? (
+              <Select id={`${c.provider}-${f.key}`} className="w-full" value={values[f.key]} onChange={(e) => setValues({ ...values, [f.key]: e.target.value })}>
+                <option value="rial">ریال</option><option value="toman">تومان</option>
+              </Select>
+            ) : (
+              <Input id={`${c.provider}-${f.key}`} dir="ltr" type={f.kind === "secret" ? "password" : "text"} autoComplete="off" value={values[f.key]}
+                placeholder={f.kind === "secret" && f.has_value ? "ثبت شده، برای تغییر بنویسید" : ""} onChange={(e) => setValues({ ...values, [f.key]: e.target.value })} />
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex items-center gap-2 text-sm"><Switch label={`فعال‌سازی ${c.title}`} checked={enabled} onChange={setEnabled} />فعال</span>
+        <Button onClick={save} loading={busy}>ذخیره</Button>
+      </div>
+    </Card>
+  );
+}
+
+const SAMPLE = `POST
+{
+  "source": "myshop",
+  "source_label": "فروشگاه من",
+  "order_id": "1001",
+  "price_unit": "toman",
+  "customer": { "name": "نام مشتری", "phone": "09120000000", "city": "تهران", "address": "..." },
+  "items": [{ "title": "نام کالا", "sku": "AB-1", "quantity": 1, "unit_price": 250000 }]
+}`;
+
+function Webhook() {
+  const toast = useToast();
+  const qc = useQueryClient();
+  const hook = useQuery<{ url: string }>({ queryKey: ["ordersync-webhook"], queryFn: () => api("/ordersync/webhook") });
+  return (
+    <Card title="وبهوک عمومی سفارش" className="space-y-3">
+      <p className="text-sm text-hint">هر سایت یا پلتفرم دیگری می‌تواند سفارش را به این نشانی بفرستد تا مثل بقیه‌ی سفارش‌ها ثبت شود. این نشانی محرمانه است.</p>
+      <div dir="ltr" className="select-all break-all rounded-lg bg-ov p-2 font-mono text-xs">{hook.data?.url ?? "…"}</div>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" onClick={() => navigator.clipboard?.writeText(hook.data?.url ?? "").then(() => toast.success("کپی شد"))}>کپی نشانی</Button>
+        <Button variant="ghost" onClick={async () => { if (confirm("نشانی تازه ساخته شود؟ نشانی قبلی از کار می‌افتد.")) { await api("/ordersync/webhook/rotate", { method: "POST" }); qc.invalidateQueries({ queryKey: ["ordersync-webhook"] }); } }}>ساخت نشانی تازه</Button>
+      </div>
+      <details className="text-sm"><summary className="cursor-pointer text-brand">نمونه‌ی درخواست</summary><pre dir="ltr" className="mt-2 overflow-x-auto rounded-lg bg-ov p-3 text-xs">{SAMPLE}</pre></details>
+    </Card>
+  );
+}
+
+export default function ApiPanel() {
+  const qc = useQueryClient();
+  const q = useQuery<Conn[]>({ queryKey: ["ordersync-connections"], queryFn: () => api("/ordersync/connections") });
+  const header = <PageHeader title="پنل API" description="کلیدهای فروشگاه‌ها و سرویس‌های پیامک را اینجا وارد کنید. «اتوماسیون سفارشات» از همین‌ها استفاده می‌کند." />;
+  if (q.error) return <div>{header}<Empty title="دسترسی ندارید" hint={(q.error as Error).message} /></div>;
+  if (!q.data) return <div>{header}<ListSkeleton rows={6} /></div>;
+  const saved = () => qc.invalidateQueries({ queryKey: ["ordersync-connections"] });
+  const group = (g: Conn["group"]) => q.data.filter((c) => c.group === g).map((c) => <ConnectionCard key={c.provider} c={c} onSaved={saved} />);
+  return (
+    <div className="max-w-6xl space-y-6">
+      {header}
+      <section className="space-y-3"><h2 className="text-base font-extrabold">فروشگاه‌ها و سایت</h2><div className="grid gap-3 lg:grid-cols-2">{group("marketplace")}</div></section>
+      <section className="space-y-3"><h2 className="text-base font-extrabold">پیامک</h2>
+        <p className="text-sm text-hint">کاوه‌نگار، SMS.ir، ملی‌پیامک، IPPanel، قاصدک یا API هر اپ پیامکی دیگر را از <Link className="text-brand" href="/settings/sms">تنظیمات پیامک</Link> به عنوان خط اضافه کنید.</p>
+        <div className="grid gap-3 lg:grid-cols-2">{group("sms")}</div></section>
+      <Webhook />
+    </div>
+  );
+}

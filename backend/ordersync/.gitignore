@@ -1,0 +1,5 @@
+data/*.db
+data/*.json
+logs/
+.env
+.venv/

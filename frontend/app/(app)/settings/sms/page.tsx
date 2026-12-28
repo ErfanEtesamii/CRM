@@ -69,7 +69,9 @@ function LineCard({ l, save, test, drivers }: { l: any; save: (l: any, p: any) =
       <div className="grid gap-2 md:grid-cols-3">
         {gateway ? <>{f("local_url", "نشانی محلی گوشی (Local)")}{f("cloud_url", "نشانی ابری (Cloud)")}{f("username", "نام کاربری")}{f("password", "رمز")}</>
           : ["kavenegar", "smsir", "ippanel", "ghasedak"].includes(l.driver) ? <>{f("api_key", "کلید API")}{f("sender", "شماره فرستنده")}</>
-          : ["melipayamak", "panel_modirpayamak"].includes(l.driver) ? <>{f("username", "نام کاربری پنل")}{f("password", "رمز / کلید API")}{f("sender", "شماره فرستنده")}</>
+          : l.driver === "panel_modirpayamak" ? <>{f("api_key", "توکن API")}{f("sender", "شماره خط فرستنده")}</>
+          : l.driver === "custom_http" ? <>{f("api_url", "نشانی API")}{f("method", "متد (POST یا GET)")}{f("body_type", "نوع بدنه (json یا form)")}{f("api_key", "کلید API")}{f("sender", "شماره فرستنده")}{f("headers", "هدرها (JSON)")}{f("body", "بدنه‌ی درخواست (JSON)")}<p className="text-xs text-hint md:col-span-3">متغیرها: <span dir="ltr">{"{to} {text} {sender} {api_key}"}</span>. کلید را فقط در خانه‌ی «کلید API» بنویسید و در بقیه از <span dir="ltr">{"{api_key}"}</span> استفاده کنید.</p></>
+          : l.driver === "melipayamak" ? <>{f("username", "نام کاربری پنل")}{f("password", "رمز / کلید API")}{f("sender", "شماره فرستنده")}</>
           : <>{f("api_url", "نشانی سرویس")}{f("username", "نام کاربری")}{f("password", "رمز / کلید")}{f("sender", "شماره فرستنده")}</>}
         <div><Label>فاصله‌ی ارسال (ثانیه)</Label><Input dir="ltr" aria-label={`فاصله ${l.name}`} value={interval} onChange={(e) => setInterval_(toAsciiDigits(e.target.value))} /></div>
       </div>

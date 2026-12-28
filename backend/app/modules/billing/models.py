@@ -37,7 +37,7 @@ class Product(IdMixin, TenantMixin, TimestampMixin, Base):
     __audited__ = True
     __label__ = "محصول"
     __display__ = "title"
-    code: Mapped[str] = mapped_column(String(60), info={"label": "کد"})
+    code: Mapped[str] = mapped_column(String(300), info={"label": "کد"})   # marketplace codes can be a full title
     sku: Mapped[str | None] = mapped_column(String(100), info={"label": "SKU"})
     title: Mapped[str] = mapped_column(String(300), info={"label": "عنوان"})
     description: Mapped[str | None] = mapped_column(Text, info={"label": "توضیح"})

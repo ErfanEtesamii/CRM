@@ -274,7 +274,7 @@ class WorkerSettings:
         cron(sms_tick, second={2, 7, 12, 17, 22, 27, 32, 37, 42, 47, 52, 57}),
         cron(sms_delivery, minute={1, 6, 11, 16, 21, 26, 31, 36, 41, 46, 51, 56}, second={30}),
         cron(automation_tick, second={10}),
-        cron(sync_tick, second={40}),
+        # no sync_tick: orders come from the embedded Order Sync engine (app/modules/ordersync); polling both would duplicate
         cron(club_nightly, hour={22}, minute={30}),              # 02:00 Tehran
         cron(analytics_nightly, hour={23}, minute={30}),         # 03:00 Tehran
         cron(bot_morning_digest, hour={5}, minute={0}),          # 08:30 Tehran (UTC+3:30)

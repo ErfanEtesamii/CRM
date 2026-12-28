@@ -1,4 +1,4 @@
-import { Award, Blocks, BookOpen, Calculator, CalendarHeart, Hash, Magnet, PhoneIncoming, StickyNote, BarChart3, Bot, CalendarCheck, ClipboardList, Contact, Copy, FileCog, FileSpreadsheet, FileUp, Gift, Handshake, History, Home, KanbanSquare, KeySquare, Landmark, LayoutDashboard, LifeBuoy, Link2, MessageSquare, Package, Receipt, Settings, ShieldCheck, Sparkles, Store, Tags, Target, Users, Users2, Workflow, type LucideIcon } from "lucide-react";
+import { Award, Blocks, BookOpen, Calculator, CalendarHeart, Hash, Magnet, PhoneIncoming, StickyNote, BarChart3, Bot, CalendarCheck, ClipboardList, Contact, Copy, FileCog, FileSpreadsheet, FileUp, Gift, Handshake, History, Home, KanbanSquare, KeySquare, Landmark, LayoutDashboard, LifeBuoy, Link2, MessageSquare, Package, PackageCheck, PlugZap, Receipt, Settings, ShieldCheck, Sparkles, Store, Tags, Target, Users, Users2, Workflow, type LucideIcon } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; match?: string[] };
 export type NavGroup = { key: string; label: string; items: NavItem[] };
@@ -16,6 +16,8 @@ export const NAV_GROUPS: NavGroup[] = [
     { href: "/people", label: "اشخاص و شرکت‌ها", icon: Contact },
     { href: "/finance", label: "صورت‌های مالی", icon: Receipt },
     { href: "/club-admin/in-person", label: "فروش حضوری", icon: Store },
+    { href: "/order-automation", label: "اتوماسیون سفارشات", icon: PackageCheck },
+    { href: "/api-panel", label: "پنل API", icon: PlugZap },
   ] },
   { key: "comm", label: "ارتباط", items: [
     { href: "/sms", label: "پیامک", icon: MessageSquare },

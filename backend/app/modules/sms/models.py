@@ -10,7 +10,7 @@ from app.core.base import Base, IdMixin, TenantMixin, TimestampMixin
 
 DRIVER_LABELS = {"android_gateway": "گیت‌وی اندروید (سیم‌کارت شرکت)", "panel_modirpayamak": "مدیر پیامک",
                  "melipayamak": "ملی‌پیامک", "kavenegar": "کاوه‌نگار", "smsir": "SMS.ir", "ippanel": "IPPanel / فراز اس‌ام‌اس",
-                 "ghasedak": "قاصدک", "panel_generic": "پنل پیامک (نشانی دلخواه)"}
+                 "ghasedak": "قاصدک", "panel_generic": "پنل پیامک (نشانی دلخواه)", "custom_http": "سرویس دلخواه (API هر اپ پیامکی)"}
 TEMPLATE_KINDS = {"birthday": "تولد", "canned_reply": "پاسخ آماده", "stage_message": "پیام مرحله", "club": "باشگاه",
                   "payment_reminder": "یادآوری پرداخت", "otp": "کد تأیید", "internal": "داخلی"}
 MESSAGE_STATUSES = {"draft": "پیش‌نویس", "pending_review": "در انتظار بازبینی", "queued": "در صف", "sending": "در حال ارسال",

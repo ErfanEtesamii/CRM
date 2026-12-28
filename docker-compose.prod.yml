@@ -60,6 +60,17 @@ services:
       backend: {condition: service_healthy}
     networks: [internal]
 
+  ordersync:            # «اتوماسیون سفارشات»: supervises the embedded Order Sync engine. Never scale above 1.
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env.production
+    environment: *appenv
+    command: ["python", "-m", "app.modules.ordersync.runner"]
+    volumes: [crmfiles:/data/files]
+    depends_on:
+      backend: {condition: service_healthy}
+    networks: [internal]
+
   frontend:
     build:
       context: ./frontend

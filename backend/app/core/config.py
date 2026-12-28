@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     s3_bucket: str = "crm"
     # Generated/uploaded files (imports, exports). Local volume for now, see DECISIONS D-026.
     storage_dir: str = "/tmp/faraz-crm-files"
+    # embedded Order Sync engine (app/modules/ordersync): where it reaches this API, and its state folder
+    ordersync_api_url: str = "http://backend:8000/api/v1/ordersync/didar"
+    ordersync_data_dir: str = ""
+    ordersync_python: str = ""      # interpreter with backend/ordersync/requirements.txt (empty = this one)
     telegram_bot_token: str = ""
     bale_bot_token: str = ""
     telegram_api_base: str = "https://api.telegram.org"

@@ -54,5 +54,8 @@ from app.modules.acquisition import aida as acquisition_aida  # noqa: F401  (ass
 from app.modules.acquisition import accounting as acquisition_accounting  # noqa: F401  (invoice.issued subscriber)
 
 
+from app.modules.ordersync import models as ordersync_models  # noqa: F401
+
+
 def load_all():
     return True

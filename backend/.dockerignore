@@ -1,3 +1,7 @@
 __pycache__
 .pytest_cache
 .env
+ordersync/data/*.db
+ordersync/data/*.json
+ordersync/logs
+ordersync/.env

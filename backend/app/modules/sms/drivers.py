@@ -1,7 +1,10 @@
 """SMS drivers (SPEC 7.4). A driver only talks to one provider; queueing, spacing, retries and
 opt-out live in service.py. Tests use FakeDriver, never a real network."""
+import json
+import re
 from dataclasses import dataclass
 from typing import Awaitable, Callable, Protocol
+from urllib.parse import quote
 
 import httpx
 
@@ -263,6 +266,77 @@ class MelipayamakDriver(_ProviderBase):
         return self._fail(code, f"melipayamak_{data.get('RetStatus', code)}")
 
 
+class ModirPayamakDriver(MelipayamakDriver):
+    """Modir Payamak. With an API token: its IPPanel Edge API (the one Order Sync uses). Lines configured
+    earlier with a panel username/password keep the classic REST call."""
+    label = "مدیر پیامک"
+    EDGE_URL = "https://edge.ippanel.com/v1/api/send"
+
+    async def send(self, to: str, text: str) -> SendResult:
+        if self.cfg.get("username") or not self.cfg.get("api_key"):
+            return await super().send(to, text)
+        try:
+            code, data = await self.http("POST", self.cfg.get("api_url") or self.EDGE_URL,
+                                         headers={"Authorization": self.cfg["api_key"]},
+                                         json={"sending_type": "webservice",
+                                               "from_number": _to_international(self.cfg.get("sender") or ""),
+                                               "message": text, "params": {"recipients": [_to_international(to)]}})
+        except NetworkError:
+            return SendResult(ok=False, retryable=True, error="modirpayamak_unreachable")
+        meta = data.get("meta") or {}
+        if code in (200, 201) and meta.get("status") is not False:
+            ids = (data.get("data") or {}).get("message_outbox_ids") or [""]
+            return SendResult(ok=True, provider_id=str(ids[0]))
+        return self._fail(code, f"modirpayamak_{meta.get('message_code') or code}")
+
+
+class CustomHttpDriver(_ProviderBase):
+    """Any other SMS app: the owner describes its HTTP call. {to} {text} {sender} {api_key} are filled into the
+    URL (percent-encoded), the header values and the string values of the JSON body template."""
+    label = "سرویس دلخواه"
+
+    def _fill(self, value, values: dict, quoted: bool = False):
+        if isinstance(value, dict):
+            return {k: self._fill(v, values) for k, v in value.items()}
+        if isinstance(value, list):
+            return [self._fill(v, values) for v in value]
+        if not isinstance(value, str):
+            return value
+        # one pass: text typed by a user can never expand a second placeholder
+        return re.sub(r"\{(to|text|sender|api_key)\}",
+                      lambda m: quote(values[m[1]], safe="") if quoted else values[m[1]], value)
+
+    async def send(self, to: str, text: str) -> SendResult:
+        url = str(self.cfg.get("api_url") or "")
+        if not url.startswith(("https://", "http://")):
+            return SendResult(ok=False, retryable=False, error="custom_no_url")
+        method = str(self.cfg.get("method") or "POST").upper()
+        if method not in ("GET", "POST"):
+            return SendResult(ok=False, retryable=False, error="custom_bad_method")
+        values = {"to": to, "text": text, "sender": str(self.cfg.get("sender") or ""),
+                  "api_key": str(self.cfg.get("api_key") or "")}
+        try:
+            headers = json.loads(self.cfg.get("headers") or "{}")
+            body = json.loads(self.cfg.get("body") or "null")
+            if not isinstance(headers, dict) or not isinstance(body, (dict, list, type(None))):
+                raise ValueError
+        except ValueError:
+            return SendResult(ok=False, retryable=False, error="custom_bad_json")
+        kwargs: dict = {"headers": self._fill(headers, values)}
+        if body is not None and method == "POST":
+            kwargs["data" if self.cfg.get("body_type") == "form" else "json"] = self._fill(body, values)
+        try:
+            code, data = await self.http(method, self._fill(url, values, quoted=True), **kwargs)
+        except NetworkError:
+            return SendResult(ok=False, retryable=True, error="custom_unreachable")
+        if 200 <= code < 300:
+            return SendResult(ok=True, provider_id=str(data.get("id") or data.get("messageId") or ""))
+        return self._fail(code, f"custom_{code}")
+
+    async def health(self) -> bool:
+        return bool(self.cfg.get("api_url"))
+
+
 class GhasedakDriver(_ProviderBase):
     label = "قاصدک"
 
@@ -279,12 +353,13 @@ class GhasedakDriver(_ProviderBase):
         return self._fail(code, f"ghasedak_{res.get('code') or code}")
 
 
-DRIVERS = {"android_gateway": AndroidGatewayDriver, "panel_modirpayamak": MelipayamakDriver, "panel_generic": PanelDriver,
+DRIVERS = {"android_gateway": AndroidGatewayDriver, "panel_modirpayamak": ModirPayamakDriver, "custom_http": CustomHttpDriver, "panel_generic": PanelDriver,
            "kavenegar": KavenegarDriver, "smsir": SmsIrDriver, "ippanel": IppanelDriver, "melipayamak": MelipayamakDriver,
            "ghasedak": GhasedakDriver}
 DRIVER_LABELS = {"android_gateway": "سیم‌کارت شرکت (گیت‌وی اندروید)", "panel_generic": "پنل عمومی (نشانی دلخواه)",
                  "panel_modirpayamak": "مدیر پیامک", "kavenegar": "کاوه‌نگار", "smsir": "SMS.ir", "ippanel": "IPPanel / فراز اس‌ام‌اس",
-                 "melipayamak": "ملی‌پیامک", "ghasedak": "قاصدک"}
+                 "melipayamak": "ملی‌پیامک", "ghasedak": "قاصدک",
+                 "custom_http": "سرویس دلخواه (API هر اپ پیامکی)"}
 # tests / dev: {line_id: driver instance} or a single instance under key None
 OVERRIDES: dict = {}
 
