@@ -12,6 +12,7 @@ from app.modules.bots.router import public as bots_public_router, router as bots
 from app.modules.sync.router import router as sync_router
 from app.modules.didar_compat.router import router as didar_compat_router
 from app.modules.ordersync.didar import router as ordersync_engine_router
+from app.modules.ordersync.panel import router as ordersync_panel_router
 from app.modules.ordersync.router import public as ordersync_public_router, router as ordersync_router
 from app.modules.club.router import public as club_public_router, router as club_router
 from app.modules.analytics.router import router as analytics_router
@@ -41,6 +42,7 @@ api_router.include_router(bots_public_router)
 api_router.include_router(sync_router)
 api_router.include_router(didar_compat_router)
 api_router.include_router(ordersync_engine_router)
+api_router.include_router(ordersync_panel_router)   # before ordersync_router: it has POST /ordersync/{action}
 api_router.include_router(ordersync_router)
 api_router.include_router(ordersync_public_router)
 api_router.include_router(club_router)

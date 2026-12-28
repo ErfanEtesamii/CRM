@@ -168,3 +168,52 @@ async def test_runner_starts_restarts_and_stops_the_engine(client, owner, sm, tm
     await client.post(f"{BASE}/stop", headers=owner)
     await runner.tick(engine)
     assert not engine.running
+
+
+async def test_panel_dashboard_orders_followups_and_manual_order(client, owner, sm):
+    client.headers.update(owner)
+    order = {"customer": {"name": "مینا احمدی", "phone": "09121112233", "city": "تبریز"},
+             "items": [{"title": "گز ویژه", "quantity": 2, "unit_price": 100000}]}
+    made = await client.post("/api/v1/ordersync/orders/manual", json=order)
+    assert made.status_code == 201 and made.json()["created"]
+    assert (await client.post("/api/v1/ordersync/orders/manual",
+                              json={**order, "customer": {}})).status_code == 400
+
+    d = (await client.get("/api/v1/ordersync/dashboard?days=7")).json()
+    assert d["today"] == {"orders": 1, "revenue": 2_000_000, "average": 2_000_000, "lost": 0}
+    assert len(d["daily"]) == 7 and d["daily"][-1]["sources"] == {"manual": 1}
+    assert d["products"][0]["title"] == "گز ویژه" and d["cities"] == [{"city": "تبریز", "count": 1}]
+    assert [s["count"] for s in d["stages"]] == [1, 0, 0, 0]
+
+    for query in ("", "q=مینا", "q=09121112233", "q=۱۱۱۲۲۳۳", "source=manual&days=1&status=open"):
+        found = (await client.get(f"/api/v1/ordersync/orders?{query}")).json()
+        assert found["total"] == 1, query
+    row = found["items"][0]
+    assert row["person"]["phone"].endswith("9121112233") and row["pending"] == 6 and row["source_label"] == "ثبت دستی"
+    assert (await client.get("/api/v1/ordersync/orders?q=%25")).json()["total"] == 0
+    assert (await client.get("/api/v1/ordersync/orders?source=basalam")).json()["total"] == 0
+
+    tasks = (await client.get("/api/v1/ordersync/followups")).json()
+    assert {t["item_id"] for t in tasks} <= {row["id"]}
+    health = (await client.get("/api/v1/ordersync/sources")).json()
+    assert {h["source"] for h in health} >= {"basalam", "farazhonar"} and not any(h["enabled"] for h in health)
+
+
+async def test_bot_test_and_chat_discovery(client, owner, sm, monkeypatch):
+    client.headers.update(owner)
+    from app.modules.ordersync import panel
+    assert (await client.post("/api/v1/ordersync/bots/telegram/test")).status_code == 400       # no token yet
+    await client.put("/api/v1/ordersync/settings", json={"telegram": {
+        "enabled": True, "token": "123:secret-token", "chats": [{"id": "42", "name": "a"}]}})
+    calls = []
+
+    async def fake(url, method, **params):
+        calls.append((method, params))
+        return {"ok": True, "result": [{"message": {"chat": {"id": 42, "first_name": "علی"}}}]}
+
+    monkeypatch.setattr(panel, "_bot_call", fake)
+    assert (await client.post("/api/v1/ordersync/bots/telegram/test")).json()["results"][0]["ok"]
+    assert (await client.get("/api/v1/ordersync/bots/telegram/chats")).json() == [{"id": "42", "name": "علی"}]
+    await client.post("/api/v1/ordersync/start")
+    assert (await client.get("/api/v1/ordersync/bots/telegram/chats")).status_code == 409
+    assert [c[0] for c in calls] == ["sendMessage", "getUpdates"]
