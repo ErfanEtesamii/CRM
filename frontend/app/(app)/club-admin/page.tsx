@@ -9,7 +9,7 @@ import { api, download } from "@/lib/api";
 import { faDigits, money, toAsciiDigits } from "@/lib/fa";
 import { jDate } from "@/lib/jalali";
 import { baseOption, resolveColors, CHART_COLORS } from "@/components/charts/theme";
-import { Avatar, Badge, Button, Card, CardSkeleton, Empty, ErrorState, Glance, Info, ListSkeleton, Num, Input, JalaliDateInput, SearchInput, Select } from "@/components/ui";
+import { Avatar, Badge, Button, Card, CardSkeleton, Empty, ErrorState, Glance, Info, ListSkeleton, Num, Input, JalaliDateInput, SearchInput, Select , Panel, Toolbar } from "@/components/ui";
 
 const pct = (v: number) => `${faDigits(Math.round(v * 100))}٪`;
 const RANGES = [7, 30, 90, 365];
@@ -47,7 +47,7 @@ export default function ClubDashboard() {
   const noMembers = !!x && x.active_members === 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Glance title="باشگاه مشتریان" description="اعضا، امتیاز، کد تخفیف و تعهدات در بازه‌ی انتخابی." icon={Gift} actions={<>
           <Select aria-label="بازه" value={days} onChange={(e) => setDays(Number(e.target.value))}>{RANGES.map((n) => <option key={n} value={n}>{faDigits(n)} روز اخیر</option>)}</Select>
           <Button variant="outline" onClick={() => download("/club/liability?format=csv", "club-liability.csv")}><Download size={16} aria-hidden /> گزارش تعهدات (CSV)</Button>
@@ -75,13 +75,23 @@ export default function ClubDashboard() {
         action={<Link href="/club-admin/in-person"><Button>ثبت اولین فروش حضوری</Button></Link>} /></Card>}
 
       {x && !noMembers && <>
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <div className="space-y-4">
           <Card title={<span className="flex items-center gap-2"><PiggyBank size={16} aria-hidden /> تعهد باشگاه <Info text="مجموع چیزی که باشگاه هنوز به اعضا بدهکار است: امتیازهای مصرف‌نشده و موجودی کیف پول." /></span>}>
-            <dl className="grid grid-cols-3 gap-3 text-center">
+            <dl className="grid grid-cols-3 divide-x divide-x-reverse divide-line">
               {[["امتیاز", faDigits(x.liability.points.toLocaleString("en-US"))], ["کیف پول", money(x.liability.wallet_rials)], ["جمع تعهد", money(x.liability.total_rials)]].map(([l, v], i) => (
-                <div key={l} className={`rounded-lg p-3 ${i === 2 ? "bg-brand-soft" : "bg-ov"}`}><dt className="text-xs text-hint">{l}</dt><dd className="mt-1 text-sm font-extrabold"><Num>{v}</Num></dd></div>))}
+                <div key={l} className="px-4 first:ps-0"><dt className="text-xs text-hint">{l}</dt><dd className="mt-1 text-sm font-extrabold"><Num>{v}</Num></dd></div>))}
             </dl>
           </Card>
+          {x.top_members?.length > 0 && <Card title={<span className="flex items-center gap-2"><Trophy size={16} aria-hidden /> برترین اعضا (خرید ۱۲ ماه)</span>}>
+            <ol className="space-y-1 text-sm">{x.top_members.slice(0, 5).map((m: any, i: number) => (
+              <li key={m.member_id} className="flex items-center gap-3 rounded-md px-1 py-1.5 transition hover:bg-ov">
+                <span className={`flex w-5 shrink-0 justify-center text-sm font-bold text-hint`}>{faDigits(i + 1)}</span>
+                <Avatar name={m.name} id={m.member_id} size={32} />
+                <Link className="min-w-0 flex-1 truncate font-medium hover:text-brand" href={`/club-admin/members/${m.member_id}`}>{m.name}</Link>
+                <span className="font-bold"><Num>{money(m.spend_12m)}</Num></span></li>))}</ol></Card>}
+          </div>
+          <div className="space-y-4">
           <Card title="اعضا به تفکیک سطح">
             {tierTotal === 0 ? <Empty title="عضوی با سطح مشخص نیست" hint="سطح‌ها را در تنظیمات باشگاه تعریف کنید." action={<Link href="/settings/club"><Button variant="secondary" size="sm">تنظیمات باشگاه</Button></Link>} /> :
               <ReactECharts style={{ height: 220, width: "100%" }} option={{
@@ -93,23 +103,14 @@ export default function ClubDashboard() {
                   emphasis: { label: { show: true, formatter: (p: any) => `${p.name}\n${faDigits(p.value)}`, fontWeight: 800, fontSize: 14, color: "var(--text)" } } }],
               }} />}
           </Card>
-        </div>
-
-        {(x.top_members?.length > 0 || x.campaigns?.length > 0) && <div className="grid gap-4 lg:grid-cols-2">
-          {x.top_members?.length > 0 && <Card title={<span className="flex items-center gap-2"><Trophy size={16} aria-hidden /> برترین اعضا (خرید ۱۲ ماه)</span>}>
-            <ol className="space-y-1 text-sm">{x.top_members.slice(0, 5).map((m: any, i: number) => (
-              <li key={m.member_id} className="flex items-center gap-3 rounded-xl px-2 py-2 transition hover:bg-ov">
-                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black ${i === 0 ? "bg-accent text-on-accent shadow-md" : i < 3 ? "bg-brand-soft text-brand" : "bg-ov text-hint"}`}>{faDigits(i + 1)}</span>
-                <Avatar name={m.name} id={m.member_id} size={32} />
-                <Link className="min-w-0 flex-1 truncate font-medium hover:text-brand" href={`/club-admin/members/${m.member_id}`}>{m.name}</Link>
-                <span className="font-bold"><Num>{money(m.spend_12m)}</Num></span></li>))}</ol></Card>}
           {x.campaigns?.length > 0 && <Card title="کمپین‌ها">
-            <ul className="space-y-3 text-sm">{x.campaigns.map((c: any) => { const max = Math.max(1, ...x.campaigns.map((k: any) => k.revenue ?? 0)); return (
-              <li key={c.id} className="space-y-1.5 rounded-xl bg-ov p-3">
+            <ul className="-my-2 divide-y divide-line text-sm">{x.campaigns.map((c: any) => { const max = Math.max(1, ...x.campaigns.map((k: any) => k.revenue ?? 0)); return (
+              <li key={c.id} className="space-y-1.5 py-2.5">
                 <div className="flex items-center justify-between gap-3"><span className="truncate font-bold">{c.name}</span><span className="whitespace-nowrap text-xs text-hint">استفاده <b className="text-text"><Num>{faDigits(c.redeemed ?? 0)}</Num></b></span></div>
-                <div className="h-2 overflow-hidden rounded-full bg-ov12"><div className="h-full rounded-full" style={{ width: `${Math.max(3, ((c.revenue ?? 0) / max) * 100)}%`, background: "linear-gradient(270deg, var(--accent), var(--purple))" }} /></div>
+                <div className="h-2 overflow-hidden rounded-full bg-ov12"><div className="h-full rounded-full" style={{ width: `${Math.max(3, ((c.revenue ?? 0) / max) * 100)}%`, background: "var(--accent)" }} /></div>
                 <div className="text-xs text-hint">درآمد: <b className="text-text"><Num>{money(c.revenue ?? 0)}</Num></b></div></li>); })}</ul></Card>}
-        </div>}
+          </div>
+        </div>
       </>}
 
       <section className="space-y-3">
@@ -120,15 +121,16 @@ export default function ClubDashboard() {
           <Button size="sm" variant={f.tier ? "outline" : "primary"} aria-pressed={!f.tier} onClick={() => set("tier", "")}>همه ({faDigits(tierList.reduce((a, t) => a + t.count, 0))})</Button>
           {tierList.map((t) => <Button key={t.id} size="sm" variant={f.tier === t.id ? "primary" : "outline"} aria-pressed={f.tier === t.id} onClick={() => set("tier", t.id)}>{t.name} ({faDigits(t.count)})</Button>)}
         </div>
-        <div className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-card p-3 shadow-sm">
+        <Panel>
+        <Toolbar className="items-end gap-3">
           {([["from", "تاریخ خرید از"], ["to", "تاریخ خرید تا"]] as const).map(([k, l]) => <div key={k} className="w-40"><span className="mb-1 block text-xs text-hint">{l}</span>
             <JalaliDateInput ariaLabel={l} value={f[k]} onChange={(v) => set(k, v)} clearable /></div>)}
           {([["min", "مبلغ خرید از (تومان)"], ["max", "مبلغ خرید تا (تومان)"]] as const).map(([k, l]) => <label key={k} className="w-44"><span className="mb-1 block text-xs text-hint">{l}</span>
             <Input inputMode="numeric" dir="ltr" value={grouped(f[k])} onChange={(e) => set(k, digits(e.target.value))} /></label>)}
           {filtered && <Button variant="outline" onClick={() => setF(NO_FILTER)}>حذف فیلترها</Button>}
-        </div>
-        {ms.isLoading ? <ListSkeleton rows={4} /> : members.length === 0 ? <Card tone="flat"><Empty title={q || filtered ? "عضوی با این مشخصات پیدا نشد" : "فهرست اعضا خالی است"} hint={filtered ? "فیلترها را تغییر دهید یا حذف کنید." : q ? "نام یا شماره عضویت را دقیق‌تر بنویسید." : undefined} /></Card> :
-          <div className="overflow-x-auto rounded-xl border border-line bg-card shadow-sm"><table className="w-full text-sm"><thead className="bg-card2 text-right text-xs text-hint"><tr>
+        </Toolbar>
+        {ms.isLoading ? <div className="p-4"><ListSkeleton rows={4} /></div> : members.length === 0 ? <div><Empty title={q || filtered ? "عضوی با این مشخصات پیدا نشد" : "فهرست اعضا خالی است"} hint={filtered ? "فیلترها را تغییر دهید یا حذف کنید." : q ? "نام یا شماره عضویت را دقیق‌تر بنویسید." : undefined} /></div> :
+          <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-card2 text-right text-xs text-hint"><tr>
             {["نام", "شماره عضویت", "سطح", "امتیاز", "کیف پول", ranged ? "خرید در بازه" : "خرید ۱۲ ماه", ranged ? "آخرین خرید در بازه" : "آخرین خرید"].map((h) => <th key={h} className="whitespace-nowrap p-3 font-bold">{h}</th>)}</tr></thead>
             <tbody>{members.map((m: any) => <tr key={m.id} className="border-t border-line hover:bg-ov">
               <td className="p-3"><Link className="flex items-center gap-2.5 font-bold hover:text-brand" href={`/club-admin/members/${m.id}`}><Avatar name={m.name} id={m.id} size={30} />{m.name}</Link></td>
@@ -136,6 +138,7 @@ export default function ClubDashboard() {
               <td className="p-3"><Num>{faDigits(m.points_available)}</Num>{m.points_pending ? <span className="text-xs text-hint"> (+{faDigits(m.points_pending)} در انتظار)</span> : null}</td>
               <td className="p-3"><Num>{money(m.wallet_balance)}</Num></td><td className="p-3"><Num>{money(m.spend)}</Num></td>
               <td className="p-3 text-hint">{m.last_purchase_at ? jDate(m.last_purchase_at) : "—"}</td></tr>)}</tbody></table></div>}
+        </Panel>
         {pages > 1 && <div className="flex items-center justify-center gap-3 text-sm">
           <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>قبلی</Button>
           <span className="text-hint">صفحه {faDigits(page)} از {faDigits(pages)}</span>

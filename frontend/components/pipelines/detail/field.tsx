@@ -9,16 +9,16 @@ import { Button, Input } from "@/components/ui";
 export function PanelCard({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="rounded-xl border bg-card text-sm">
-      <h2 className="rounded-t-xl border-b border-ov12 bg-brand-soft px-3 py-2 font-bold">{title}</h2>
-      <div className="space-y-2 p-3">{children}</div>
+      <h2 className="px-4 pt-3 font-bold">{title}</h2>
+      <div className="divide-y divide-line px-4 pb-1">{children}</div>
     </section>
   );
 }
 
-export const BOX = "rounded-lg border border-ov12 bg-ov4 p-2.5";
+export const BOX = "py-2.5";
 
 export function Field({ label, children }: { label: ReactNode; children: ReactNode }) {
-  return <div className={BOX}><p className="mb-1 flex items-center gap-1 text-xs font-bold text-hint">{label}</p>{children}</div>;
+  return <div className={`${BOX} grid grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-2`}><p className="flex items-center gap-1 text-xs text-hint">{label}</p><div className="min-w-0">{children}</div></div>;
 }
 
 export function Inline({ value, raw, onSave, placeholder }: { value: string; raw: any; onSave: (v: string) => Promise<boolean> | void; placeholder?: string }) {

@@ -1,4 +1,5 @@
 "use client";
+import { PageHeader } from "@/components/ui/page-header";
 // Order automation: the embedded Order Sync engine — dashboard, orders, follow-ups, sources, options. Bots live in «اتصال‌ها» and SMS in «پیامک».
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -28,26 +29,13 @@ function Hero({ s, control }: { s: any; control: (a: "start" | "stop" | "restart
   const state = !s ? "…" : s.running ? "در حال اجرا" : s.enabled ? "در انتظار اجرا" : "متوقف";
   const dot = s?.running ? "bg-success-solid" : s?.enabled ? "bg-accent" : "bg-danger-solid";
   return (
-    <header className="relative overflow-hidden rounded-3xl bg-rail p-5 text-rail-fg shadow-lg sm:p-7">
-      <span aria-hidden className="pointer-events-none absolute -left-16 -top-24 h-64 w-64 rounded-full bg-accent opacity-20 blur-3xl" />
-      <span aria-hidden className="pointer-events-none absolute -bottom-28 right-1/3 h-64 w-64 rounded-full bg-teal opacity-25 blur-3xl" />
-      <div className="relative flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="flex items-center gap-3 text-2xl font-black sm:text-3xl"><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent text-on-accent shadow-md"><Activity size={24} aria-hidden /></span>اتوماسیون سفارشات</h1>
-          <p className="mt-2 max-w-xl text-sm opacity-80">سفارش فروشگاه‌ها را می‌گیرد، در کاریز «سفارشات» ثبت می‌کند و خبرش را به تلگرام و بله می‌فرستد.</p>
-          <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-rail-on px-3 py-1.5 text-sm font-bold">
-            <span aria-hidden className="relative flex h-2.5 w-2.5">{s?.running && <span className={cn("absolute h-full w-full animate-ping rounded-full opacity-75", dot)} />}<span className={cn("relative h-2.5 w-2.5 rounded-full", dot)} /></span>
-            {state}{s?.heartbeat_at && <span className="font-normal opacity-75">، آخرین خبر {ago(s.heartbeat_at)}</span>}
-          </p>
-        </div>
-        {s && <div className="flex flex-wrap gap-2">
-          {s.enabled ? <>
-            <Button variant="danger" onClick={() => control("stop")}><Square size={16} aria-hidden /> توقف</Button>
-            <Button variant="outline" className="!bg-card !text-text" onClick={() => control("restart")}><RotateCw size={16} aria-hidden /> راه‌اندازی دوباره</Button>
-          </> : <Button onClick={() => control("start")}><Play size={16} aria-hidden /> شروع</Button>}
-        </div>}
-      </div>
-    </header>
+    <PageHeader title={<span className="inline-flex items-center gap-3">اتوماسیون سفارشات
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-ov8 px-2.5 py-0.5 text-xs font-medium text-hint"><span aria-hidden className={cn("h-2 w-2 rounded-full", dot)} />{state}{s?.heartbeat_at && `، ${ago(s.heartbeat_at)}`}</span></span>}
+      description="سفارش فروشگاه‌ها را می‌گیرد، در کاریز «سفارشات» ثبت می‌کند و خبرش را به تلگرام و بله می‌فرستد."
+      actions={s && (s.enabled ? <>
+        <Button variant="danger" onClick={() => control("stop")}><Square size={16} aria-hidden /> توقف</Button>
+        <Button variant="outline" onClick={() => control("restart")}><RotateCw size={16} aria-hidden /> راه‌اندازی دوباره</Button>
+      </> : <Button onClick={() => control("start")}><Play size={16} aria-hidden /> شروع</Button>)} />
   );
 }
 
@@ -82,7 +70,7 @@ export default function OrderAutomation() {
   const tabs = TABS.filter((t) => t.key === "customize" || !cfg?.ui.hidden_tabs.includes(t.key));
   const shown = tabs.some((t) => t.key === tab) ? tab : tabs[0].key;
   return (
-    <div className="max-w-7xl space-y-4">
+    <div className="space-y-4">
       <Hero s={s} control={control} />
       {s?.enabled && !s.runner_alive && <div role="alert" className="rounded-2xl bg-warning-soft p-3 text-sm text-warning">سرویس اجراکننده‌ی سفارش‌ها در دسترس نیست. آن را روی سرور اجرا کنید (<span dir="ltr">CrmOrderSync</span> در ویندوز، کانتینر <span dir="ltr">ordersync</span> در Docker).</div>}
       {s?.warnings.length > 0 && <div className="rounded-2xl bg-warning-soft p-3"><p className="text-sm font-bold text-warning">موارد نیازمند توجه</p><ul className="mt-1 list-disc pr-5 text-sm text-warning">{s.warnings.map((w: string) => <li key={w}>{w}</li>)}</ul></div>}

@@ -9,6 +9,7 @@ export default {
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   theme: {
     extend: {
+      fontWeight: { extrabold: "700", black: "700" },
       fontFamily: { sans: ['"Vazirmatn Variable"', "Tahoma", "sans-serif"] },
       colors: {
         bg: v("bg"), bg2: v("bg-2"), card: v("card"), card2: v("card-2"), field: v("field"),
@@ -29,7 +30,7 @@ export default {
       },
       borderColor: { DEFAULT: v("border") },
       ringColor: { DEFAULT: v("accent") },
-      borderRadius: { sm: "10px", md: "12px", lg: "16px", xl: "22px" },
+      borderRadius: { sm: "4px", DEFAULT: "6px", md: "8px", lg: "8px", xl: "10px", "2xl": "10px", "3xl": "10px" },
       boxShadow: { sm: v("shadow-1"), DEFAULT: v("shadow-1"), md: v("shadow-2"), lg: v("shadow-2"), xl: v("shadow-2"), pop: v("lift-pop"), lift: v("lift-sm") },
       transitionTimingFunction: { out: "cubic-bezier(.2,.8,.2,1)" },
       keyframes: {

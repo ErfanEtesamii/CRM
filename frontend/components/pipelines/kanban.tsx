@@ -14,9 +14,6 @@ import { cleanQuick, type Card, type Kind, type Quick } from "@/lib/pipelines";
 
 type Column = { stage: any; count: number; sum: number | null; items: Card[] };
 
-// one colour per stage, cycling through the semantic palette (never raw colours)
-const STAGE_COLORS = ["var(--purple)", "var(--accent-2)", "var(--accent)", "var(--green-deco)", "var(--brand)", "var(--orange)"];
-
 export default function Kanban({ kind, pipelineId, quick, todayOnly, q, filter, refreshKey, onToast, onOfferWon, sort = "stage_entered" }: {
   kind: Kind; pipelineId: string; quick: Quick; todayOnly: boolean; q: string; filter: any; refreshKey: number; sort?: string;
   onToast: (m: string) => void; onOfferWon: (c: Card) => void;
@@ -63,17 +60,15 @@ export default function Kanban({ kind, pipelineId, quick, todayOnly, q, filter, 
   if (board.error) return <Empty title="خطا" hint={(board.error as Error).message} />;
   return (
     <DndContext sensors={sensors} onDragStart={onStart} onDragEnd={onEnd} onDragCancel={() => setActive(null)} accessibility={{ announcements: faAnnouncements, screenReaderInstructions: faInstructions }}>
-    <div className="flex h-[calc(100vh-13rem)] gap-3 overflow-x-auto pb-2" role="list" aria-label="کاریز">
+    <div className="flex h-[calc(100vh-13rem)] min-h-[22rem] gap-3 lg:h-[calc(100vh-20.5rem)] overflow-x-auto pb-2" role="list" aria-label="کاریز">
       {cols.map((c, i) => (
         <DropZone key={c.stage.id} id={c.stage.id} label={c.stage.name} role="listitem" aria-label={c.stage.name} data-testid="stage-column" data-stage={c.stage.name}
-          className="flex h-full w-72 shrink-0 flex-col overflow-hidden rounded-2xl border border-line bg-ov4 transition-colors duration-150"
+          className="flex h-full w-72 shrink-0 flex-col lg:w-auto lg:min-w-[16.5rem] lg:flex-1 overflow-hidden rounded-2xl border border-line bg-ov4 transition-colors duration-150"
           overClassName="!border-accent border-dashed !bg-brand-soft">
-          <header className="relative z-10 px-4 pb-2.5 pt-3.5" title={c.stage.description || undefined}
-            style={{ background: `color-mix(in srgb, ${STAGE_COLORS[i % STAGE_COLORS.length]} 13%, var(--card))` }}>
-            <span className="absolute inset-x-0 top-0 h-1" style={{ background: STAGE_COLORS[i % STAGE_COLORS.length] }} aria-hidden />
+          <header className="relative z-10 px-4 pb-2.5 pt-3.5" title={c.stage.description || undefined}>
             <div className="flex items-center gap-2">
-              <p className="min-w-0 flex-1 truncate text-sm font-extrabold">{c.stage.emoji} {c.stage.name}</p>
-              <span className="rounded-full px-2 py-0.5 text-xs font-bold" style={{ background: `color-mix(in srgb, ${STAGE_COLORS[i % STAGE_COLORS.length]} 22%, var(--card))` }}><Num>{c.count}</Num></span>
+              <p className="min-w-0 flex-1 truncate text-sm font-extrabold">{c.stage.name}</p>
+              <span className="rounded-full bg-ov8 px-2 py-0.5 text-xs font-bold text-hint"><Num>{c.count}</Num></span>
             </div>
             {c.sum !== null && kind === "deal" && <p className="mt-0.5 text-xs text-hint"><Num>{money(c.sum)}</Num></p>}
           </header>

@@ -279,7 +279,7 @@ export function LinksLine({ a }: { a: Activity }) {
 /** One activity line used in lists, My day and the item page. */
 export function ActivityLine({ a, ui, showDate = true }: { a: Activity; ui: ActivityUI; showDate?: boolean }) {
   return (
-    <div data-testid="activity-line" data-id={a.id} className="flex flex-wrap items-start gap-2 rounded-lg border border-line p-2 text-sm sm:flex-nowrap">
+    <div data-testid="activity-line" data-id={a.id} className="flex flex-wrap items-start gap-2 border-b border-line py-2.5 text-sm last:border-b-0 sm:flex-nowrap">
       <input type="checkbox" checked={a.done} disabled={!a.can_edit || a.done} aria-label={`انجام ${a.title}`} className="mt-1"
         onChange={() => ui.complete(a)} />
       <TypeIcon icon={a.type?.icon} color={a.type?.color} label={a.type?.name} />

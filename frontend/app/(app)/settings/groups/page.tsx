@@ -21,7 +21,7 @@ export default function GroupsPage() {
   const items: any[] = (list.data as any[]) ?? [];
   const Icon = entity === "person" ? UserRound : Building2;
   return (
-    <div className="max-w-3xl space-y-5">
+    <div className="space-y-5">
       <PageHeader title="گروه‌بندی" description="اشخاص و شرکت‌ها را در گروه‌هایی مثل «مشتری وفادار» یا «عمده‌فروش» دسته‌بندی کنید تا پیدا کردنشان آسان شود."
         tabs={<Tabs value={entity} onChange={setEntity} items={[{ key: "person", label: "اشخاص" }, { key: "company", label: "شرکت‌ها" }]} />} />
       <Card className="flex flex-wrap gap-2">
@@ -30,7 +30,7 @@ export default function GroupsPage() {
       </Card>
       {err && <p role="alert" className="rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">{err}</p>}
       {list.isLoading ? <ListSkeleton rows={3} /> : items.length === 0 ? <Card tone="flat"><Empty icon={<Users size={22} />} title="هنوز گروهی نساخته‌اید" hint="اولین گروه را از کادر بالا بسازید." /></Card> : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((g: any) => (
             <div key={g.id} className="group flex items-center gap-3 rounded-2xl border border-line bg-card p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand" aria-hidden><Icon size={20} /></span>

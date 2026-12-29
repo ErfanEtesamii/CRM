@@ -46,7 +46,7 @@ export default function Customize({ s, tabs, save }: { s: any; tabs: [string, st
   }
 
   return (
-    <div className="max-w-4xl space-y-3">
+    <div className="space-y-3">
       <Card title="تب‌های صفحه" summary={ui.hidden_tabs.length ? `${faDigits(ui.hidden_tabs.length)} مورد خاموش` : "همه روشن"}><Switches items={tabs} hidden={ui.hidden_tabs} onChange={(h) => set("hidden_tabs", h)} /></Card>
 
       <Card title="گزارش فروش: نمایش و ترتیب بخش‌ها" summary={ui.hidden_widgets.length ? `${faDigits(ui.hidden_widgets.length)} مورد خاموش` : "همه روشن"}>

@@ -21,7 +21,7 @@ export default function ApiSettings() {
   const tog = (arr: string[], v: string) => arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v];
   const resources: string[] = cat.data?.resources ?? [];
   return (
-    <div className="max-w-5xl space-y-6"><PageHeader title="API و وبهوک" description="توکن‌های دسترسی برای اتصال ابزارهای بیرونی (مثل n8n) و اعلان رویدادها به سامانه‌های دیگر." />
+    <div className="space-y-6"><PageHeader title="API و وبهوک" description="توکن‌های دسترسی برای اتصال ابزارهای بیرونی (مثل n8n) و اعلان رویدادها به سامانه‌های دیگر." />
       {shown && <Card className="space-y-1 border-warning bg-warning-soft text-sm"><b>{shown.what} — فقط همین یک بار نمایش داده می‌شود؛ همین حالا کپی کنید.</b><div dir="ltr" className="select-all break-all font-mono">{shown.secret}</div><button className="text-brand" onClick={() => setShown(null)}>کپی کردم</button></Card>}
       {err && <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">{err}</p>}
       <section className="space-y-3"><h2 className="flex items-center gap-2 text-base font-extrabold"><span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-soft text-brand"><KeyRound size={16} aria-hidden /></span>توکن‌ها</h2>

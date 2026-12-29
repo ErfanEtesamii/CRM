@@ -1,4 +1,5 @@
 "use client";
+import { PageHeader } from "@/components/ui/page-header";
 // تب «آموزش»: راهنمای کامل همه‌ی بخش‌ها. محتوا در lib/help-content.ts است.
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -29,20 +30,8 @@ export default function HelpPage() {
   return (
     <div className="space-y-8">
       {/* hero */}
-      <header className="relative overflow-hidden rounded-2xl border border-line p-6 md:p-10"
-        style={{ background: "linear-gradient(135deg, var(--brand-soft) 0%, color-mix(in srgb, var(--accent) 16%, transparent) 100%)" }}>
-        <span aria-hidden className="pointer-events-none absolute -left-10 -top-10 h-48 w-48 rounded-full opacity-30 blur-3xl" style={{ background: "var(--accent)" }} />
-        <span aria-hidden className="pointer-events-none absolute -bottom-16 right-1/3 h-48 w-48 rounded-full opacity-20 blur-3xl" style={{ background: "var(--brand)" }} />
-        <div className="relative max-w-2xl space-y-4">
-          <span className="inline-flex items-center gap-2 rounded-full bg-card/70 px-3 py-1 text-xs font-bold text-brand backdrop-blur"><BookOpen size={14} aria-hidden /> مرکز آموزش CRM فرازهنر</span>
-          <h1 className="text-3xl font-black leading-tight md:text-4xl">هر چیزی که برای کار با CRM لازم دارید</h1>
-          <p className="text-sm leading-7 text-hint md:text-base">از ثبت اولین معامله تا خواندن گزارش‌ها و راه‌اندازی باشگاه مشتریان؛ قدم‌به‌قدم و به زبان ساده.</p>
-          <SearchInput placeholder="جستجو در آموزش، مثلاً: امتیاز، فاکتور، گزارش" aria-label="جستجو در آموزش" value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ("")} className="max-w-xl [&_input]:min-h-12 [&_input]:rounded-xl [&_input]:bg-card [&_input]:shadow-md" />
-          <div className="flex flex-wrap gap-2 text-xs font-medium">
-            {[[`${faDigits(SECTIONS.length)} بخش`, Compass], [`${faDigits(total)} مطلب`, BookOpen], [`${faDigits(SHORTCUTS.length)} میانبر`, Keyboard]].map(([t, I]: any) => <span key={t} className="inline-flex items-center gap-1.5 rounded-full bg-card/70 px-3 py-1 backdrop-blur"><I size={13} aria-hidden />{t}</span>)}
-          </div>
-        </div>
-      </header>
+      <PageHeader title="آموزش" description="از ثبت اولین معامله تا خواندن گزارش‌ها و راه‌اندازی باشگاه مشتریان؛ قدم‌به‌قدم و به زبان ساده."
+        actions={<SearchInput placeholder="جستجو در آموزش، مثلاً: امتیاز، فاکتور، گزارش" aria-label="جستجو در آموزش" value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ("")} className="w-full sm:w-96" />} />
 
       {!term && <section aria-label="شروع سریع" className="space-y-3">
         <h2 className="flex items-center gap-2 text-lg font-extrabold"><Rocket size={18} className="text-accent" aria-hidden /> شروع سریع</h2>

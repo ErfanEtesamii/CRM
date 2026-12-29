@@ -18,7 +18,7 @@ export default function Options({ s, users, save }: { s: any; users: { id: strin
     await save({ ...v, poll_interval: Number(v.poll_interval) || 120, extra_env });
   }
   return (
-    <Card title="رفتار اتوماسیون" className="max-w-3xl space-y-3"
+    <Card title="رفتار اتوماسیون" className="space-y-3"
       summary={`بررسی هر ${faDigits(s.poll_interval)} ثانیه${s.dry_run ? "، اجرای آزمایشی روشن" : ""}${s.digikala_warehouse ? "، انبار دیجی‌کالا روشن" : ""}`}>
       <Toggle label="اعلان معاملات دستی" hint="معامله‌هایی که دستی در کاریز سفارشات ثبت می‌شوند هم در ربات اعلام شوند." checked={v.deal_poll} onChange={(deal_poll) => setV({ ...v, deal_poll })} />
       <Toggle label="ارسال به انبار دیجی‌کالا" checked={v.digikala_warehouse} onChange={(digikala_warehouse) => setV({ ...v, digikala_warehouse })} />

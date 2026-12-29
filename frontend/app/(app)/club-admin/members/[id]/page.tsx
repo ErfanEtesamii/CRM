@@ -107,7 +107,7 @@ export default function MemberPage({ params }: { params: Promise<{ id: string }>
   const acts: any[] = full.data?.activities ?? [];
   const won = deals.filter((d) => d.status === "won");
   return (
-    <div className="mx-auto max-w-6xl space-y-4">
+    <div className="space-y-4">
       <ClubCard m={m} tiers={program.data?.tiers ?? []} />
 
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line shadow-sm md:grid-cols-3 xl:grid-cols-6">

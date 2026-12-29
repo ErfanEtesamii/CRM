@@ -10,7 +10,7 @@ const PERIODS: [string, string][] = [["this_month", "این ماه"], ["last_mon
 const GRAN: [string, string][] = [["day", "روزانه"], ["week", "هفتگی"], ["month", "ماهانه"], ["season", "فصلی"], ["year", "سالانه"]];
 
 function L({ t, children }: { t: string; children: React.ReactNode }) {
-  return <label className="flex min-w-[8.5rem] flex-1 flex-col gap-1 sm:flex-none"><span className="text-xs font-medium text-hint">{t}</span>{children}</label>;
+  return <label className="flex min-w-0 flex-col gap-1"><span className="text-xs font-medium text-hint">{t}</span>{children}</label>;
 }
 
 export default function Filters({ value, onChange, extra, kind = "deal", show = {} }: {
@@ -32,7 +32,7 @@ export default function Filters({ value, onChange, extra, kind = "deal", show = 
       <option value="">{all}</option>{(items ?? []).map((x: any) => <option key={x.id} value={x.id}>{name(x)}</option>)}</select></L>
   );
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-card p-3 shadow-sm print:hidden">
+    <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,12.5rem),1fr))] items-end gap-3 print:hidden">
       <L t="بازه"><select aria-label="بازه" className={box} value={value.period ?? "this_month"} onChange={(e) => set("period", e.target.value)}>{PERIODS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></L>
       {value.period === "custom" && <>
         <L t="از"><JalaliDateInput ariaLabel="از تاریخ" className="w-40" value={value.start ?? ""} onChange={(v) => set("start", v)} /></L>

@@ -63,7 +63,7 @@ export default function BackfillPanel({ program, ok, bad }: { program: any; ok: 
   });
 
   return (
-    <div className="max-w-4xl space-y-4">
+    <div className="space-y-4">
       <Card title="امتیاز چطور حساب شود">
         <div className="grid gap-4 md:grid-cols-2">
           <NumberField id="bf-rate" label="هر چند تومان خرید = ۱ امتیاز" value={toman} onChange={setToman}

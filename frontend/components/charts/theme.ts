@@ -2,7 +2,7 @@
 // right, RTL legend, no internal scrollbars. Colours come from the design tokens so charts follow the theme.
 import { faDigits } from "@/lib/fa";
 
-export const CHART_COLORS = ["var(--accent)", "var(--accent-2)", "var(--brand)", "var(--purple)", "var(--blue)", "var(--green-deco)", "var(--orange)", "var(--red-solid)"];
+export const CHART_COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--chart-6)"];
 
 function cssVar(name: string): string {
   if (typeof window === "undefined") return "#888";

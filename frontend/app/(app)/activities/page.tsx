@@ -9,7 +9,7 @@ import { api } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { isoToJ, todayIso, useActivityTypes, type Activity } from "@/lib/activities";
 import { useUsers } from "@/lib/pipelines";
-import { Avatar, Button, Card, cn, Empty, Glance, Num, Select, ListSkeleton } from "@/components/ui";
+import { Avatar, Button, Card, cn, Empty, Glance, Num, Select, ListSkeleton , Panel } from "@/components/ui";
 import FilterBuilder from "@/components/filter-builder";
 import { useActivityUI } from "@/components/activities/activity-ui";
 import CalendarView from "@/components/activities/calendar-view";
@@ -71,7 +71,8 @@ function Activities() {
           { label: "این فهرست", value: <Num>{faDigits(q.data.total ?? 0)}</Num>, icon: ListChecks, tone: "brand", zero: !q.data.total },
         ] }] : []} />
 
-      <Card className="space-y-2 !p-3">
+      <Panel>
+      <div className="space-y-2.5 p-3">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <Select value={scope} onChange={(e) => setScope(e.target.value)} aria-label="دامنه">
             <option value="mine">فعالیت‌های من</option><option value="mine_to_others">فعالیت‌های من به دیگران</option><option value="all">همه</option>
@@ -97,11 +98,11 @@ function Activities() {
           ))}
         </div>
         {adv && view === "list" && <FilterBuilder entity="activity" value={filter} onChange={setFilter} />}
-      </Card>
+      </div>
 
-      {view === "calendar" ? <CalendarView ui={ui} scope={owner ? "all" : scope} ownerId={owner || undefined} typeIds={typeIds} /> : (
-        <Card>
-          <div role="tablist" aria-label="بازه زمانی" className="mb-3 flex flex-wrap gap-1 border-b pb-2 text-sm">
+      {view === "calendar" ? <div className="p-3"><CalendarView ui={ui} scope={owner ? "all" : scope} ownerId={owner || undefined} typeIds={typeIds} /></div> : (
+        <div className="px-2 pb-2">
+          <div role="tablist" aria-label="بازه زمانی" className="flex flex-wrap gap-1 px-1 py-2 text-sm">
             {TABS.map(([k, l]) => (
               <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("rounded-lg px-3 py-1.5", tab === k ? "bg-brand-soft font-medium text-brand" : "text-hint")}>
                 {l}{(k === "overdue" || k === "today") && q.data ? ` (${faDigits(q.data.counts[k])})` : ""}
@@ -163,8 +164,9 @@ function Activities() {
               <Button variant="ghost" disabled={page * q.data.page_size >= q.data.total} onClick={() => setPage(page + 1)}>بعدی</Button>
             </div>
           )}
-        </Card>
+        </div>
       )}
+      </Panel>
     </div>
   );
 }

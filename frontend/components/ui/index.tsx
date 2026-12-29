@@ -8,6 +8,7 @@ import { cn } from "./cn";
 export { cn };
 export { ToastProvider, useFlash, useToast } from "./toast";
 export { Glance } from "./glance";
+export { Panel, Toolbar } from "./panel";
 export type { GlanceGroup, GlanceTile, GlanceTone } from "./glance";
 
 /* ---------- Num ----------
@@ -36,9 +37,9 @@ export function Button({ variant = "primary", size = "md", loading, className, c
         "inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-md font-bold transition duration-150 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50",
         size === "sm" && "min-h-8 px-3 text-[13px]", size === "md" && "min-h-10 px-4 text-sm md:min-h-9", size === "lg" && "min-h-11 px-5 text-sm",
         variant === "primary" && "bg-accent text-on-accent hover:bg-accent-dark",
-        variant === "secondary" && "bg-card2 text-text hover:bg-ov12",
+        variant === "secondary" && "border border-[var(--border-strong)] bg-card text-text hover:bg-ov",
         variant === "ghost" && "text-text hover:bg-ov",
-        variant === "outline" && "border border-line bg-transparent text-text hover:bg-ov",
+        variant === "outline" && "border border-[var(--border-strong)] bg-card text-text hover:bg-ov",
         variant === "danger" && "bg-danger-solid text-on-solid hover:brightness-110",
         variant === "link" && "min-h-0 px-0 text-brand underline-offset-4 hover:underline",
         className,
@@ -52,7 +53,7 @@ export function Button({ variant = "primary", size = "md", loading, className, c
 }
 
 /* ---------- Form controls ---------- */
-const field = "w-full min-h-10 md:min-h-9 rounded-md border border-transparent bg-field px-3 text-sm text-text transition placeholder:text-hint focus-visible:border-accent aria-[invalid=true]:border-danger-solid disabled:opacity-60";
+const field = "w-full min-h-10 md:min-h-9 rounded-md border border-[var(--border-strong)] bg-field px-3 text-sm text-text transition placeholder:text-hint focus-visible:border-accent aria-[invalid=true]:border-danger-solid disabled:opacity-60";
 export function Input({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) { return <input className={cn(field, "py-2", className)} {...p} />; }
 
 /** A search box with a leading icon that never covers the placeholder, and a clear button once there's text
@@ -161,7 +162,7 @@ export function CardSkeleton({ n = 3 }: { n?: number }) {
 }
 export function Empty({ title, hint, action, icon }: { title: string; hint?: string; action?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
+    <div className="flex flex-col items-center gap-1.5 px-4 py-6 text-center">
       <span className="mb-1 flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-brand" aria-hidden>{icon ?? <InfoIcon size={22} />}</span>
       <p className="font-bold">{title}</p>
       {hint && <p className="max-w-sm text-sm text-hint">{hint}</p>}
@@ -171,7 +172,7 @@ export function Empty({ title, hint, action, icon }: { title: string; hint?: str
 }
 export function ErrorState({ title = "بارگذاری انجام نشد", hint = "ارتباط با سرور برقرار نشد. دوباره تلاش کنید.", onRetry }: { title?: string; hint?: string; onRetry?: () => void }) {
   return (
-    <div role="alert" className="flex flex-col items-center gap-2 px-4 py-8 text-center">
+    <div role="alert" className="flex flex-col items-center gap-1.5 px-4 py-6 text-center">
       <span className="mb-1 flex h-10 w-10 items-center justify-center rounded-full bg-danger-soft text-danger" aria-hidden><AlertTriangle size={22} /></span>
       <p className="font-bold">{title}</p><p className="max-w-sm text-sm text-hint">{hint}</p>
       {onRetry && <Button variant="secondary" onClick={onRetry} className="mt-2">تلاش دوباره</Button>}
@@ -258,7 +259,7 @@ export function Info({ text }: { text: string }) {
   );
 }
 export function Kbd({ children }: { children: ReactNode }) { return <kbd className="rounded border border-line bg-ov px-1.5 py-0.5 font-sans text-[11px] text-hint" dir="ltr">{children}</kbd>; }
-const AV = ["bg-brand-soft text-brand", "bg-teal-soft text-teal", "bg-warning-soft text-warning", "bg-success-soft text-success", "bg-purple-soft text-purple", "bg-info-soft text-info"];
+const AV = ["bg-brand-soft text-brand"];
 export function Avatar({ name, id, size = 32 }: { name?: string | null; id?: string; size?: number }) {
   const n = (name ?? "؟").trim();
   const words = n.split(/\s+/).filter(Boolean);
@@ -272,7 +273,7 @@ export function Avatar({ name, id, size = 32 }: { name?: string | null; id?: str
 }
 export function Progress({ value, tone = "accent", label }: { value: number; tone?: "accent" | "success" | "warning" | "danger"; label?: string }) {
   const v = Math.max(0, Math.min(100, value));
-  const bar = { accent: "bg-accent", success: "bg-success-solid", warning: "bg-warning", danger: "bg-danger-solid" }[tone];
+  const bar = { accent: "bg-accent", success: "bg-success-solid", warning: "bg-[var(--warn-fill)]", danger: "bg-danger-solid" }[tone];
   return <div role="progressbar" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100} aria-label={label} className="h-2 overflow-hidden rounded-full bg-ov8"><div className={cn("h-full rounded-full transition-all duration-300", bar)} style={{ width: `${v}%` }} /></div>;
 }
 export function Tabs<T extends string>({ value, onChange, items, className }: { value: T; onChange: (v: T) => void; items: { key: T; label: ReactNode }[]; className?: string }) {

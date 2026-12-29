@@ -27,7 +27,7 @@ export default function OrderSmsRules() {
   const { query, save } = useOrderSettings();
   const cfg = query.data?.settings;
   return (
-    <div className="max-w-6xl space-y-4">
+    <div className="space-y-4">
       <PageHeader title="متن و قواعد پیامک سفارش‌ها" description="پیامک ۱ به مشتری، پیامک اکسپرس به همکاران، و دکمه‌هایی که پنل ارسال نشان می‌دهد." className="!mb-0" />
       {query.error ? <Empty title="دسترسی ندارید" hint={(query.error as Error).message} /> : !cfg ? <ListSkeleton rows={6} /> : <>
         <SmsSettings s={cfg} save={save} />

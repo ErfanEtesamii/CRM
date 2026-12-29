@@ -22,7 +22,7 @@ const Bars = ({ rows }: { rows: [string, number][] }) => {
       {top.map(([a, n], i) => (
         <li key={i}>
           <div className="mb-1 flex justify-between gap-3"><span className="truncate">{a}</span><b className="num">{faDigits(n)}</b></div>
-          <div className="h-2 overflow-hidden rounded-full bg-ov8"><div className="h-full rounded-full" style={{ width: `${(n / max) * 100}%`, background: "linear-gradient(270deg, var(--accent), var(--purple))" }} /></div>
+          <div className="h-2 overflow-hidden rounded-full bg-ov8"><div className="h-full rounded-full" style={{ width: `${(n / max) * 100}%`, background: "var(--accent)" }} /></div>
         </li>
       ))}
       {rows.length > top.length && <li className="text-xs text-hint">و {faDigits(rows.length - top.length)} مورد دیگر در گزارش کامل</li>}
@@ -86,11 +86,11 @@ export default function Dashboard() {
       <Filters value={p} onChange={setP} />
       {d?.amount_hidden && <p className="text-xs text-warning">مبلغ معاملات سایر همکاران برای شما نمایش داده نمی‌شود.</p>}
       {!d && <CardSkeleton n={4} />}
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="gap-4 md:columns-2 xl:columns-3 2xl:columns-4">
         {order.filter((k) => edit || !hidden.includes(k)).map((k) => { const w = widgets.find((x) => x.key === k); if (!w) return null; return (
-          <Card key={k} className={`space-y-3 transition hover:shadow-md ${hidden.includes(k) ? "opacity-50" : ""}`}>
-            <div className="flex items-center gap-2 border-b border-line pb-3"><span className="h-5 w-1 rounded-full bg-accent" aria-hidden /><h2 className="text-sm font-extrabold">{w.title}</h2><span title={w.info} aria-label={w.info} className="flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-line text-[10px] text-hint">i</span>
-              <Link href={`/analytics/reports/${w.report === "goals" ? "incoming" : w.report}?${qs(p)}`} className="ms-auto inline-flex items-center gap-1 rounded-full bg-ov px-3 py-1 text-xs font-medium text-brand transition hover:bg-brand-soft print:hidden">گزارش<ArrowLeft size={12} aria-hidden /></Link></div>
+          <Card key={k} className={`mb-4 break-inside-avoid space-y-3 ${hidden.includes(k) ? "opacity-50" : ""}`}>
+            <div className="flex items-center gap-2"><h2 className="text-sm font-extrabold">{w.title}</h2><span title={w.info} aria-label={w.info} className="flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-line text-[10px] text-hint">i</span>
+              <Link href={`/analytics/reports/${w.report === "goals" ? "incoming" : w.report}?${qs(p)}`} className="ms-auto inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline print:hidden">گزارش<ArrowLeft size={12} aria-hidden /></Link></div>
             {body(k)}
             {edit && <div className="flex gap-1 text-xs"><button onClick={() => move(k, -1)}>↑</button><button onClick={() => move(k, 1)}>↓</button><button onClick={() => toggle(k)}>{hidden.includes(k) ? "نمایش" : "پنهان"}</button></div>}
           </Card>); })}

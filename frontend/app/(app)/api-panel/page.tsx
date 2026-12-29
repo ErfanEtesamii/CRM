@@ -103,7 +103,7 @@ export default function ApiPanel() {
   const saved = () => qc.invalidateQueries({ queryKey: ["ordersync-connections"] });
   const group = (g: Conn["group"]) => q.data.filter((c) => c.group === g).map((c) => <ConnectionCard key={c.provider} c={c} onSaved={saved} />);
   return (
-    <div className="max-w-6xl space-y-6">
+    <div className="space-y-6">
       {header}
       <section className="space-y-3"><h2 className="text-base font-extrabold">فروشگاه‌ها و سایت</h2><div className="grid gap-3 lg:grid-cols-2">{group("marketplace")}</div></section>
       <section className="space-y-3"><h2 className="text-base font-extrabold">پیامک</h2>

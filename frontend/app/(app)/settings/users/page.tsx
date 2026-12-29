@@ -46,15 +46,15 @@ export default function UsersPage() {
         actions={canManage ? <Button onClick={() => setInvite(true)}><UserPlus size={16} aria-hidden />دعوت کاربر</Button> : undefined} />
 
       {owner && (
-        <section className="flex flex-col items-center gap-4 text-center sm:flex-row sm:flex-wrap sm:gap-5 sm:text-start rounded-xl bg-rail p-5 text-rail-fg shadow-md md:p-6">
-          <Photo user={owner} size={84} editable={mine} onDone={refresh} className="bg-card ring-4 ring-accent" />
+        <section className="flex flex-col items-center gap-4 text-center sm:flex-row sm:flex-wrap sm:gap-5 sm:text-start rounded-xl border border-line bg-card p-4">
+          <Photo user={owner} size={56} editable={mine} onDone={refresh} className="bg-card" />
           <div className="min-w-0 space-y-2 sm:flex-1">
-            {mine ? <Link href={`/settings/users/${owner.id}`} className="block text-2xl font-extrabold hover:underline">{owner.full_name}</Link>
+            {mine ? <Link href={`/settings/users/${owner.id}`} className="block text-base font-bold hover:underline">{owner.full_name}</Link>
               : <h2 className="text-2xl font-extrabold">{owner.full_name}</h2>}
             <div className="flex flex-wrap items-center justify-center gap-3 text-sm sm:justify-start"><OwnerChip />
               {mine && <><span dir="ltr" className="opacity-80">{owner.email}</span><span className="opacity-70">آخرین ورود: {owner.last_login_at ? ago(owner.last_login_at) : "هرگز"}</span></>}</div>
           </div>
-          {mine && <button type="button" onClick={() => setPwUser(owner)} className="inline-flex min-h-10 items-center gap-2 rounded-md bg-rail-on px-4 text-sm font-bold transition hover:bg-rail-hover"><KeyRound size={16} aria-hidden />تعیین رمز</button>}
+          {mine && <button type="button" onClick={() => setPwUser(owner)} className="inline-flex min-h-10 items-center gap-2 rounded-md border border-[var(--border-strong)] px-4 text-sm font-bold transition hover:bg-ov"><KeyRound size={16} aria-hidden />تعیین رمز</button>}
         </section>
       )}
 

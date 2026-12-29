@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "./cn";
+import { PageHeader } from "./page-header";
 
 export type GlanceTone = "brand" | "success" | "warning" | "danger" | "info" | "neutral";
 export type GlanceTile = {
@@ -14,73 +15,38 @@ export type GlanceTile = {
 };
 export type GlanceGroup = { caption?: string; tiles: GlanceTile[] };
 
-const TONE: Record<GlanceTone, { bg: string; bar: string; chip: string; num: string }> = {
-  brand: { bg: "bg-brand-soft", bar: "bg-brand", chip: "bg-brand-soft text-brand", num: "text-text" },
-  success: { bg: "bg-success-soft", bar: "bg-success", chip: "bg-success-soft text-success", num: "text-success" },
-  warning: { bg: "bg-warning-soft", bar: "bg-warning", chip: "bg-warning-soft text-warning", num: "text-warning" },
-  danger: { bg: "bg-danger-soft", bar: "bg-danger", chip: "bg-danger-soft text-danger", num: "text-danger" },
-  info: { bg: "bg-info-soft", bar: "bg-info", chip: "bg-info-soft text-info", num: "text-info" },
-  neutral: { bg: "bg-ov", bar: "bg-line", chip: "bg-ov text-hint", num: "text-hint" },
-};
-
-function Tile({ t }: { t: GlanceTile }) {
-  const tone = TONE[t.zero ? "neutral" : (t.tone ?? "brand")];
-  const Icon = t.icon;
-  const interactive = !!(t.href || t.onClick);
-  const cls = cn(
-    "group relative flex w-[7.1rem] shrink-0 flex-col justify-center overflow-hidden rounded-xl border px-2 py-2 text-start transition duration-150 sm:w-40 sm:px-3.5 sm:py-2.5",
-    tone.bg, Icon && "sm:ps-12",
-    t.selected ? "border-accent ring-2 ring-accent" : "border-transparent",
-    interactive && "hover:-translate-y-0.5 hover:border-accent hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+/** One strip of figures. Ink stays neutral; only danger/warning figures that are not zero take a colour. */
+export function StatStrip({ tiles }: { tiles: GlanceTile[] }) {
+  return (
+    <div className="flex overflow-x-auto rounded-xl border border-line bg-card">
+      {tiles.map((t, i) => {
+        const ink = t.zero ? "text-hint" : t.tone === "danger" ? "text-danger" : t.tone === "warning" ? "text-warning" : "text-text";
+        const cls = cn("relative flex min-w-[7.5rem] flex-[1_0_auto] flex-col justify-start border-e border-line px-4 py-3 text-start last:border-e-0",
+          (t.href || t.onClick) && "transition hover:bg-ov4", t.selected && "bg-brand-soft hover:bg-brand-soft");
+        const body = <>
+          <span className="block truncate text-xs text-hint">{t.label}</span>
+          <span className={cn("num block whitespace-nowrap text-lg font-bold leading-8", ink)}>{t.value}</span>
+          {t.hint && <span className="block truncate text-xs text-hint">{t.hint}</span>}
+        </>;
+        const k = `${t.label}${i}`;
+        if (t.href) return <Link key={k} href={t.href} className={cls} data-testid={t.testId}>{body}</Link>;
+        if (t.onClick) return <button key={k} type="button" onClick={t.onClick} aria-pressed={t.selected} className={cls} data-testid={t.testId}>{body}</button>;
+        return <div key={k} className={cls} data-testid={t.testId}>{body}</div>;
+      })}
+    </div>
   );
-  const body = (
-    <>
-      {Icon && <span aria-hidden className={cn("absolute start-2 top-1/2 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg bg-card shadow-sm sm:flex", tone.chip.split(" ").filter((c) => c.startsWith("text-")).join(" "))}><Icon size={16} /></span>}
-      <span aria-hidden className={cn("absolute inset-x-3 bottom-0 h-0.5 rounded-full opacity-70", tone.bar)} />
-      <span className="truncate text-[10.5px] font-bold text-hint sm:text-[12.5px]">{t.label}</span>
-      <span className={cn("num font-extrabold leading-tight", typeof t.value === "string" && t.value.length > 6 ? "text-[14px] sm:whitespace-nowrap sm:text-[21px]" : "whitespace-nowrap text-[19px] sm:text-[24px]", tone.num)}>{t.value}</span>
-      {t.hint && <span className="truncate text-[10px] text-hint sm:text-[11px]">{t.hint}</span>}
-    </>
-  );
-  if (t.href) return <Link href={t.href} className={cls} data-testid={t.testId}>{body}</Link>;
-  if (t.onClick) return <button type="button" onClick={t.onClick} aria-pressed={t.selected} className={cls} data-testid={t.testId}>{body}</button>;
-  return <div className={cls} data-testid={t.testId}>{body}</div>;
 }
 
-export function Glance({ title, description, icon: HeroIcon, tags, actions, range, groups, className }: {
+export function Glance({ title, description, tags, actions, range, groups, className }: {
   title: ReactNode; description?: ReactNode; icon?: LucideIcon; tags?: ReactNode; actions?: ReactNode; range?: ReactNode;
   groups: GlanceGroup[]; className?: string;
 }) {
-  const live = groups.filter((g) => g.tiles.length);
+  const tiles = groups.flatMap((g) => g.tiles);
   return (
-    <section className={cn("relative overflow-hidden rounded-2xl border border-line bg-gradient-to-bl from-brand-soft via-card to-card p-3 shadow-sm sm:p-4", className)}>
-      <span aria-hidden className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-l from-accent via-brand to-teal" />
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1">
-        {HeroIcon && <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand text-brand-on shadow-lift sm:h-12 sm:w-12"><HeroIcon size={20} /></span>}
-        <div className="min-w-[10rem] flex-1">
-          <h1 className="text-lg font-bold leading-tight sm:text-2xl">{title}</h1>
-          {description && <p className="mt-0.5 max-w-[70ch] truncate text-xs text-hint sm:text-sm">{description}</p>}
-        </div>
-        {tags && <div className="flex flex-wrap items-center gap-1.5">{tags}</div>}
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-      </div>
-      {range && <div className="mt-2.5 flex flex-wrap items-center gap-2">{range}</div>}
-      {live.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-3">
-          {live.map((g, gi) => (
-            <div key={gi} className="min-w-0">
-              {g.caption && (
-                <div className="mb-1.5 flex items-center gap-2 text-[11px] font-bold text-hint sm:text-xs">
-                  <span className="h-3.5 w-1 rounded-full bg-accent" aria-hidden /><span className="rounded-full bg-card px-2 py-0.5 shadow-sm">{g.caption}</span>
-                </div>
-              )}
-              <div className="flex flex-wrap gap-2 sm:gap-2.5">
-                {g.tiles.map((t, i) => <Tile key={`${t.label}${i}`} t={t} />)}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
+    <div className={cn("space-y-4", className)}>
+      <PageHeader className="mb-0" title={title} description={description} actions={(tags || actions) ? <>{tags}{actions}</> : undefined} />
+      {range && <div className="flex flex-wrap items-center gap-2">{range}</div>}
+      {tiles.length > 0 && <StatStrip tiles={tiles} />}
+    </div>
   );
 }

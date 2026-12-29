@@ -74,7 +74,7 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
   const person = entity === "person";
   const mobile: string | undefined = p.phones.find((x: any) => x.kind === "mobile")?.number_norm ?? p.phones[0]?.number_norm;
   const subtitle = person ? [p.job_title, p.companies[0]?.name].filter(Boolean).join("، ") : p.industry;
-  const heroBtn = "inline-flex min-h-10 items-center gap-2 rounded-md bg-rail-on px-3.5 text-sm font-bold text-rail-fg transition hover:bg-rail-hover";
+  const heroBtn = "inline-flex min-h-9 items-center gap-2 rounded-md border border-[var(--border-strong)] bg-card px-3 text-sm font-bold transition hover:bg-ov";
   const heroField = "mt-1 block min-w-44";
   const item = "w-full rounded-md p-2 text-start hover:bg-ov";
 
@@ -82,9 +82,9 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
     <div className="space-y-4">
       {person && <SendDialog open={!!smsTo} onClose={() => setSmsTo(null)} number={smsTo ?? undefined} />}
 
-      <header className="rounded-xl bg-rail p-5 text-rail-fg shadow-md md:p-6">
+      <header>
         <div className="flex items-start gap-4">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-accent text-2xl font-extrabold text-on-accent" aria-hidden>{title?.[0]}</div>
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-soft text-lg font-bold text-brand" aria-hidden>{title?.[0]}</div>
           <div className="min-w-0 flex-1">
             <h1 className="break-words text-2xl font-extrabold leading-snug">{title} {p.vip && <Star size={18} className="inline text-accent" aria-label="VIP" />}</h1>
             {subtitle && <p className="text-sm opacity-80">{subtitle}</p>}
@@ -107,7 +107,7 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
           </div>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             {mobile && <a className={heroBtn} href={`tel:${mobile}`}><Phone size={16} aria-hidden />تماس</a>}
             {mobile && person && <button type="button" className={heroBtn} onClick={() => setSmsTo(mobile)}><MessageSquare size={16} aria-hidden />ارسال پیامک</button>}
@@ -133,7 +133,7 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
       {person && <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line shadow-sm md:grid-cols-4">
         {([["ارزش طول عمر", money(p.stats.ltv)], ["تعداد خرید", faDigits(p.stats.orders_count)], ["میانگین سفارش", money(p.stats.avg_order)],
           ["آخرین خرید", p.stats.last_purchase_at ? jDate(p.stats.last_purchase_at) : "ندارد"]] as const).map(([l, v]) =>
-          <div key={l} className="bg-card p-4"><div className="text-xs text-hint">{l}</div><div className="mt-1 font-extrabold"><Num>{v}</Num></div></div>)}
+          <div key={l} className="bg-card px-4 py-3"><div className="text-xs text-hint">{l}</div><div className="mt-1 font-extrabold"><Num>{v}</Num></div></div>)}
       </div>}
 
       <div className="grid items-start gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
@@ -141,7 +141,7 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
           <Card title="اطلاعات تماس">
             <div className="space-y-2 text-sm">
               {p.phones.map((ph: any) => (
-                <div key={ph.id} className="rounded-lg border border-line p-3">
+                <div key={ph.id} className="border-b border-line pb-3">
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-hint">{ph.kind_label}</span>
                     {ph.is_shared && <Badge tone="amber">مشترک</Badge>}
@@ -209,7 +209,7 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
           <Card title="تاریخچه">
             <div className="mb-4 flex flex-wrap gap-1.5" role="tablist">
               {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-                className={`rounded-full px-3.5 py-1 text-sm transition ${tab === k ? "bg-accent font-bold text-on-accent" : "bg-ov text-hint hover:text-text"}`}>{l}</button>)}
+                className={`rounded-md px-3 py-1 text-sm transition ${tab === k ? "bg-brand-soft font-bold text-brand" : "text-hint hover:text-text"}`}>{l}</button>)}
             </div>
             {timeline.length === 0 && work.length === 0 ? <Empty title="چیزی برای نمایش نیست" hint="هنوز سابقه‌ای در این بخش ثبت نشده است." /> : (
               <ol className="space-y-3 text-sm">

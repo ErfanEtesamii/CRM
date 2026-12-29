@@ -52,10 +52,10 @@ export default function ItemCard({ c, progress, overlay }: { c: Card; progress?:
         )}
         <div className="flex items-center justify-between text-xs text-hint">
           <span className="flex items-center gap-2">
-            {c.kind === "deal" && c.amount !== null && <span className="text-sm font-bold text-text num">{money(c.amount)}</span>}
+            {c.kind === "deal" && c.amount !== null && <span className="whitespace-nowrap text-sm font-bold text-text num">{money(c.amount)}</span>}
             {c.lines_count > 0 && <span className="flex items-center gap-0.5" title="تعداد محصول"><Package size={12} aria-hidden />{faDigits(c.lines_count)}</span>}
           </span>
-          <span>{c.age}</span>
+          <span className="whitespace-nowrap">{c.age}</span>
         </div>
         {progress && c.stage_progress && (
           <div className="h-1 rounded bg-ov" title={`${c.stage} (${faDigits(c.stage_progress.index)} از ${faDigits(c.stage_progress.total)})`}>

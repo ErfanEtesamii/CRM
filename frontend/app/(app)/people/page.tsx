@@ -9,7 +9,7 @@ import { Building2, ChevronLeft, ChevronRight, Columns3, Filter, Plus, Star, Use
 import { api, ApiError } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
 import { jDate } from "@/lib/jalali";
-import { Badge, Button, Card, cn, Empty, ErrorState, Glance, ListSkeleton, Modal, Num, SearchInput, Select } from "@/components/ui";
+import { Badge, Button, Card, cn, Empty, ErrorState, Glance, ListSkeleton, Modal, Num, SearchInput, Select , Panel, Toolbar } from "@/components/ui";
 import { SegTabs } from "@/components/ui/seg-tabs";
 import FilterBuilder from "@/components/filter-builder";
 import ContactForm from "@/components/people/contact-form";
@@ -141,7 +141,8 @@ function PeopleList() {
           { label: "مال من", value: <Num>{faDigits(st.mine ?? 0)}</Num>, icon: UserCheck, tone: "info", zero: !st.mine },
           { label: "گروه", value: <Num>{faDigits(Array.isArray(groups.data) ? groups.data.length : 0)}</Num>, icon: UsersRound, tone: "neutral", zero: !(Array.isArray(groups.data) && groups.data.length) },
         ] }] : []} />
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card p-3 shadow-sm">
+      <Panel>
+      <Toolbar>
         <SegTabs items={[{ key: "person", label: "اشخاص", icon: Users }, { key: "company", label: "شرکت‌ها", icon: Building2 }]}
           value={entity} onChange={(e) => router.push(e === "person" ? "/people" : "/people?tab=companies")} />
         <SearchInput className="min-w-[14rem] flex-1" placeholder="جستجو با نام، موبایل، کد…" value={q} aria-label="جستجو در فهرست"
@@ -159,16 +160,16 @@ function PeopleList() {
         </Select>
         <Button variant={activeFilter || showFilter ? "secondary" : "outline"} onClick={() => setShowFilter((x) => !x)}><Filter size={16} /> فیلتر پیشرفته{activeFilter ? ` (${faDigits(filter.items.length)})` : ""}</Button>
         <Button variant="outline" className="px-3" onClick={() => setColsOpen(true)} aria-label="ستون‌ها" title="ستون‌ها"><Columns3 size={16} /></Button>
-      </div>
+      </Toolbar>
       {showFilter && (
-        <Card className="space-y-2">
+        <div className="space-y-2 p-3">
           <FilterBuilder entity={entity} value={filter} onChange={(g) => { setFilter(g); setPage(1); }} />
           <div className="flex gap-2"><Button variant="ghost" onClick={saveView}>ذخیره به‌عنوان نما</Button>
             <Button variant="ghost" onClick={() => setFilter(emptyFilter)}>پاک کردن</Button></div>
-        </Card>
+        </div>
       )}
       {sel.length > 0 && (
-        <div className="sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-xl border border-accent bg-card p-3 shadow-md">
+        <div className="sticky top-2 z-20 flex flex-wrap items-center gap-2 bg-brand-soft p-3">
           <span className="me-2 text-sm font-bold">{faDigits(sel.length)} مورد انتخاب شده</span>
           <Button variant="outline" onClick={() => setBulk("add_group")}>افزودن به گروه</Button>
           <Button variant="outline" onClick={() => setBulk("change_owner")}>تغییر مسئول</Button>
@@ -185,14 +186,14 @@ function PeopleList() {
           <Button variant="ghost" className="ms-auto" onClick={() => setSel([])}>لغو انتخاب</Button>
         </div>
       )}
-      {msg && <p role="status" className="text-sm text-hint">{msg}</p>}
-      <section className="overflow-hidden rounded-xl border border-line bg-card shadow-sm">
+      {msg && <p role="status" className="px-4 py-2 text-sm text-hint">{msg}</p>}
+      <section>
         {list.isError ? <ErrorState onRetry={() => list.refetch()} /> : list.isLoading ? <div className="p-4"><ListSkeleton rows={8} /></div> : items.length === 0 ? (
           q || group || activeFilter
             ? <Empty title="موردی پیدا نشد" hint="عبارت جستجو، گروه یا فیلتر را تغییر دهید." />
             : <Empty title={entity === "person" ? "هنوز شخصی اینجا نیست" : "هنوز شرکتی اینجا نیست"} hint="با دکمه بالا اضافه کنید یا از «تنظیمات › ورود اطلاعات» فایل اکسل بارگذاری کنید." />
         ) : (
-          <div className="overflow-x-auto p-2">
+          <div className="overflow-x-auto px-2">
             <table className="w-full text-sm">
               <thead>
                 <tr>
@@ -224,6 +225,7 @@ function PeopleList() {
           </div>
         </div>
       </section>
+      </Panel>
       <ContactForm entity={entity} open={create} onClose={() => setCreate(false)} onSaved={(id) => router.push(`${base}/${id}`)} />
       <Modal open={colsOpen} onClose={() => setColsOpen(false)} title="ستون‌ها">
         {COLS[entity].map(([k, l]) => (

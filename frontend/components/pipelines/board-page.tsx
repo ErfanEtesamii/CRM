@@ -68,7 +68,7 @@ export default function BoardPage({ kind }: { kind: Kind }) {
   return (
     <div className="space-y-3">
       <div className="flex min-h-12 flex-wrap items-center gap-2">
-        <h1 className="ms-1 text-base font-bold">{KIND[kind].many}</h1>
+        <h1 className="ms-1">{KIND[kind].many}</h1>
         <div className="relative">
           <button onClick={() => setSwitcher((s) => !s)} className="flex items-center gap-1 rounded-lg border bg-card px-3 py-2 text-sm font-bold " aria-haspopup="listbox" aria-expanded={switcher}>
             {view === "list" && !pid ? `همه ${KIND[kind].many}` : pipe?.name} <ChevronDown size={14} />
@@ -85,16 +85,16 @@ export default function BoardPage({ kind }: { kind: Kind }) {
             </div>
           )}
         </div>
-        <div role="tablist" className="flex rounded-lg border bg-card p-0.5 ">
-          {views.map(([v, l]) => <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className={cn("rounded-md px-3 py-1.5 text-sm", view === v && "bg-accent text-on-accent")}>{l}</button>)}
+        <div role="tablist" className="flex rounded-lg border border-[var(--border-strong)] bg-card p-0.5">
+          {views.map(([v, l]) => <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className={cn("rounded-md px-3 py-1.5 text-sm", view === v ? "bg-brand-soft font-bold text-brand" : "text-hint")}>{l}</button>)}
         </div>
         {view === "kanban" && (
-          <div role="tablist" className="flex rounded-lg border bg-card p-0.5 ">
-            <button role="tab" aria-selected={!today} onClick={() => setToday(false)} className={cn("rounded-md px-3 py-1.5 text-sm", !today && "bg-card2 ")}>همه</button>
-            <button role="tab" aria-selected={today} onClick={() => setToday(true)} className={cn("rounded-md px-3 py-1.5 text-sm", today && "bg-card2 ")}>امروز و تاریخ گذشته</button>
+          <div role="tablist" className="flex rounded-lg border border-[var(--border-strong)] bg-card p-0.5">
+            <button role="tab" aria-selected={!today} onClick={() => setToday(false)} className={cn("rounded-md px-3 py-1.5 text-sm", !today ? "bg-brand-soft font-bold text-brand" : "text-hint")}>همه</button>
+            <button role="tab" aria-selected={today} onClick={() => setToday(true)} className={cn("rounded-md px-3 py-1.5 text-sm", today ? "bg-brand-soft font-bold text-brand" : "text-hint")}>امروز و تاریخ گذشته</button>
           </div>
         )}
-        <Input className="w-52" placeholder="جستجو: عنوان، شماره، شخص" value={q} onChange={(e) => setQ(e.target.value)} aria-label="جستجو" />
+        <Input className="w-40" placeholder="جستجو: عنوان، شماره، شخص" value={q} onChange={(e) => setQ(e.target.value)} aria-label="جستجو" />
         {view === "kanban" && <Select aria-label="ترتیب نمایش" title="ترتیب نمایش کارت‌ها" value={sort} onChange={(e) => changeSort(e.target.value)}>
           {[["stage_entered", "ورود به مرحله"], ["created", "تاریخ ثبت"], ["next_activity", "فعالیت بعدی"], ["last_activity", "آخرین فعالیت"], ...(kind === "deal" ? [["amount", "مبلغ"], ["close_date", "تاریخ احتمالی بستن"]] : []), ["title", "عنوان"]].map(([k, l]) => <option key={k} value={k}>ترتیب: {l}</option>)}
         </Select>}

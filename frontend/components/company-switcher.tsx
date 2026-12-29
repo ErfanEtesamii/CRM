@@ -37,9 +37,9 @@ export default function CompanySwitcher({ collapsed }: { collapsed?: boolean }) 
   return (
     <div className={cn("relative", collapsed && "flex justify-center")} ref={ref}>
       <button onClick={() => multi && setOpen(!open)} title={multi ? "تغییر شرکت" : undefined}
-        className={cn("flex h-[72px] w-full items-center gap-3 border-b border-rail-hover px-5 text-right transition",
+        className={cn("flex h-[57px] w-full items-center gap-3 border-b border-rail-hover px-5 text-right transition",
           collapsed && "justify-center px-0", multi && "hover:bg-rail-hover/60")}>
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-xl font-black text-on-accent shadow-md" style={{ boxShadow: "0 6px 18px -6px var(--accent)" }} aria-hidden>ف</span>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rail-on text-xl font-black text-rail-fg" aria-hidden>ف</span>
         {!collapsed && (
           <div className="min-w-0 flex-1 leading-tight">
             <div className="truncate text-base font-extrabold text-rail-fg">{name}</div>

@@ -7,7 +7,7 @@ import { ListChecks, Printer, QrCode, ShieldCheck, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { jDate } from "@/lib/jalali";
-import { Button, Card, Empty, Field, Glance, Input, ListSkeleton, Num, Progress } from "@/components/ui";
+import { Button, Card, Empty, Field, Glance, Input, ListSkeleton, Num, Progress , Panel } from "@/components/ui";
 
 export default function Warranty() {
   const qc = useQueryClient();
@@ -19,7 +19,7 @@ export default function Warranty() {
   const batches = b.data ?? [];
   const total = batches.reduce((a, x) => a + (x.count || 0), 0), act = batches.reduce((a, x) => a + (x.activated || 0), 0);
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Glance title="گارانتی" icon={ShieldCheck} description="سریال یکتا برای هر دسته کالا، برگه‌ی QR برای چاپ و فعال‌سازی مشتری با اسکن."
         groups={batches.length ? [{ tiles: [
           { label: "دسته", value: <Num>{faDigits(batches.length)}</Num>, icon: QrCode, tone: "brand" },
@@ -38,21 +38,18 @@ export default function Warranty() {
       </Card>
 
       {b.isLoading ? <Card><ListSkeleton rows={3} /></Card> : batches.length === 0 ? <Card tone="flat"><Empty icon={<QrCode size={22} />} title="هنوز دسته‌ای نساخته‌اید" hint="از فرم بالا اولین دسته را بسازید؛ سریال‌ها همراه برگه‌ی QR آماده می‌شوند." /></Card> : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <Panel>
           {batches.map((x) => { const pct = x.count ? Math.round((x.activated / x.count) * 100) : 0; return (
-            <Card key={x.id} className="space-y-4">
-              <div className="flex items-start gap-3"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand" aria-hidden><QrCode size={22} /></span>
-                <div className="min-w-0"><h3 className="truncate font-extrabold">{x.name}</h3><p className="text-xs text-hint">{jDate(x.created_at)}</p></div></div>
-              <dl className="grid grid-cols-3 gap-2 text-center text-xs">
-                <div className="rounded-lg bg-ov p-2"><dt className="text-hint">سریال</dt><dd className="mt-0.5 text-base font-extrabold"><Num>{x.count}</Num></dd></div>
-                <div className="rounded-lg bg-ov p-2"><dt className="text-hint">مدت (ماه)</dt><dd className="mt-0.5 text-base font-extrabold"><Num>{x.months}</Num></dd></div>
-                <div className="rounded-lg bg-success-soft p-2"><dt className="text-hint">فعال‌شده</dt><dd className="mt-0.5 text-base font-extrabold text-success"><Num>{x.activated}</Num></dd></div></dl>
-              <div><div className="mb-1 flex justify-between text-xs text-hint"><span>نرخ فعال‌سازی</span><b className="text-text">{faDigits(pct)}٪</b></div><Progress value={pct} tone="success" label="نرخ فعال‌سازی" /></div>
+            <div key={x.id} className="flex flex-wrap items-center gap-x-8 gap-y-3 p-4">
+              <div className="min-w-48 flex-1"><h3 className="truncate font-bold">{x.name}</h3><p className="text-xs text-hint">{jDate(x.created_at)}</p></div>
+              <dl className="flex gap-8 text-sm">{[["سریال", x.count], ["مدت (ماه)", x.months], ["فعال‌شده", x.activated]].map(([l, v]) => (
+                <div key={l}><dt className="text-xs text-hint">{l}</dt><dd className="font-bold"><Num>{v}</Num></dd></div>))}</dl>
+              <div className="w-44"><div className="mb-1 flex justify-between text-xs text-hint"><span>نرخ فعال‌سازی</span><b className="text-text">{faDigits(pct)}٪</b></div><Progress value={pct} tone="success" label="نرخ فعال‌سازی" /></div>
               <div className="flex gap-2">
-                <Link href={`/warranty/print/${x.id}`} className="inline-flex min-h-9 flex-1 items-center justify-center gap-2 rounded-md bg-accent px-3 text-sm font-bold text-on-accent hover:bg-accent-dark"><Printer size={15} aria-hidden />چاپ برگه‌ی QR</Link>
-                <Button variant="outline" onClick={() => open(x.id)}><ListChecks size={15} aria-hidden />سریال‌ها</Button></div>
-            </Card>); })}
-        </div>)}
+                <Button variant="outline" onClick={() => open(x.id)}><ListChecks size={15} aria-hidden />سریال‌ها</Button>
+                <Link href={`/warranty/print/${x.id}`} className="inline-flex min-h-9 items-center gap-2 rounded-md border border-[var(--border-strong)] bg-card px-4 text-sm font-bold hover:bg-ov"><Printer size={15} aria-hidden />چاپ برگه‌ی QR</Link></div>
+            </div>); })}
+        </Panel>)}
 
       {serials && <Card title="فهرست سریال‌ها" action={<button aria-label="بستن" onClick={() => setSerials(null)} className="rounded-md p-1.5 text-hint hover:bg-ov"><X size={16} /></button>}>
         <div className="grid max-h-96 grid-cols-2 gap-2 overflow-y-auto md:grid-cols-4" dir="ltr">{serials.rows.map((s) => (

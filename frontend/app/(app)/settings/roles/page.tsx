@@ -1,4 +1,5 @@
 "use client";
+import { PageHeader } from "@/components/ui/page-header";
 // «دسترسی عملیاتی»: roles list | users in role | permission checklist with descriptions.
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -33,16 +34,7 @@ export default function RolesPage() {
 
   return (
     <div className="space-y-4">
-      <header className="relative overflow-hidden rounded-2xl border border-line bg-gradient-to-bl from-brand-soft via-card to-card p-4 shadow-sm">
-        <span aria-hidden className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-l from-accent via-brand to-teal" />
-        <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand text-brand-on shadow-lift" aria-hidden><ShieldCheck size={20} /></span>
-          <div className="min-w-0">
-            <h1 className="text-lg font-bold leading-tight sm:text-xl">دسترسی عملیاتی و نقش‌ها</h1>
-            <p className="mt-0.5 text-xs text-hint sm:text-sm">هر نقش را به کاربران بسپارید و دقیقاً مشخص کنید هرکدام به چه بخش‌هایی دسترسی دارند.</p>
-          </div>
-        </div>
-      </header>
+      <PageHeader title="دسترسی عملیاتی و نقش‌ها" description="هر نقش را به کاربران بسپارید و دقیقاً مشخص کنید هرکدام به چه بخش‌هایی دسترسی دارند." />
 
       <div className="grid gap-4 lg:grid-cols-[17rem_1fr]">
         <div className="space-y-4">
@@ -85,13 +77,13 @@ export default function RolesPage() {
             {msg && <Badge tone="success" dot>{msg}</Badge>}
             <span className="ms-auto text-xs text-hint">{faCount(checked.length, isOwner ? (perms.data ?? []).length : undefined)} از {faCount((perms.data ?? []).length)} دسترسی فعال</span>
           </div>
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="grid gap-x-8 sm:grid-cols-2 xl:grid-cols-3">
             {(perms.data ?? []).map((p: any) => {
               const on = isOwner || checked.includes(p.key);
               return (
-                <label key={p.key} className={cn("group flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition",
+                <label key={p.key} className={cn("group flex cursor-pointer items-start gap-3 border-b border-line py-3 text-sm transition",
                   isOwner && "cursor-not-allowed opacity-70",
-                  on ? "border-brand/40 bg-brand-soft" : "border-line bg-card hover:border-accent/40 hover:bg-ov")}>
+                  on ? "" : "text-hint hover:text-text")}>
                   <span className={cn("mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition",
                     on ? "border-brand bg-brand text-brand-on" : "border-line bg-card2 text-transparent")} aria-hidden><Check size={13} /></span>
                   <input type="checkbox" className="sr-only" disabled={isOwner} checked={on}

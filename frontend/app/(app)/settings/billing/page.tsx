@@ -9,7 +9,7 @@ import { faDigits, toAsciiDigits } from "@/lib/fa";
 import { useBillingSettings } from "@/lib/billing";
 import { useUsers } from "@/lib/pipelines";
 import { useSmsTemplates } from "@/lib/sms";
-import { Button, Input, Label, Select, ListSkeleton, Card } from "@/components/ui";
+import { Button, Input, Label, Select, ListSkeleton, Card , Panel } from "@/components/ui";
 import { PageHeader } from "@/components/ui/page-header";
 
 const num = (v: any) => Number(toAsciiDigits(String(v ?? "")).replace(/[^\d.]/g, "")) || 0;
@@ -46,8 +46,9 @@ export default function BillingSettingsPage() {
     try { await upload(`/billing/image/${kind}`, file); setMsg({ tone: "ok", text: kind === "logo" ? "لوگو بارگذاری شد" : "مهر بارگذاری شد" }); } catch (e) { setMsg({ tone: "err", text: e instanceof ApiError ? e.message : "خطا" }); }
   }
   return (
-    <div className="max-w-4xl space-y-3 pb-24">
+    <div className="pb-24">
       <PageHeader title="تنظیمات مالی" description="اطلاعات حقوقی فروشنده، قواعد پیش‌فاکتور، یادآوری پرداخت، درگاه و قالب چاپ فاکتور." />
+      <Panel>
       <Card title="اطلاعات حقوقی فروشنده" summary={f.seller_name ? `${f.seller_name}${f.city ? `، ${f.city}` : ""}` : "هنوز ثبت نشده"}>
         <div className="grid gap-3 md:grid-cols-3">
           {text("seller_name", "نام حقوقی فروشنده")}{text("economic_code", "کد اقتصادی", true)}{text("national_id", "شناسه ملی", true)}
@@ -110,7 +111,8 @@ export default function BillingSettingsPage() {
         </div>
         <Button variant="ghost" onClick={() => set("template_html", f.default_template)}>بازگشت به قالب پیش‌فرض</Button>
       </Card>
-      <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t border-line bg-card p-3 shadow-pop lg:start-[264px]">
+      </Panel>
+      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 lg:bottom-0 flex items-center gap-3 border-t border-line bg-card p-3 shadow-pop lg:start-[var(--rail-w)]">
         <Button size="lg" onClick={save}>ذخیره تنظیمات</Button>
         {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={msg.tone === "err" ? "text-sm text-danger" : "text-sm text-success"}>{msg.text}</p>}
       </div>

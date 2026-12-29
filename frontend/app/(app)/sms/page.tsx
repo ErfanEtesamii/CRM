@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { useSmsCounts, useSmsLines, MSG_TONE, BATCH_TONE } from "@/lib/sms";
-import { Glance, Num } from "@/components/ui";
+import { Glance, Num , Panel, Toolbar } from "@/components/ui";
 import { Clock3, Inbox, MailOpen, MessageSquare, Send, ShieldCheck, XCircle } from "lucide-react";
 import { Badge, Button, Empty, Input, Select, cn } from "@/components/ui";
 import SendDialog from "@/components/sms/send-dialog";
@@ -73,11 +73,12 @@ function CrmSms() {
             { label: "تأیید دسته", value: <Num>{fa(counts.data.batches_waiting + counts.data.review)}</Num>, icon: ShieldCheck, tone: "warning", zero: !(counts.data.batches_waiting + counts.data.review), onClick: () => { setFolder(counts.data.batches_waiting ? "batches" : "review"); setNumber(null); } },
           ] },
         ] : []} />
-      <div className="flex flex-wrap items-center gap-2">
-        <nav aria-label="پوشه‌های پیامک" className="flex flex-wrap gap-1 rounded-lg border border-line bg-card p-1">
+      <Panel>
+      <Toolbar>
+        <nav aria-label="پوشه‌های پیامک" className="flex flex-wrap gap-1">
           {FOLDERS.map((f) => (
             <button key={f.key} data-testid={`folder-${f.key}`} onClick={() => { setFolder(f.key); setNumber(null); }}
-              className={cn("flex min-h-8 items-center gap-2 rounded-md px-3 text-sm transition hover:bg-ov", folder === f.key && "bg-accent font-bold text-on-accent hover:bg-accent")}>
+              className={cn("flex min-h-8 items-center gap-2 rounded-md px-3 text-sm transition hover:bg-ov", folder === f.key ? "bg-brand-soft font-bold text-brand hover:bg-brand-soft" : "text-hint")}>
               {f.label}{f.count && counts.data?.[f.count] > 0 && <Badge tone="brand">{fa(counts.data[f.count])}</Badge>}
             </button>
           ))}
@@ -87,26 +88,26 @@ function CrmSms() {
           {(lines.data?.items ?? []).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
         </Select>
         {folder === "inbox" && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={unread} onChange={(e) => setUnread(e.target.checked)} /> فقط خوانده‌نشده</label>}
-      </div>
-      <div className="grid gap-4 md:h-[calc(100vh-15rem)] md:min-h-[24rem] md:grid-cols-[minmax(18rem,26rem)_1fr]">
-        <section aria-label="فهرست" className="space-y-2 overflow-y-auto md:pe-1">
+      </Toolbar>
+      <div className={cn("grid", number && "md:h-[calc(100vh-23.5rem)] md:min-h-[24rem] md:grid-cols-[minmax(18rem,26rem)_1fr]")}>
+        <section aria-label="فهرست" className={cn("divide-y divide-line overflow-y-auto", number && "border-e border-line")}>
           {folder === "batches" ? (
             batches.data?.items?.length ? batches.data.items.map((b: any) => (
-              <Link key={b.id} href={`/sms/batches/${b.id}`} data-testid="batch-row" className="block rounded-lg border p-3 hover:bg-ov">
+              <Link key={b.id} href={`/sms/batches/${b.id}`} data-testid="batch-row" className="block px-4 py-3 hover:bg-ov4">
                 <div className="flex items-center justify-between"><b>{b.name}</b><Badge tone={BATCH_TONE[b.status]}>{b.status_label}</Badge></div>
                 <p className="text-xs text-hint">{fa(b.total)} گیرنده · ارسال‌شده {fa(b.counts?.sent ?? 0)}</p>
               </Link>)) : <Empty title="دسته‌ای وجود ندارد" />
           ) : list.data?.items?.length ? list.data.items.map((m: any) => (
             <div key={m.id} data-testid="sms-row" onClick={() => setNumber(m.number)}
-              className={cn("cursor-pointer rounded-lg border p-3 hover:bg-ov", m.direction === "in" && !m.read && "border-brand bg-brand-soft", number === m.number && "ring-1 ring-accent")}>
-              <div className="flex items-center justify-between text-sm"><b>{m.name || m.number}</b><Badge tone={MSG_TONE[m.status]}>{m.status_label}</Badge></div>
+              className={cn("cursor-pointer px-4 py-3 hover:bg-ov4", number === m.number && "bg-brand-soft hover:bg-brand-soft")}>
+              <div className="flex items-center justify-between text-sm"><b className="flex items-center gap-2">{m.direction === "in" && !m.read && <span className="h-2 w-2 rounded-full bg-accent" title="خوانده‌نشده" />}{m.name || m.number}</b><Badge tone={MSG_TONE[m.status]}>{m.status_label}</Badge></div>
               <p className="line-clamp-2 text-sm text-hint">{m.body}</p>
               {(folder === "scheduled" || folder === "review") && <button className="mt-1 text-xs text-danger" onClick={(e) => { e.stopPropagation(); cancel(m.id); }}>لغو</button>}
             </div>)) : <Empty title="پیامی وجود ندارد" />}
         </section>
 
-        <section aria-label="گفتگو" className="flex flex-col rounded-xl border border-line bg-card p-4 max-md:min-h-80">
-          {!number ? <Empty title="یک پیام را انتخاب کنید" /> : (
+        {number && <section aria-label="گفتگو" className="flex min-h-0 flex-col p-4 max-md:min-h-80">
+          {(
             <div className="flex h-full min-h-0 flex-col">
               <h2 className="mb-2 font-bold" dir="auto">{thread.data?.person?.name ?? number} <span className="text-xs font-normal text-hint" dir="ltr">{number}</span></h2>
               <div className="flex-1 space-y-2 overflow-y-auto">
@@ -123,8 +124,9 @@ function CrmSms() {
               </div>
               {err && <p role="alert" className="mt-1 text-sm text-danger">{err}</p>}
             </div>)}
-        </section>
+        </section>}
       </div>
+      </Panel>
       <SendDialog open={dlg} onClose={() => setDlg(false)} />
     </div>
   );

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Ellipsis, Keyboard, BookOpen, LayoutList, LogOut, Menu as MenuIcon, Monitor, Moon, PanelRightClose, PanelRightOpen, Plus, Sun, UserRound, WifiOff } from "lucide-react";
 import { api, hasToken, logout } from "@/lib/api";
@@ -16,6 +16,7 @@ import { useTheme } from "@/components/providers";
 import { BOTTOM_TABS, NAV_GROUPS, applyMenu, isActive, type MenuPrefs } from "@/components/nav";
 import MenuCustomizer from "@/components/menu-customizer";
 import HubTabs from "@/components/shell/hub-tabs";
+import { hubOf } from "@/components/shell/hubs";
 import CallPopup from "@/components/acquisition/call-popup";
 
 function ThemeToggle() {
@@ -45,7 +46,7 @@ function NavList({ path, collapsed, onNavigate, menu }: { path: string; collapse
             {more && (
               <button onClick={() => toggle(g.key)} aria-expanded={expanded} title={collapsed ? g.label : undefined}
                 className={cn("flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-sm text-rail-text transition hover:bg-rail-hover hover:text-rail-fg", collapsed && "justify-center")}>
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rail-hover"><Ellipsis size={17} aria-hidden /></span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center"><Ellipsis size={18} aria-hidden /></span>
                 {!collapsed && <><span className="flex-1 text-start">{g.label}</span><ChevronDown size={14} aria-hidden className={cn("transition", !expanded && "rotate-90")} /></>}
               </button>
             )}
@@ -63,10 +64,9 @@ function NavList({ path, collapsed, onNavigate, menu }: { path: string; collapse
                     <li key={it.href}>
                       <Link href={it.href} onClick={onNavigate} aria-current={on ? "page" : undefined} title={collapsed ? it.label : undefined}
                         className={cn("group relative flex min-h-11 items-center gap-3 rounded-xl px-2 text-sm transition duration-200", collapsed && "justify-center",
-                          on ? "font-bold text-rail-fg shadow-sm" : "text-rail-text hover:bg-rail-hover hover:text-rail-fg")}
-                        style={on ? { background: "linear-gradient(270deg, color-mix(in srgb, var(--accent) 26%, transparent), rgba(255,255,255,.06))" } : undefined}>
-                        {on && <span className="absolute inset-y-2.5 -right-3 w-1 rounded-full bg-accent" aria-hidden />}
-                        <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition duration-200 group-hover:scale-105", on ? "bg-accent text-on-accent shadow-md" : "bg-rail-hover")}><it.icon size={17} aria-hidden /></span>
+                          on ? "bg-rail-on font-bold text-rail-fg" : "text-rail-text hover:bg-rail-hover hover:text-rail-fg")}>
+                        
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center"><it.icon size={18} aria-hidden /></span>
                         {!collapsed && <span className="truncate">{it.label}</span>}
                       </Link>
                     </li>
@@ -101,10 +101,11 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [online, setOnline] = useState(true);
   const [customize, setCustomize] = useState(false);
+  // settings pages bring their own side list, so the rail folds there too (two full menus took a third of the screen).
   // deals/cases/forecast are wide work screens: the rail defaults to the icon-only rail there, remembered
   // separately per page type ("work" vs everywhere else) so a user choice on one doesn't affect the other.
-  const railKey = (p: string) => (/^\/(deals|cases|forecast)(\/|$)/.test(p) ? "faraz-rail-work" : "faraz-rail");
-  const railDefault = (p: string) => (railKey(p) === "faraz-rail-work" ? "1" : "0");
+  const railKey = (p: string) => (/^\/(deals|cases|forecast)(\/|$)/.test(p) ? "faraz-rail-work" : /^\/settings\/./.test(p) && !hubOf(p) ? "faraz-rail-settings" : "faraz-rail");
+  const railDefault = (p: string) => (railKey(p) === "faraz-rail" ? "0" : "1");
   useEffect(() => {
     if (!hasToken()) router.replace("/login"); else setReady(true);
   }, [router]);
@@ -129,9 +130,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const toggleRail = () => setCollapsed((c) => { try { localStorage.setItem(railKey(path), c ? "0" : "1"); } catch { /* ignore */ } return !c; });
 
   return (
-    <div className="flex min-h-screen">
-      <aside className={cn("fixed inset-y-0 right-0 z-30 hidden flex-col border-l border-rail-hover bg-rail text-rail-text shadow-lg transition-[width] duration-300 ease-out lg:flex", collapsed ? "w-[76px]" : "w-[264px]")}
-        style={{ background: "linear-gradient(180deg, var(--rail) 0%, color-mix(in srgb, var(--rail) 82%, black) 100%)" }}>
+    <div className="flex min-h-screen" style={{ "--rail-w": collapsed ? "76px" : "240px" } as CSSProperties}>
+      <aside className={cn("fixed inset-y-0 right-0 z-30 hidden flex-col border-l border-rail-hover bg-rail text-rail-text shadow-lg transition-[width] duration-300 ease-out lg:flex", collapsed ? "w-[76px]" : "w-[240px]")}>
         <CompanySwitcher collapsed={collapsed} />
         <NavList path={path} collapsed={collapsed} menu={me.data?.settings?.menu} />
         <UserCard me={me.data} collapsed={collapsed} />
@@ -146,14 +146,14 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         <button onClick={logout} className="m-3 flex min-h-11 items-center gap-2 rounded-md px-3 text-sm hover:bg-rail-hover"><LogOut size={18} aria-hidden /> خروج</button>
       </Drawer>
 
-      <div className={cn("min-w-0 flex-1 transition-[margin] duration-300 ease-out", collapsed ? "lg:mr-[76px]" : "lg:mr-[264px]")}>
+      <div className={cn("min-w-0 flex-1 transition-[margin] duration-300 ease-out", collapsed ? "lg:mr-[76px]" : "lg:mr-[240px]")}>
         {!online && <div role="status" className="flex items-center justify-center gap-2 bg-warning-soft px-4 py-2 text-sm text-warning"><WifiOff size={16} aria-hidden /> اتصال برقرار نیست؛ تغییرات ذخیره نمی‌شوند.</div>}
         <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-card/90 px-3 py-2 backdrop-blur sm:px-5" style={{ background: "color-mix(in srgb, var(--card) 88%, transparent)" }}>
           <button aria-label="باز کردن منو" onClick={() => setDrawer(true)} className="flex h-11 w-11 items-center justify-center rounded-md text-text hover:bg-ov lg:hidden"><MenuIcon size={20} aria-hidden /></button>
           <GlobalSearch />
           <Shortcuts />
           <div className="mr-auto flex items-center gap-1">
-            <Menu trigger={<span className="flex h-9 items-center gap-1 rounded-md bg-accent px-3 text-sm font-bold text-on-accent hover:bg-accent-dark"><Plus size={16} aria-hidden /><span className="max-sm:hidden">افزودن</span></span>}>
+            <Menu trigger={<span className="flex h-9 items-center gap-1 rounded-md border border-[var(--border-strong)] bg-card px-3 text-sm font-bold text-text hover:bg-ov"><Plus size={16} aria-hidden /><span className="max-sm:hidden">افزودن</span></span>}>
               <MenuItem href="/deals?new=1">معامله</MenuItem><MenuItem href="/cases?new=1">کارت</MenuItem>
               <MenuItem href="/people?new=1">شخص یا شرکت</MenuItem><MenuItem href="/activities?new=1">فعالیت</MenuItem><MenuItem href="/sms">پیامک</MenuItem>
               <MenuItem href="/club-admin/in-person">فروش حضوری</MenuItem>
@@ -170,7 +170,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             </Menu>
           </div>
         </header>
-        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1440px] p-4 outline-none md:p-6"><HubTabs permissions={me.data?.permissions} />{children}</main>
+        <main id="main" tabIndex={-1} className={cn("mx-auto w-full p-4 outline-none md:px-6 md:py-5", railKey(path) !== "faraz-rail-work" && "max-w-[1760px]")}><HubTabs permissions={me.data?.permissions} />{children}</main>
       </div>
       <CallPopup />
       <MenuCustomizer open={customize} onClose={() => setCustomize(false)} prefs={me.data?.settings?.menu} />

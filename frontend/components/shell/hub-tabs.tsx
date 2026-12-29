@@ -16,16 +16,13 @@ export default function HubTabs({ permissions }: { permissions?: string[] }) {
   const tabs = hub.tabs.filter((t) => !t.admin || admin || t.href === path);
   if (tabs.length < 2) return null;
   return (
-    <nav aria-label={`بخش‌های ${hub.title}`} className="mb-4 flex items-center gap-2 overflow-x-auto rounded-2xl md:flex-wrap border border-line bg-card p-1.5 shadow-sm">
-      <span className="hidden shrink-0 items-center gap-2 border-l border-line pe-2 ps-2 text-sm font-extrabold md:flex">
-        <hub.icon size={17} className="text-accent" aria-hidden />{hub.title}
-      </span>
+    <nav aria-label={`بخش‌های ${hub.title}`} className="-mt-2 mb-5 flex items-center gap-1 overflow-x-auto border-b border-line">
       {tabs.map((t) => {
         const on = t.href === path;
         return (
           <Link key={t.href} href={t.href} ref={on ? current : undefined} aria-current={on ? "page" : undefined}
-            className={cn("flex min-h-10 shrink-0 items-center gap-2 rounded-xl px-3 text-sm transition", on ? "bg-brand font-bold text-brand-on shadow-md" : "text-hint hover:bg-ov hover:text-text")}>
-            <t.icon size={15} aria-hidden />{t.label}
+            className={cn("-mb-px inline-flex min-h-10 shrink-0 items-center gap-2 border-b-2 px-3 text-sm transition", on ? "border-accent font-bold text-brand" : "border-transparent text-hint hover:text-text")}>
+            {t.label}
           </Link>
         );
       })}

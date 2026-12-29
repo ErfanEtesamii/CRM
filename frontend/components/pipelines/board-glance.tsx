@@ -6,7 +6,7 @@ import { AlertTriangle, CircleDollarSign, Clock3, Hourglass, Scale, ThumbsDown, 
 import { api } from "@/lib/api";
 import { displayToman, faDigits } from "@/lib/fa";
 import type { Kind, Quick } from "@/lib/pipelines";
-import { cn } from "@/components/ui";
+import { StatStrip } from "@/components/ui/glance";
 
 /** «۱۵٫۲ میلیون تومان»: short amounts for tiles, in the app's display currency */
 export function shortMoney(rials: number): string {
@@ -43,25 +43,6 @@ export default function BoardGlance({ kind, pipelineId, quick, setQuick, refresh
     { key: "st", label: "راکد", value: d.stagnant, icon: Hourglass, tone: "text-warning", on: !!quick.stagnant, onClick: () => flip("stagnant") },
     { key: "rt", label: "فاسد", value: d.rotten, icon: Wind, tone: "text-danger", on: !!quick.rotten, onClick: () => flip("rotten") },
   ];
-  return (
-    <div className="flex gap-2 overflow-x-auto pb-0.5" role="group" aria-label={`خلاصه ${d.month}`}>
-      {tiles.map((t) => {
-        const zero = t.value === 0;
-        const body = (
-          <>
-            <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ov", zero ? "text-hint" : t.tone)} aria-hidden><t.icon size={16} /></span>
-            <span className="min-w-0 leading-tight">
-              <span className="block whitespace-nowrap text-[11px] font-bold text-hint">{t.label}</span>
-              <span className={cn("num block whitespace-nowrap font-extrabold", t.value === -1 ? "text-sm" : "text-lg", zero ? "text-hint" : "text-text")}>{t.value === -1 ? t.hint : faDigits(t.value)}</span>
-              {t.value !== -1 && t.hint && <span className="block whitespace-nowrap text-[10.5px] text-hint">{t.hint}</span>}
-            </span>
-          </>
-        );
-        const cls = cn("flex min-w-[118px] flex-[1_0_auto] items-center gap-2 rounded-2xl border bg-card px-2.5 py-1.5 text-start shadow-sm transition", t.on ? "border-accent ring-2 ring-accent" : "border-line");
-        return t.onClick
-          ? <button key={t.key} type="button" aria-pressed={t.on} onClick={t.onClick} title="نمایش فقط همین‌ها" className={cn(cls, "hover:-translate-y-0.5 hover:border-accent")}>{body}</button>
-          : <div key={t.key} className={cls}>{body}</div>;
-      })}
-    </div>
-  );
+  return <StatStrip tiles={tiles.map((t) => ({ label: t.label, value: t.value === -1 ? t.hint : faDigits(t.value), hint: t.value === -1 ? undefined : t.hint, zero: t.value === 0,
+    tone: t.tone === "text-danger" ? "danger" : t.tone === "text-warning" ? "warning" : "neutral", onClick: t.onClick, selected: t.on }))} />;
 }

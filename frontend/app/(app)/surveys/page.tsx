@@ -8,7 +8,7 @@ import { Frown, Gauge, MessageSquareText, Pencil, Plus, Smile, Star, Target, Tra
 import { api } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { jDateTime } from "@/lib/jalali";
-import { Badge, Button, Card, CardSkeleton, Drawer, Empty, ErrorState, Field, Glance, Input, ListSkeleton, Modal, Num, Progress, Select, Switch, Textarea, cn, useToast } from "@/components/ui";
+import { Badge, Button, Card, CardSkeleton, Drawer, Empty, ErrorState, Field, Glance, Input, ListSkeleton, Modal, Num, Progress, Select, Switch, Textarea, cn, useToast , Panel } from "@/components/ui";
 
 const QT: Record<string, string> = { nps: "NPS (۰ تا ۱۰)", csat: "رضایت (۱ تا ۵)", staff: "امتیاز به همکار", single: "تک‌گزینه‌ای", text: "متن آزاد" };
 const fmt = (v: number | null | undefined, d = 1) => (v == null ? "—" : faDigits(Number(v).toFixed(d).replace(/\.0+$/, "")));
@@ -34,19 +34,20 @@ export default function Surveys() {
       {list.isLoading ? <CardSkeleton n={3} /> : list.isError ? <Card><ErrorState onRetry={() => list.refetch()} /></Card> : !list.data?.length ? (
         <Card tone="flat"><Empty icon={<Target size={22} />} title="هنوز نظرسنجی ندارید" hint="یک نظرسنجی کوتاه NPS بسازید؛ از پروفایل هر مشتری با یک دکمه برایش پیامک می‌شود." /></Card>
       ) : (
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="grid gap-3 md:grid-cols-2">
+        <div className={cn("grid items-start gap-4", !!r?.staff?.length && "lg:grid-cols-[minmax(0,1fr)_360px]")}>
+          <Panel>
             {list.data.map((s) => <SurveyCard key={s.id} s={s} onEdit={() => setEdit({ ...s, thank_you: s.thank_you ?? "", sms_text: s.sms_text ?? "" })} onOpen={() => setRes(s)} />)}
-          </div>
-          <Card title="امتیاز همکاران">
-            {all.isLoading ? <ListSkeleton rows={4} /> : !r?.staff?.length ? <p className="py-6 text-center text-sm text-hint">هنوز امتیازی به همکاران داده نشده است.</p> : (
+            {!!r && !r.staff?.length && <p className="px-4 py-2.5 text-xs text-hint">هنوز امتیازی به همکاران داده نشده است.</p>}
+          </Panel>
+          {!!r?.staff?.length && <Card title="امتیاز همکاران">
+            {(
               <ul className="space-y-2.5">{[...r.staff].sort((a: any, b: any) => b.avg - a.avg).map((x: any) => (
                 <li key={x.user_id} className="space-y-1">
                   <div className="flex items-center gap-2 text-sm"><span className="flex-1 font-bold">{x.name}</span><Star size={13} className="text-warning" aria-hidden /><Num>{fmt(x.avg)}</Num><span className="text-xs text-hint">(<Num>{faDigits(x.count)}</Num>)</span>{x.low > 0 && <Badge tone="danger"><Num>{faDigits(x.low)}</Num> ناراضی</Badge>}</div>
                   <Progress value={(x.avg / 5) * 100} tone={x.avg >= 4 ? "success" : x.avg >= 3 ? "warning" : "danger"} label={x.name} />
                 </li>))}</ul>
             )}
-          </Card>
+          </Card>}
         </div>
       )}
       {edit && <SurveyEditor value={edit} onClose={() => setEdit(null)} />}
@@ -59,17 +60,17 @@ function SurveyCard({ s, onEdit, onOpen }: { s: any; onEdit: () => void; onOpen:
   const q = useQuery<any>({ queryKey: ["survey-results", s.id], queryFn: () => api(`/surveys/results?survey_id=${s.id}`) });
   const r = q.data;
   return (
-    <section className={cn("space-y-3 rounded-2xl border border-line bg-card p-4 shadow-sm", !s.active && "opacity-70")}>
-      <div className="flex items-start gap-2">
+    <section className={cn("flex flex-wrap items-center gap-x-6 gap-y-3 p-4", !s.active && "opacity-70")}>
+      <div className="flex min-w-60 flex-1 items-start gap-2">
         <div className="min-w-0 flex-1"><h3 className="truncate font-extrabold">{s.name}</h3>
           <div className="flex flex-wrap gap-1.5 pt-1 text-xs"><Badge><Num>{faDigits(s.questions.length)}</Num> پرسش</Badge>{s.is_default_csat && <Badge tone="info">رضایت پشتیبانی</Badge>}{s.reward_points > 0 && <Badge tone="success"><Num>{faDigits(s.reward_points)}</Num> امتیاز هدیه</Badge>}{!s.active && <Badge>غیرفعال</Badge>}</div></div>
-        <button aria-label="ویرایش" onClick={onEdit} className="flex h-8 w-8 items-center justify-center rounded-md text-hint hover:bg-ov hover:text-text"><Pencil size={15} /></button>
       </div>
-      <div className="grid grid-cols-3 gap-2 text-center">
+      <div className="grid grid-cols-3 gap-6">
         {[["پاسخ", r ? faDigits(r.responses) : "…", "text-brand"], ["NPS", r ? fmt(r.nps, 0) : "…", r?.nps == null ? "text-hint" : r.nps >= 0 ? "text-success" : "text-danger"], ["رضایت", r ? fmt(r.csat_avg) : "…", "text-warning"]].map(([l, v, c]) => (
-          <div key={l} className="rounded-xl bg-ov py-1.5"><div className={`num text-lg font-extrabold leading-tight ${c}`}>{v}</div><div className="text-[10.5px] text-hint">{l}</div></div>))}
+          <div key={l}><div className="text-xs text-hint">{l}</div><div className={`num font-bold leading-tight ${v === "—" ? "text-hint" : c}`}>{v}</div></div>))}
       </div>
-      <Button size="sm" variant="outline" className="w-full" onClick={onOpen}>پاسخ‌ها و نتایج</Button>
+      <Button size="sm" variant="outline" onClick={onOpen}>پاسخ‌ها و نتایج</Button>
+      <button aria-label="ویرایش" onClick={onEdit} className="flex h-8 w-8 items-center justify-center rounded-md text-hint hover:bg-ov hover:text-text"><Pencil size={15} /></button>
     </section>
   );
 }

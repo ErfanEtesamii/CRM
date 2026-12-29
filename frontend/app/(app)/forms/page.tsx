@@ -8,7 +8,7 @@ import { api } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { jDateTime } from "@/lib/jalali";
 import { useUsers } from "@/lib/pipelines";
-import { Badge, Button, Card, CardSkeleton, ConfirmDialog, Drawer, Empty, ErrorState, Field, Glance, Input, ListSkeleton, Modal, Num, Select, Switch, cn, useToast } from "@/components/ui";
+import { Badge, Button, Card, CardSkeleton, ConfirmDialog, Drawer, Empty, ErrorState, Field, Glance, Input, ListSkeleton, Modal, Num, Select, Switch, cn, useToast , Panel } from "@/components/ui";
 import { LinkRow, QrBox } from "@/components/acquisition/shared";
 
 const TYPES: Record<string, string> = { text: "متن کوتاه", textarea: "متن بلند", phone: "موبایل", email: "ایمیل", number: "عدد", date: "تاریخ", select: "انتخابی", multiselect: "چندانتخابی", checkbox: "تیک" };
@@ -45,13 +45,13 @@ export default function Forms() {
         <Card tone="flat"><Empty icon={<ClipboardList size={22} />} title="هنوز فرمی نساخته‌اید" hint="فرم «تماس با ما» یا «درخواست کاتالوگ» بسازید و لینکش را در سایت یا اینستاگرام بگذارید."
           action={<Button onClick={() => setEdit(blank())}>ساخت اولین فرم</Button>} /></Card>
       ) : (
-        <div className="grid gap-3 lg:grid-cols-2">
+        <Panel>
           {rows.map((f) => (
-            <section key={f.id} className={cn("flex gap-4 rounded-2xl border border-line bg-card p-4 shadow-sm", !f.active && "opacity-75")}>
-              <QrBox text={f.share_link} name={`form-${f.name}`} size={96} />
-              <div className="min-w-0 flex-1 space-y-2">
+            <section key={f.id} className={cn("flex gap-4 p-4", !f.active && "opacity-75")}>
+              <QrBox text={f.share_link} name={`form-${f.name}`} size={64} />
+              <div className="grid min-w-0 flex-1 items-center gap-x-6 gap-y-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
                 <div className="flex items-center gap-2">
-                  <h3 className="min-w-0 flex-1 truncate font-extrabold">{f.name}</h3>
+                  <h3 className="min-w-0 truncate font-extrabold">{f.name}</h3>
                   <Badge tone={f.active ? "success" : "neutral"} dot>{f.active ? "فعال" : "غیرفعال"}</Badge>
                 </div>
                 <div className="flex flex-wrap gap-1.5 text-xs"><Badge tone="brand"><Num>{faDigits(f.submissions)}</Num> ثبت</Badge><Badge>{f.target?.kind === "deal" ? "معامله" : "کارت"}</Badge><Badge><Num>{faDigits(f.fields.length)}</Num> فیلد</Badge>{f.club_join && <Badge tone="info">باشگاه</Badge>}</div>
@@ -66,7 +66,7 @@ export default function Forms() {
               </div>
             </section>
           ))}
-        </div>
+        </Panel>
       )}
       {edit && <FormEditor value={edit} onClose={() => setEdit(null)} />}
       <Submissions form={subs} onClose={() => setSubs(null)} />

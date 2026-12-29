@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
-import { Badge, Button, Card, Input, Label, Num, Switch } from "@/components/ui";
+import { Badge, Button, Card, Input, Label, Num, Switch , Panel } from "@/components/ui";
 import { PageHeader } from "@/components/ui/page-header";
 import { SegTabs } from "@/components/ui/seg-tabs";
 import { Coins, Crown, History, Megaphone, ScrollText, Settings2, type LucideIcon } from "lucide-react";
@@ -54,8 +54,9 @@ function Program({ p, ok, bad }: P & { p: any }) {
       min_redeem_points: n(rest.min_redeem_points), max_redeem_percent: n(rest.max_redeem_percent), active: rest.active, settings: { thank_you_percent: n(thank_you_percent), referral_monthly_limit: n(referral_monthly_limit), approval_threshold: n(approval_threshold) } } }); ok("ذخیره شد"); } catch (e) { bad(e); }
   }
   return (
-    <div className="max-w-3xl space-y-3">
-      <div className="flex items-center gap-4 rounded-2xl border border-line bg-card p-4 shadow-sm">
+    <div className="space-y-4">
+      <Panel>
+      <div className="flex items-center gap-4 p-4">
         <Switch label="برنامه فعال است" checked={f.active} onChange={(v) => setF({ ...f, active: v })} />
         <div><b className="block">{f.active ? "برنامه‌ی باشگاه فعال است" : "برنامه‌ی باشگاه غیرفعال است"}</b><span className="text-xs text-hint">با غیرفعال‌کردن، امتیاز جدید ثبت نمی‌شود.</span></div>
       </div>
@@ -63,7 +64,8 @@ function Program({ p, ok, bad }: P & { p: any }) {
         <Card key={title} title={title} summary={hint}>
           <div className="grid gap-4 md:grid-cols-2">{fields.map(([k, l]) => <div key={k}><Label htmlFor={k}>{l}</Label><Input id={k} dir="ltr" className="text-right font-bold" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></div>)}</div>
         </Card>))}
-      <Button size="lg" onClick={save}>ذخیره</Button>
+      </Panel>
+      <Button onClick={save}>ذخیره</Button>
     </div>
   );
 }
@@ -108,6 +110,6 @@ function Campaigns({ ok, bad }: P) {
 function Terms({ p, ok, bad }: P & { p: any }) {
   const [t, setT] = useState<string>(p.settings?.terms ?? "");
   async function save() { try { await api("/club/program", { method: "PUT", json: { settings: { terms: t } } }); ok("ذخیره شد"); } catch (e) { bad(e); } }
-  return (<div className="max-w-2xl space-y-3 rounded-2xl border border-line bg-card p-5 shadow-sm"><Label htmlFor="t">متن قوانین باشگاه (در پورتال عضو نمایش داده می‌شود)</Label>
+  return (<div className="space-y-3 rounded-2xl border border-line bg-card p-5 shadow-sm"><Label htmlFor="t">متن قوانین باشگاه (در پورتال عضو نمایش داده می‌شود)</Label>
     <textarea id="t" rows={10} className="w-full rounded-xl border border-line bg-field p-3 text-sm" value={t} onChange={(e) => setT(e.target.value)} /><Button onClick={save}>ذخیره</Button></div>);
 }

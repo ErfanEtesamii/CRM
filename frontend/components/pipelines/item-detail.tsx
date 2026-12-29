@@ -109,9 +109,8 @@ export default function ItemDetail({ id }: { id: string }) {
       />
       <StageBar stages={stages} curIdx={curIdx} currentStageId={it.stage_id} isOpen={isOpen} canEdit={it.can.edit} onMove={(stageId) => call("/move", { stage_id: stageId, version: it.version })} />
 
-      <div className="grid gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
-        {/* right column: every card gets the same visible frame */}
-        <div className="space-y-4 [&>*]:border-ov12 [&>*]:border-t-4 [&>*]:border-t-brand [&>*]:shadow-md">
+      <div className="grid items-start gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
+                <div className="space-y-4">
           <InfoPanel it={it} kind={kind} tags={tags.data ?? []} sources={sources.data ?? []} users={users.data ?? []} patch={patch} onOpenLines={() => setLinesOpen(true)} />
           <PersonCompanyCard it={it} patch={patch} />
           {it.person && <Box><Button variant="outline" className="w-full" onClick={() => setSmsOpen(true)}>ارسال پیامک به مشتری</Button></Box>}

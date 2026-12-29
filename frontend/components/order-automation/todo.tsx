@@ -36,12 +36,11 @@ export default function Todo({ onOpen, actions }: { onOpen: (tab: string, stage?
   ] as Task[]).filter((t) => t.count > 0);
 
   return (
-    <section aria-label="کارهای امروز" className="relative overflow-hidden rounded-2xl border border-line bg-gradient-to-bl from-brand-soft via-card to-card p-3 shadow-sm sm:p-4">
-      <span aria-hidden className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-l from-accent via-brand to-teal" />
-      <div className="flex flex-wrap items-center gap-3 pt-1">
-        <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand text-brand-on shadow-lift">{tasks.length ? <ListChecks size={20} /> : <CheckCircle2 size={20} />}</span>
+    <section aria-label="کارهای امروز" className="rounded-xl border border-line bg-card p-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <span aria-hidden className="text-hint">{tasks.length ? <ListChecks size={20} /> : <CheckCircle2 size={20} />}</span>
         <div className="min-w-[10rem] flex-1">
-          <h2 className="text-lg font-bold leading-tight">{tasks.length ? "امروز این‌ها مانده" : "کاری نمانده"}</h2>
+          <h2 className="text-base font-bold">{tasks.length ? "امروز این‌ها مانده" : "کاری نمانده"}</h2>
           <p className="text-xs text-hint sm:text-sm">{tasks.length ? `امروز ${faDigits(d.today.orders)} سفارش تازه رسیده است.` : "همه‌ی پیگیری‌ها و پیامک‌ها انجام شده‌اند."}</p>
         </div>
         {actions}

@@ -11,7 +11,7 @@ import { faDigits, money, toAsciiDigits } from "@/lib/fa";
 import { isoToJ } from "@/lib/activities";
 import { PAY_TONE, QUOTE_TONE } from "@/lib/billing";
 import { useUsers } from "@/lib/pipelines";
-import { Badge, Button, cn, Empty, Glance, Input, ListSkeleton, Num, SearchInput, Select, Tabs } from "@/components/ui";
+import { Badge, Button, cn, Empty, Glance, Input, ListSkeleton, Num, SearchInput, Select, Tabs , Panel, Toolbar } from "@/components/ui";
 import { DateField } from "@/components/activities/activity-form";
 import { shortMoney } from "@/components/pipelines/board-glance";
 
@@ -21,7 +21,7 @@ const TH = "whitespace-nowrap p-3 font-bold";
 function Chip({ on, onClick, children, testid }: { on: boolean; onClick: () => void; children: React.ReactNode; testid?: string }) {
   return <button onClick={onClick} aria-pressed={on} data-testid={testid} className={cn("rounded-full border px-4 py-1.5 text-sm font-medium transition", on ? "border-brand bg-brand-soft text-brand shadow-sm" : "border-line bg-card text-hint hover:bg-ov hover:text-text")}>{children}</button>;
 }
-const TableWrap = ({ children }: { children: React.ReactNode }) => <div className="overflow-x-auto rounded-2xl border border-line bg-card shadow-sm">{children}</div>;
+const TableWrap = ({ children }: { children: React.ReactNode }) => <div className="overflow-x-auto">{children}</div>;
 
 function Page() {
   const sp = useSearchParams();
@@ -72,25 +72,23 @@ function Documents({ tabs }: { tabs: React.ReactNode }) {
           { label: "منتظر پرداخت", value: <Num>{faDigits(open)}</Num>, icon: Clock3, tone: "warning", zero: open === 0 },
         ] }]} />
 
-      <div className="space-y-3 rounded-2xl border border-line bg-card p-3 shadow-sm">
-        <div className="flex flex-wrap items-center gap-2">
+      <Panel>
+        <Toolbar>
           {([["", "همه", c?.all], ["invoice", "فاکتور", c?.invoice], ["quote", "پیش‌فاکتور", c?.quote]] as const).map(([k, l, cnt]) => (
             <Chip key={k} on={kind === k} onClick={() => setKind(k)} testid={`count-${k || "all"}`}>{l} ({faDigits(cnt ?? 0)})</Chip>))}
           <span className="mx-1 hidden h-6 w-px bg-line sm:block" aria-hidden />
           <SearchInput className="w-full sm:w-64" value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ("")} placeholder="جستجوی نام مشتری یا شماره…" aria-label="جستجوی سند" />
           <Select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="وضعیت سند"><option value="">همه وضعیت‌ها</option>{Object.entries(statuses).map(([k, v]) => <option key={k} value={k}>{v as string}</option>)}</Select>
           <Select value={owner} onChange={(e) => setOwner(e.target.value)} aria-label="مسئول"><option value="">همه مسئول‌ها</option>{(users.data ?? []).map((u) => <option key={u.id} value={u.id}>{u.full_name}{u.deleted_at ? " (حذف‌شده)" : ""}</option>)}</Select>
-        </div>
-        <details className="group rounded-xl bg-ov p-3 text-sm"><summary className="flex cursor-pointer list-none items-center gap-2 font-medium"><SlidersHorizontal size={16} aria-hidden />فیلتر مالی (تاریخ و مبلغ)<span className="ms-auto text-xs text-hint group-open:hidden">باز کردن</span></summary>
+        </Toolbar>
+        <details className="group px-4 py-2.5 text-sm"><summary className="flex cursor-pointer list-none items-center gap-2 font-medium"><SlidersHorizontal size={16} aria-hidden />فیلتر مالی (تاریخ و مبلغ)<span className="ms-auto text-xs text-hint group-open:hidden">باز کردن</span></summary>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="text-hint">از</span><DateField value={from || ""} onChange={setFrom} /><span className="text-hint">تا</span><DateField value={to || ""} onChange={setTo} />
             <Input className="w-40" placeholder="حداقل مبلغ" value={min} onChange={(e) => setMin(e.target.value)} aria-label="حداقل مبلغ" />
             <Input className="w-40" placeholder="حداکثر مبلغ" value={max} onChange={(e) => setMax(e.target.value)} aria-label="حداکثر مبلغ" />
             <Button variant="ghost" onClick={() => { setFrom(""); setTo(""); setMin(""); setMax(""); }}>پاک‌کردن</Button>
           </div></details>
-      </div>
-
-      {list.isLoading ? <ListSkeleton rows={5} /> : list.data && items.length === 0 ? <div className="rounded-2xl border border-dashed border-line"><Empty icon={<FileText size={22} />} title="سندی پیدا نشد" hint="فیلترها را کم کنید یا از داخل یک معامله پیش‌فاکتور بسازید." /></div> : (
+      {list.isLoading ? <div className="p-4"><ListSkeleton rows={5} /></div> : list.data && items.length === 0 ? <div><Empty icon={<FileText size={22} />} title="سندی پیدا نشد" hint="فیلترها را کم کنید یا از داخل یک معامله پیش‌فاکتور بسازید." /></div> : (
         <TableWrap><table className="w-full text-sm" data-testid="finance-table">
           <thead className="bg-card2 text-right text-xs text-hint"><tr><th className={TH}>کد</th><th className={TH}>نوع</th><th className={TH}>تاریخ</th><th className={TH}>ایجادکننده</th><th className={TH}>معامله</th><th className={TH}>مشتری</th><th className={TH}>مبلغ</th><th className={TH}>وضعیت</th><th className={TH}>پرداخت</th><th className={TH}></th></tr></thead>
           <tbody>
@@ -110,6 +108,7 @@ function Documents({ tabs }: { tabs: React.ReactNode }) {
           </tbody>
         </table></TableWrap>
       )}
+      </Panel>
     </div>
   );
 }
@@ -136,11 +135,11 @@ function Payments({ initialPending, tabs }: { initialPending: boolean; tabs: Rea
           { label: "عقب‌افتاده", value: <Num>{faDigits(cnt((p) => p.status === "overdue"))}</Num>, icon: Clock3, tone: "danger", zero: cnt((p) => p.status === "overdue") === 0, onClick: () => setStatus("overdue"), selected: status === "overdue" },
           { label: "پرداخت‌شده", value: <Num>{faDigits(cnt((p) => p.status === "paid"))}</Num>, icon: CircleDollarSign, tone: "success", zero: cnt((p) => p.status === "paid") === 0, onClick: () => setStatus("paid"), selected: status === "paid" },
         ] }]} />
-      <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-card p-3 shadow-sm">
+      <Panel><Toolbar>
         {[["", "همه"], ["pending", "در انتظار تأیید"], ["scheduled", "برنامه‌ریزی‌شده"], ["overdue", "عقب‌افتاده"], ["paid", "پرداخت‌شده"], ["bounced", "برگشتی"]].map(([k, l]) => <Chip key={k} on={status === k} onClick={() => setStatus(k)}>{l}</Chip>)}
-      </div>
+      </Toolbar>
       {err && <p role="alert" className="rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">{err}</p>}
-      {list.isLoading ? <ListSkeleton rows={4} /> : list.data && items.length === 0 ? <div className="rounded-2xl border border-dashed border-line"><Empty icon={<Wallet size={22} />} title="پرداختی پیدا نشد" /></div> : (
+      {list.isLoading ? <div className="p-4"><ListSkeleton rows={4} /></div> : list.data && items.length === 0 ? <div><Empty icon={<Wallet size={22} />} title="پرداختی پیدا نشد" /></div> : (
         <TableWrap><table className="w-full text-sm" data-testid="payments-table">
           <thead className="bg-card2 text-right text-xs text-hint"><tr><th className={TH}>معامله</th><th className={TH}>قسط</th><th className={TH}>مبلغ</th><th className={TH}>سررسید</th><th className={TH}>وضعیت</th><th className={TH}>روش</th><th className={TH}></th></tr></thead>
           <tbody>
@@ -157,6 +156,7 @@ function Payments({ initialPending, tabs }: { initialPending: boolean; tabs: Rea
           </tbody>
         </table></TableWrap>
       )}
+      </Panel>
     </div>
   );
 }

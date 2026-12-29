@@ -149,7 +149,7 @@ function Editor() {
         ))}
       </div>
       {err && <p className="text-sm text-danger" role="alert">{err}</p>}
-      <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-2 border-t bg-card p-3 shadow-pop lg:start-[264px]">
+      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 lg:bottom-0 flex items-center gap-2 border-t bg-card p-3 shadow-pop lg:start-[var(--rail-w)]">
         <Button onClick={save}>ذخیره</Button>
         <Button variant="ghost" onClick={back}>انصراف</Button>
         {dirty && <span className="text-xs text-hint">تغییرات ذخیره‌نشده</span>}

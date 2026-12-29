@@ -6,11 +6,10 @@ import { Clock3, Inbox, MessageSquareText, ShieldAlert, Timer, type LucideIcon }
 import { api } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { jDateTime } from "@/lib/jalali";
-import { Badge, Button, Card, Empty, Glance, Select, ListSkeleton, Num, Textarea, cn } from "@/components/ui";
+import { Badge, Button, Card, Empty, Glance, Select, ListSkeleton, Num, Textarea, cn , Panel, Toolbar } from "@/components/ui";
 
 const ST: Record<string, string> = { new: "جدید", in_progress: "در حال بررسی", waiting: "منتظر مشتری", resolved: "حل شده", closed: "بسته" };
 const PR: Record<string, string> = { low: "کم", medium: "متوسط", high: "زیاد", urgent: "فوری" };
-const PR_BAR: Record<string, string> = { low: "var(--hint)", medium: "var(--accent-2)", high: "var(--accent)", urgent: "var(--red-solid)" };
 const ST_TONE: Record<string, "brand" | "info" | "warning" | "success" | "neutral"> = { new: "brand", in_progress: "info", waiting: "warning", resolved: "success", closed: "neutral" };
 
 export default function Tickets() {
@@ -38,32 +37,31 @@ export default function Tickets() {
           ] },
         ]} />
 
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-card p-3 shadow-sm">
+      <div className={cn("grid items-start gap-4", sel && "lg:grid-cols-2")}>
+      <Panel>
+      <Toolbar>
         <Select aria-label="وضعیت" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}><option value="">همه وضعیت‌ها</option>{Object.entries(ST).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
         <Select aria-label="اولویت" value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value })}><option value="">همه اولویت‌ها</option>{Object.entries(PR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
         <button type="button" role="switch" aria-checked={f.breached} onClick={() => setF({ ...f, breached: !f.breached })}
           className={cn("inline-flex min-h-9 items-center gap-2 rounded-full border px-4 text-sm font-medium transition", f.breached ? "border-danger-solid bg-danger-soft text-danger" : "border-line text-hint hover:bg-ov")}>
           <ShieldAlert size={15} aria-hidden />فقط تخطی از SLA</button>
         <span className="ms-auto text-xs text-hint">{faDigits(list.data?.length ?? 0)} تیکت</span>
-      </div>
-
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <div className="space-y-3" data-testid="ticket-list">
-          {list.isLoading && <Card><ListSkeleton rows={4} /></Card>}
+      </Toolbar>
+        <div className="divide-y divide-line" data-testid="ticket-list">
+          {list.isLoading && <div className="p-4"><ListSkeleton rows={4} /></div>}
           {(list.data ?? []).map((t) => (
             <button key={t.id} onClick={() => setSel(t.id)}
-              className={cn("relative w-full overflow-hidden rounded-2xl border p-4 pe-5 text-start text-sm shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md", sel === t.id ? "border-accent bg-brand-soft" : "border-line bg-card")}>
-              <span className="absolute inset-y-0 right-0 w-1.5" style={{ background: PR_BAR[t.priority] ?? "var(--hint)" }} aria-hidden />
+              className={cn("relative w-full px-4 py-3 text-start text-sm transition hover:bg-ov4", sel === t.id && "bg-brand-soft hover:bg-brand-soft")}>
               <div className="flex items-start justify-between gap-3">
                 <b className="leading-6"><span className="text-hint">#{faDigits(t.number)}</span> {t.title}</b>
                 <span className="flex shrink-0 flex-wrap justify-end gap-1">{sla(t)}<Badge>{PR[t.priority]}</Badge></span></div>
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-hint">
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-hint">
                 <Badge tone={ST_TONE[t.status] ?? "neutral"}>{t.status_label}</Badge>
                 <span>{t.owner_name ?? "بدون مسئول"}</span><span className="num">{jDateTime(t.created_at)}</span></div></button>))}
-          {list.data?.length === 0 && <Card tone="flat"><Empty icon={<Inbox size={22} />} title="تیکتی پیدا نشد" hint="با تغییر فیلتر وضعیت یا اولویت دوباره جستجو کنید." /></Card>}
+          {list.data?.length === 0 && <div><Empty icon={<Inbox size={22} />} title="تیکتی پیدا نشد" hint="با تغییر فیلتر وضعیت یا اولویت دوباره جستجو کنید." /></div>}
         </div>
-        {sel ? <Detail id={sel} onChange={() => { qc.invalidateQueries({ queryKey: ["tickets"] }); }} /> :
-          <Card tone="flat" className="hidden lg:block"><Empty icon={<MessageSquareText size={22} />} title="یک تیکت را انتخاب کنید" hint="گفتگو، مهلت‌ها و پاسخ‌دادن اینجا باز می‌شود." /></Card>}
+        </Panel>
+        {sel && <Detail id={sel} onChange={() => { qc.invalidateQueries({ queryKey: ["tickets"] }); }} />}
       </div>
     </div>);
 }
