@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { SETTINGS_GROUPS } from "@/components/nav";
 import { hubOf, hubPaths } from "@/components/shell/hubs";
@@ -12,11 +12,31 @@ const under = (path: string, p: string) => path === p || path.startsWith(`${p}/`
 /** Every page that keeps the settings list beside it. */
 export const inSettings = (path: string) => ["/settings", "/marketplace", "/pipelines"].some((p) => under(path, p));
 
+const STICK = "faraz-settings-panel";
+
+/** Whether the settings list stays beside this page. A panel opened from settings (SMS, club, connections) has tabs
+    that live outside /settings; moving between them keeps the list until another part of the app is opened. */
+export function useSettingsPanel(path: string) {
+  const [first] = useState(() => { try { return sessionStorage.getItem(STICK); } catch { return null; } });
+  const from = useRef<string | null>(first);
+  const hub = hubOf(path)?.key ?? null;
+  const shown = inSettings(path) || (!!hub && hub === from.current);
+  useEffect(() => {
+    from.current = shown ? hub : null;
+    try { sessionStorage.setItem(STICK, from.current ?? ""); } catch { /* ignore */ }
+  }, [path, hub, shown]);
+  /** the main menu was used: the next page starts without the list */
+  const leave = () => { from.current = null; };
+  return { shown, leave };
+}
+
 /** The list entry a page belongs to; the connection tabs all sit under «پنل اتصال‌ها». */
 function entryOf(path: string) {
   const own = SETTINGS_GROUPS.flatMap((g) => g.items).find((i) => under(path, i.href))?.href;
   if (own) return own;
   if (hubOf(path)?.key === "connections" || hubPaths("connections").some((p) => under(path, p))) return "/marketplace";
+  if (hubOf(path)?.key === "sms") return "/settings/sms";
+  if (hubOf(path)?.key === "customers") return "/settings/club";
   return under(path, "/pipelines") ? "/pipelines/edit" : "";
 }
 

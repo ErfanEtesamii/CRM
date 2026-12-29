@@ -15,7 +15,7 @@ import Shortcuts from "@/components/shortcuts";
 import { useTheme } from "@/components/providers";
 import { BOTTOM_TABS, NAV_GROUPS, applyMenu, isActive, type MenuPrefs } from "@/components/nav";
 import MenuCustomizer from "@/components/menu-customizer";
-import SettingsNav, { inSettings } from "@/components/shell/settings-nav";
+import SettingsNav, { useSettingsPanel } from "@/components/shell/settings-nav";
 import HubTabs from "@/components/shell/hub-tabs";
 import CallPopup from "@/components/acquisition/call-popup";
 
@@ -96,12 +96,13 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   // settings pages bring their own side list, so the rail folds there too (two full menus took a third of the screen).
   // deals/cases/forecast are wide work screens: the rail defaults to the icon-only rail there, remembered
   // separately per page type ("work" vs everywhere else) so a user choice on one doesn't affect the other.
-  const railKey = (p: string) => (/^\/(deals|cases|forecast)(\/|$)/.test(p) ? "faraz-rail-work" : inSettings(p) ? "faraz-rail-settings" : "faraz-rail");
+  const panel = useSettingsPanel(path);
+  const railKey = (p: string) => (/^\/(deals|cases|forecast)(\/|$)/.test(p) ? "faraz-rail-work" : panel.shown ? "faraz-rail-settings" : "faraz-rail");
   const railDefault = (p: string) => (railKey(p) === "faraz-rail" ? "0" : "1");
   useEffect(() => {
     if (!hasToken()) router.replace("/login"); else setReady(true);
   }, [router]);
-  useEffect(() => { try { setCollapsed((localStorage.getItem(railKey(path)) ?? railDefault(path)) === "1"); } catch { /* ignore */ } }, [path]);
+  useEffect(() => { try { setCollapsed((localStorage.getItem(railKey(path)) ?? railDefault(path)) === "1"); } catch { /* ignore */ } }, [path, panel.shown]);
   useEffect(() => { setDrawer(false); }, [path]);
   useEffect(() => {
     // navigator.onLine alone is unreliable (Windows reports "no internet" on restricted networks while the CRM on
@@ -125,7 +126,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen" style={{ "--rail-w": collapsed ? "76px" : "240px" } as CSSProperties}>
       <aside className={cn("fixed inset-y-0 right-0 z-30 hidden flex-col border-l border-rail-hover bg-rail text-rail-text shadow-lg transition-[width] duration-300 ease-out lg:flex", collapsed ? "w-[76px]" : "w-[240px]")}>
         <CompanySwitcher collapsed={collapsed} />
-        <NavList path={path} collapsed={collapsed} menu={me.data?.settings?.menu} />
+        <NavList path={path} collapsed={collapsed} menu={me.data?.settings?.menu} onNavigate={panel.leave} />
         <button onClick={toggleRail} aria-label={collapsed ? "باز کردن منو" : "جمع کردن منو"} title={collapsed ? "باز کردن منو" : "جمع کردن منو"} className="mx-3 mb-3 flex h-10 w-11 items-center justify-center self-start rounded-xl text-sm text-rail-text opacity-80 transition hover:bg-rail-hover hover:text-rail-fg">
           {collapsed ? <PanelRightOpen size={18} aria-hidden /> : <PanelRightClose size={18} aria-hidden />}
         </button>
@@ -133,7 +134,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
       <Drawer open={drawer} onClose={() => setDrawer(false)} title="منو">
         <CompanySwitcher />
-        <NavList path={path} onNavigate={() => setDrawer(false)} menu={me.data?.settings?.menu} />
+        <NavList path={path} onNavigate={() => { panel.leave(); setDrawer(false); }} menu={me.data?.settings?.menu} />
         <button onClick={logout} className="m-3 flex min-h-11 items-center gap-2 rounded-md px-3 text-sm hover:bg-rail-hover"><LogOut size={18} aria-hidden /> خروج</button>
       </Drawer>
 
@@ -162,7 +163,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </div>
         </header>
         <div className="flex flex-col lg:flex-row">
-        {inSettings(path) && <SettingsNav />}
+        {panel.shown && <SettingsNav />}
         <main id="main" tabIndex={-1} className={cn("mx-auto w-full min-w-0 flex-1 p-4 outline-none md:px-6 md:py-5", railKey(path) !== "faraz-rail-work" && "max-w-[1760px]")}><HubTabs permissions={me.data?.permissions} />{children}</main>
         </div>
       </div>
