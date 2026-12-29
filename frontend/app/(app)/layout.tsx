@@ -30,7 +30,7 @@ function ThemeToggle() {
   const label = { light: "تم روشن", dark: "تم تاریک", system: "تم خودکار" }[mode];
   return (
     <button aria-label={`${label} (برای تغییر بزنید)`} title={label} onClick={() => setMode(next[mode])}
-      className="flex h-9 w-9 items-center justify-center rounded-md text-hint hover:bg-ov hover:text-text"><Icon size={18} aria-hidden /></button>
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-hint hover:bg-ov hover:text-text"><Icon size={18} aria-hidden /></button>
   );
 }
 
@@ -133,7 +133,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   // the home page shows the artwork behind a see-through top bar
   const home = path === "/";
   const subtitle = me.data?.role?.name ? `پنل ${me.data.role.name}` : undefined;
-  const pill = "flex h-10 w-10 items-center justify-center rounded-xl bg-card text-text shadow-md hover:bg-card2";
+  const pill = "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-card text-text shadow-md hover:bg-card2";
   const toggleRail = () => setCollapsed((c) => { try { localStorage.setItem(railKey(path), c ? "0" : "1"); } catch { /* ignore */ } return !c; });
 
   return (
@@ -167,7 +167,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         {!online && <div role="status" className="flex items-center justify-center gap-2 bg-warning-soft px-4 py-2 text-sm text-warning"><WifiOff size={16} aria-hidden /> اتصال برقرار نیست؛ تغییرات ذخیره نمی‌شوند.</div>}
         <header className={cn("sticky top-0 z-20 flex items-center gap-2 px-3 py-2 sm:px-5", home ? "justify-end pt-4" : "border-b border-line backdrop-blur")}
           style={home ? undefined : { background: "color-mix(in srgb, var(--card) 88%, transparent)" }}>
-          <button aria-label="باز کردن منو" onClick={() => setDrawer(true)} className="flex h-10 w-10 items-center justify-center rounded-md text-text hover:bg-ov lg:hidden"><MenuIcon size={20} aria-hidden /></button>
+          <button aria-label="باز کردن منو" onClick={() => setDrawer(true)} className={cn(pill, "lg:hidden", !home && "bg-transparent text-text shadow-none hover:bg-ov")}><MenuIcon size={20} aria-hidden /></button>
           <GlobalSearch />
           <Shortcuts />
           {home && (
@@ -177,8 +177,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
               {todayText(now)}
             </span>
           )}
-          <div className={cn("flex items-center gap-1", home ? "rounded-xl bg-card px-1 shadow-md" : "mr-auto")}>
-            <Menu trigger={<span className="flex h-9 items-center gap-1 rounded-md border border-[var(--border-strong)] bg-card px-3 text-sm font-bold text-text hover:bg-ov"><Plus size={16} aria-hidden /><span className="max-sm:hidden">افزودن</span></span>}>
+          <div className={cn("flex h-10 items-center gap-1", home ? "rounded-xl bg-card px-1 shadow-md" : "mr-auto")}>
+            <Menu trigger={<span className="flex h-10 items-center gap-1 rounded-md border border-[var(--border-strong)] bg-card px-3 text-sm font-bold text-text hover:bg-ov"><Plus size={16} aria-hidden /><span className="max-sm:hidden">افزودن</span></span>}>
               <MenuItem href="/deals?new=1">معامله</MenuItem><MenuItem href="/cases?new=1">کارت</MenuItem>
               <MenuItem href="/people?new=1">شخص یا شرکت</MenuItem><MenuItem href="/activities?new=1">فعالیت</MenuItem><MenuItem href="/sms">پیامک</MenuItem>
               <MenuItem href="/club-admin/in-person">فروش حضوری</MenuItem>
@@ -186,7 +186,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             </Menu>
             <NotificationBell />
             <ThemeToggle />
-            <Menu trigger={<span className="flex h-11 items-center gap-2 px-1"><Avatar name={me.data?.full_name} id={me.data?.id} size={32} /></span>}>
+            <Menu trigger={<span className="flex h-10 w-10 shrink-0 items-center justify-center"><Avatar name={me.data?.full_name} id={me.data?.id} size={32} /></span>}>
               <MenuItem href="/settings/users"><UserRound size={16} aria-hidden /> پروفایل و رمز عبور</MenuItem>
               <MenuItem onClick={() => setCustomize(true)}><LayoutList size={16} aria-hidden /> شخصی‌سازی منو</MenuItem>
               <MenuItem href="/help"><BookOpen size={16} aria-hidden /> آموزش</MenuItem>

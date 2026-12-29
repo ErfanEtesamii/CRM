@@ -42,9 +42,9 @@ export default function NotificationBell() {
   }
 
   return (
-    <div className="relative flex items-center" ref={ref}>
+    <div className="relative flex h-10 w-10 shrink-0 items-center" ref={ref}>
       <button aria-label="اعلان‌ها" title={counts.unread > 0 ? `${faDigits(counts.unread)} اعلان خوانده‌نشده` : "اعلان‌ها"} aria-expanded={open} onClick={() => setOpen(!open)}
-        className={cn("relative rounded-xl p-2 transition hover:bg-ov", open && "bg-ov")}>
+        className={cn("relative flex h-10 w-10 items-center justify-center rounded-xl transition hover:bg-ov", open && "bg-ov")}>
         <Bell size={20} className={"text-hint"} />
         {counts.unread > 0 && (
           <span aria-hidden className={cn("absolute left-1.5 top-1.5 h-2 w-2 rounded-full ring-2 ring-card", counts.important ? "bg-danger-solid" : "bg-brand")} />

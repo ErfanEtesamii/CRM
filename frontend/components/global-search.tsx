@@ -32,7 +32,7 @@ export default function GlobalSearch() {
   return (
     <div className="relative w-full max-w-md">
       <SearchInput ref={ref} value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ("")} aria-label="جستجو"
-        placeholder="جستجو" title="کلید /" />
+        placeholder="جستجو" title="کلید /" className="h-10" />
       {q.trim().length >= 2 && (
         <div className="absolute top-11 z-40 w-full rounded-xl border bg-card p-2 shadow-xl ">
           {groups.length === 0 ? (
