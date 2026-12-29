@@ -11,7 +11,7 @@ export function Photo({ user, size, editable, onDone, className }: { user: any; 
   return (
     <label className={cn("group relative shrink-0 cursor-pointer rounded-full focus-within:ring-2 focus-within:ring-accent", className)} title="انتخاب عکس">
       {face}
-      <span aria-hidden className="absolute -bottom-1 -end-1 flex h-7 w-7 items-center justify-center rounded-full bg-accent text-on-accent shadow-sm transition group-hover:scale-110"><Camera size={14} /></span>
+      <span aria-hidden className="absolute -bottom-1 -end-1 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-on-accent shadow-sm transition group-hover:scale-110"><Camera size={11} /></span>
       <input type="file" accept="image/*" className="sr-only" aria-label={`عکس ${user.full_name}`} onChange={async (e) => {
         const file = e.target.files?.[0]; e.target.value = "";
         if (!file) return;
@@ -26,5 +26,5 @@ export function Photo({ user, size, editable, onDone, className }: { user: any; 
 }
 
 export function OwnerChip() {
-  return <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-extrabold text-on-accent"><Crown size={13} aria-hidden />مالک سیستم</span>;
+  return <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2 py-0.5 text-[11px] font-extrabold text-on-accent"><Crown size={11} aria-hidden />مالک سیستم</span>;
 }

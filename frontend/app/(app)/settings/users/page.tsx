@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Clock, KeyRound, Mail, Phone, RotateCcw, Search, Trash2, UserCheck, UserPlus, UserX, Users } from "lucide-react";
+import { Clock, ImageOff, KeyRound, RotateCcw, Search, Trash2, UserCheck, UserPlus, UserX, Users } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { ago } from "@/lib/jalali";
@@ -11,6 +11,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { SegTabs } from "@/components/ui/seg-tabs";
 import { DeactivateWizard, DeleteUsers } from "@/components/users/shared";
 import { OwnerChip, Photo } from "@/components/users/parts";
+
+const iconButton = "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition hover:bg-ov";
 
 export default function UsersPage() {
   const qc = useQueryClient();
@@ -46,15 +48,17 @@ export default function UsersPage() {
         actions={canManage ? <Button onClick={() => setInvite(true)}><UserPlus size={16} aria-hidden />دعوت کاربر</Button> : undefined} />
 
       {owner && (
-        <section className="flex flex-col items-center gap-4 text-center sm:flex-row sm:flex-wrap sm:gap-5 sm:text-start rounded-xl border border-line bg-card p-4">
-          <Photo user={owner} size={56} editable={mine} onDone={refresh} className="bg-card" />
-          <div className="min-w-0 space-y-2 sm:flex-1">
-            {mine ? <Link href={`/settings/users/${owner.id}`} className="block text-base font-bold hover:underline">{owner.full_name}</Link>
-              : <h2 className="text-2xl font-extrabold">{owner.full_name}</h2>}
-            <div className="flex flex-wrap items-center justify-center gap-3 text-sm sm:justify-start"><OwnerChip />
-              {mine && <><span dir="ltr" className="opacity-80">{owner.email}</span><span className="opacity-70">آخرین ورود: {owner.last_login_at ? ago(owner.last_login_at) : "هرگز"}</span></>}</div>
+        <section className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-gradient-to-l from-[var(--brand-soft)] to-[var(--card)] px-3 py-2.5">
+          <Photo user={owner} size={40} editable={mine} onDone={refresh} className="ring-2 ring-[var(--card)]" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              {mine ? <Link href={`/settings/users/${owner.id}`} className="text-sm font-extrabold hover:text-brand">{owner.full_name}</Link>
+                : <h2 className="text-sm font-extrabold">{owner.full_name}</h2>}
+              <OwnerChip />
+            </div>
+            {mine && <p className="flex flex-wrap gap-x-3 text-xs text-hint"><span dir="ltr">{owner.email}</span><span>آخرین ورود: {owner.last_login_at ? ago(owner.last_login_at) : "هرگز"}</span></p>}
           </div>
-          {mine && <button type="button" onClick={() => setPwUser(owner)} className="inline-flex min-h-10 items-center gap-2 rounded-md border border-[var(--border-strong)] px-4 text-sm font-bold transition hover:bg-ov"><KeyRound size={16} aria-hidden />تعیین رمز</button>}
+          {mine && <Button variant="secondary" size="sm" onClick={() => setPwUser(owner)}><KeyRound size={14} aria-hidden />تعیین رمز</Button>}
         </section>
       )}
 
@@ -79,51 +83,54 @@ export default function UsersPage() {
       )}
 
       {users.isLoading ? <ListSkeleton rows={6} /> : shown.length === 0 ? <Empty title="کاربری پیدا نشد" /> :
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {shown.map((u) => (
-            <article key={u.id} className="flex flex-col rounded-xl border border-line bg-card shadow-sm transition hover:shadow-md">
-              <div className="flex items-start gap-3 p-4">
-                <Photo user={u} size={56} editable={canManage && !u.deleted_at} onDone={refresh} />
-                <div className="min-w-0 flex-1">
-                  <h3 className="truncate font-extrabold"><Link href={`/settings/users/${u.id}`} className="hover:text-brand">{u.full_name}</Link></h3>
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                    <Badge tone={u.is_active ? "success" : "neutral"} dot>{u.deleted_at ? "حذف‌شده" : u.is_active ? "فعال" : "غیرفعال"}</Badge>
-                    {u.code != null && <span className="text-xs text-hint">کد {faDigits(u.code)}</span>}
-                  </div>
-                </div>
-                {canManage && tab === "inactive" && <input type="checkbox" className="h-5 w-5 shrink-0 cursor-pointer accent-[var(--brand)]" aria-label={`انتخاب ${u.full_name}`}
-                  checked={picked.includes(u.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, u.id] : picked.filter((x) => x !== u.id))} />}
+            <article key={u.id} className="group/card relative flex flex-col overflow-hidden rounded-xl border border-line bg-card transition duration-200 hover:-translate-y-0.5 hover:border-[var(--brand)] hover:shadow-md">
+              <div aria-hidden className="absolute inset-x-0 top-0 h-11 bg-gradient-to-b from-[var(--brand-soft)] to-transparent" />
+              {canManage && tab === "inactive" && <input type="checkbox" className="absolute start-2.5 top-2.5 z-10 cursor-pointer" aria-label={`انتخاب ${u.full_name}`}
+                checked={picked.includes(u.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, u.id] : picked.filter((x) => x !== u.id))} />}
+              {u.avatar && canManage && !u.deleted_at && <button type="button" aria-label={`حذف عکس ${u.full_name}`} title="حذف عکس"
+                className={cn(iconButton, "absolute end-1.5 top-1.5 z-10 h-7 w-7 text-hint hover:text-danger [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:focus:opacity-100 [@media(hover:hover)]:group-hover/card:opacity-100")}
+                onClick={async () => { await api(`/users/${u.id}/avatar`, { method: "DELETE" }); refresh(); }}><ImageOff size={13} aria-hidden /></button>}
+
+              <div className="relative flex flex-1 flex-col items-center px-3 pb-2.5 pt-3 text-center">
+                <Photo user={u} size={48} editable={canManage && !u.deleted_at} onDone={refresh} className="ring-2 ring-[var(--card)]" />
+                <h3 className="mt-1.5 w-full truncate text-sm font-extrabold"><Link href={`/settings/users/${u.id}`} className="hover:text-brand">{u.full_name}</Link></h3>
+                <p className="flex items-center gap-1.5 text-xs text-hint">
+                  <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", u.is_active && !u.deleted_at ? "bg-success" : "bg-hint")} />
+                  {u.deleted_at ? "حذف‌شده" : u.is_active ? "فعال" : "غیرفعال"}
+                  {u.code != null && <span>، کد {faDigits(u.code)}</span>}
+                </p>
+                <p dir="ltr" title={u.email} className="mt-1 w-full truncate text-xs text-hint">{u.email}</p>
+                {u.mobile && <p dir="ltr" className="text-xs text-hint">{faDigits(u.mobile)}</p>}
+                <p className="mt-auto flex items-center gap-1 pt-1 text-[11px] text-hint"><Clock size={11} aria-hidden />آخرین ورود: {u.last_login_at ? ago(u.last_login_at) : "هرگز"}</p>
               </div>
-              <dl className="flex-1 space-y-1.5 px-4 pb-3 text-xs text-hint">
-                <div className="flex items-center gap-2"><Mail size={14} aria-label="ایمیل" className="shrink-0" /><dd dir="ltr" className="truncate">{u.email}</dd></div>
-                {u.mobile && <div className="flex items-center gap-2"><Phone size={14} aria-label="موبایل" className="shrink-0" /><dd dir="ltr">{faDigits(u.mobile)}</dd></div>}
-                <div className="flex items-center gap-2"><Clock size={14} aria-hidden className="shrink-0" /><dd>آخرین ورود: {u.last_login_at ? ago(u.last_login_at) : "هرگز"}</dd></div>
-                {u.avatar && canManage && !u.deleted_at && <button type="button" className="text-danger hover:underline" onClick={async () => { await api(`/users/${u.id}/avatar`, { method: "DELETE" }); refresh(); }}>حذف عکس</button>}
-              </dl>
-              {canManage && u.deleted_at ? (
-                <div className="border-t border-line p-3">
-                  <Button variant="secondary" className="w-full" onClick={async () => {
+
+              <div className="flex items-center gap-1 border-t border-line bg-ov4 p-1.5">
+                {canManage && u.deleted_at ? (
+                  <Button variant="ghost" size="sm" className="flex-1" onClick={async () => {
                     try { await api(`/users/${u.id}/restore`, { method: "POST" }); } catch (er) { alert(er instanceof ApiError ? er.message : "خطا"); }
                     refresh();
-                  }}><RotateCcw size={15} aria-hidden />بازگرداندن</Button>
-                </div>
-              ) : canManage ? (
-                <div className="space-y-2 border-t border-line p-3">
-                  <Select aria-label={`نقش ${u.full_name}`} className="w-full" value={u.role.id} onChange={async (e) => {
-                    try { await api(`/users/${u.id}`, { method: "PATCH", json: { role_id: e.target.value } }); }
-                    catch (er) { alert(er instanceof ApiError ? er.message : "خطا"); }
-                    refresh();
-                  }}>
-                    {(assignable.length ? assignable : [u.role]).map((r: any) => <option key={r.id} value={r.id}>{r.name}</option>)}
-                  </Select>
-                  <div className="flex gap-2">
-                    <Button variant="ghost" className="flex-1" onClick={() => setPwUser(u)}>تعیین رمز</Button>
-                    {u.is_active ? <Button variant="ghost" className={cn("flex-1", "text-danger")} onClick={() => setDeact(u)}>غیرفعال کردن</Button>
-                      : <Button variant="secondary" className="flex-1" onClick={async () => { await api(`/users/${u.id}/activate`, { method: "POST" }); refresh(); }}>فعال کردن</Button>}
-                  </div>
-                  {!u.is_active && <Button variant="ghost" className="w-full text-danger" onClick={() => setRemoving([u])}><Trash2 size={15} aria-hidden />حذف کاربر</Button>}
-                </div>
-              ) : <div className="border-t border-line p-3"><Badge tone="brand">{u.role.name}</Badge></div>}
+                  }}><RotateCcw size={14} aria-hidden />بازگرداندن</Button>
+                ) : canManage ? (
+                  <>
+                    <Select aria-label={`نقش ${u.full_name}`} className="h-8 min-h-8 min-w-0 flex-1 px-2 !py-0 text-xs md:h-8 md:min-h-8" value={u.role.id} onChange={async (e) => {
+                      try { await api(`/users/${u.id}`, { method: "PATCH", json: { role_id: e.target.value } }); }
+                      catch (er) { alert(er instanceof ApiError ? er.message : "خطا"); }
+                      refresh();
+                    }}>
+                      {(assignable.length ? assignable : [u.role]).map((r: any) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                    </Select>
+                    <button type="button" className={iconButton} aria-label={`تعیین رمز ${u.full_name}`} title="تعیین رمز" onClick={() => setPwUser(u)}><KeyRound size={15} aria-hidden /></button>
+                    {u.is_active
+                      ? <button type="button" className={cn(iconButton, "text-danger hover:bg-danger-soft")} aria-label={`غیرفعال کردن ${u.full_name}`} title="غیرفعال کردن" onClick={() => setDeact(u)}><UserX size={15} aria-hidden /></button>
+                      : <>
+                          <button type="button" className={cn(iconButton, "text-success hover:bg-success-soft")} aria-label={`فعال کردن ${u.full_name}`} title="فعال کردن" onClick={async () => { await api(`/users/${u.id}/activate`, { method: "POST" }); refresh(); }}><UserCheck size={15} aria-hidden /></button>
+                          <button type="button" className={cn(iconButton, "text-danger hover:bg-danger-soft")} aria-label={`حذف ${u.full_name}`} title="حذف کاربر" onClick={() => setRemoving([u])}><Trash2 size={15} aria-hidden /></button>
+                        </>}
+                  </>
+                ) : <span className="mx-auto"><Badge tone="brand">{u.role.name}</Badge></span>}
+              </div>
             </article>
           ))}
         </div>}
