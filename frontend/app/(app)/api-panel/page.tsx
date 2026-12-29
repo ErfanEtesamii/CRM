@@ -29,41 +29,43 @@ function ConnectionCard({ c, onSaved }: { c: Conn; onSaved: () => void }) {
     } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
   }
   return (
-    <Card className={cn(open && "space-y-3", "self-start")}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-11 w-full items-center gap-3 text-right">
-        <span aria-hidden className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", c.enabled ? "bg-success-soft text-success" : "bg-ov text-hint")}>
-          {c.group === "sms" ? <MessageSquare size={18} /> : <Store size={18} />}
+    <li className={cn("rounded-lg border border-line bg-gradient-to-l from-[var(--brand-soft)] to-[var(--card)] to-60% px-3 py-1 text-[13px] transition hover:border-[var(--brand)] hover:shadow-md", !c.enabled && !filled && "opacity-70")}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-11 w-full items-center gap-2.5 text-right">
+        <span aria-hidden className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-card", c.enabled ? "text-success" : "text-hint")}>
+          {c.group === "sms" ? <MessageSquare size={14} /> : <Store size={14} />}
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-extrabold">{c.title}</span>
-          {c.enabled && c.missing.length > 0 && <span className="block text-xs text-warning">ناقص: {c.missing.join("، ")}</span>}
+        <span className="min-w-0 flex-1 leading-5">
+          <span className="block truncate font-bold">{c.title}</span>
+          {c.enabled && c.missing.length > 0 && <span className="block truncate text-[11px] text-warning">ناقص: {c.missing.join("، ")}</span>}
         </span>
-        {c.enabled ? <Badge tone="success">فعال</Badge> : filled && <span className="text-xs text-hint">خاموش</span>}
+        {c.enabled ? <Badge tone="success">فعال</Badge> : filled ? <span className="text-xs text-hint">خاموش</span> : <Badge tone="neutral">تنظیم‌نشده</Badge>}
         <ChevronDown size={16} aria-hidden className={cn("shrink-0 text-hint transition", open && "rotate-180")} />
       </button>
-      {open && <>
-      {c.note && <p className="text-xs text-hint">{c.note}</p>}
-      <div className="grid gap-2 sm:grid-cols-2">
-        {c.fields.map((f) => (
-          <div key={f.key}>
-            <Label htmlFor={`${c.provider}-${f.key}`}>{f.label}</Label>
-            {f.kind === "unit" ? (
-              <Select id={`${c.provider}-${f.key}`} className="w-full" value={values[f.key]} onChange={(e) => setValues({ ...values, [f.key]: e.target.value })}>
-                <option value="rial">ریال</option><option value="toman">تومان</option>
-              </Select>
-            ) : (
-              <Input id={`${c.provider}-${f.key}`} dir="ltr" type={f.kind === "secret" ? "password" : "text"} autoComplete="off" value={values[f.key]}
-                placeholder={f.kind === "secret" && f.has_value ? "ثبت شده، برای تغییر بنویسید" : ""} onChange={(e) => setValues({ ...values, [f.key]: e.target.value })} />
-            )}
+      {open && (
+        <div className="space-y-3 border-t border-line/60 py-3">
+          {c.note && <p className="text-xs text-hint">{c.note}</p>}
+          <div className="grid gap-2 sm:grid-cols-2">
+            {c.fields.map((f) => (
+              <div key={f.key}>
+                <Label htmlFor={`${c.provider}-${f.key}`}>{f.label}</Label>
+                {f.kind === "unit" ? (
+                  <Select id={`${c.provider}-${f.key}`} className="w-full" value={values[f.key]} onChange={(e) => setValues({ ...values, [f.key]: e.target.value })}>
+                    <option value="rial">ریال</option><option value="toman">تومان</option>
+                  </Select>
+                ) : (
+                  <Input id={`${c.provider}-${f.key}`} dir="ltr" type={f.kind === "secret" ? "password" : "text"} autoComplete="off" value={values[f.key]}
+                    placeholder={f.kind === "secret" && f.has_value ? "ثبت شده، برای تغییر بنویسید" : ""} onChange={(e) => setValues({ ...values, [f.key]: e.target.value })} />
+                )}
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2 text-sm"><Switch label={`فعال‌سازی ${c.title}`} checked={enabled} onChange={setEnabled} />فعال</span>
-        <Button onClick={save} loading={busy}>ذخیره</Button>
-      </div>
-      </>}
-    </Card>
+          <div className="flex items-center justify-between gap-3">
+            <span className="flex items-center gap-2 text-sm"><Switch label={`فعال‌سازی ${c.title}`} checked={enabled} onChange={setEnabled} />فعال</span>
+            <Button onClick={save} loading={busy}>ذخیره</Button>
+          </div>
+        </div>
+      )}
+    </li>
   );
 }
 
@@ -105,9 +107,9 @@ export default function ApiPanel() {
   return (
     <div className="space-y-6">
       {header}
-      <section className="space-y-3"><h2 className="text-base font-extrabold">فروشگاه‌ها و سایت</h2><div className="grid gap-3 lg:grid-cols-2">{group("marketplace")}</div></section>
-      <section className="space-y-3"><h2 className="flex items-baseline gap-3 text-base font-extrabold">پیامک<Link className="text-xs font-normal text-brand" href="/settings/sms">سرویس‌های دیگر</Link></h2>
-        <div className="grid gap-3 lg:grid-cols-2">{group("sms")}</div></section>
+      <section className="space-y-2"><h2 className="text-base font-extrabold">فروشگاه‌ها و سایت</h2><ul className="space-y-1">{group("marketplace")}</ul></section>
+      <section className="space-y-2"><h2 className="flex items-baseline gap-3 text-base font-extrabold">پیامک<Link className="text-xs font-normal text-brand" href="/settings/sms">سرویس‌های دیگر</Link></h2>
+        <ul className="space-y-1">{group("sms")}</ul></section>
       <Webhook />
     </div>
   );
