@@ -1,4 +1,5 @@
 "use client";
+import { SegTabs } from "@/components/ui/seg-tabs";
 // Lists used by deals and cases: tags (with color), sources «شیوه آشنایی» (with monthly cost), lost reasons.
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -40,14 +41,8 @@ export default function Lookups() {
   return (
     <div className="space-y-5">
       <PageHeader title="برچسب‌ها و دلایل" description="فهرست‌هایی که در معامله‌ها و کارت‌ها انتخاب می‌شوند." />
-      <div role="tablist" className="grid gap-3 sm:grid-cols-3">
-        {TABS.map(([k, l, I, d]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-            className={cn("flex items-start gap-3 rounded-2xl border p-4 text-start transition duration-200 hover:-translate-y-0.5 hover:shadow-md", tab === k ? "border-accent bg-brand-soft shadow-sm" : "border-line bg-card")}>
-            <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl", tab === k ? "bg-accent text-on-accent" : "bg-ov text-hint")}><I size={21} aria-hidden /></span>
-            <span><span className="block font-extrabold">{l}</span><span className="mt-0.5 block text-xs leading-6 text-hint">{d}</span></span></button>))}
-      </div>
-      <Card title={<span>{cur[1]} <span className="text-xs font-normal text-hint">({faDigits(items.length)} مورد)</span></span>}>
+      <SegTabs value={tab} onChange={setTab} items={TABS.map(([key, label]) => ({ key, label }))} />
+      <Card tip={cur[3]} title={<span>{cur[1]} <span className="text-xs font-normal text-hint">{faDigits(items.length)}</span></span>}>
         <form onSubmit={add} className="mb-4 flex flex-wrap items-center gap-2 rounded-xl bg-ov p-3">
           {tab === "tags" && <input type="color" value={color} onChange={(e) => setColor(e.target.value)} aria-label="رنگ" className="h-10 w-12 cursor-pointer rounded-md" />}
           <Input required value={name} onChange={(e) => setName(e.target.value)} placeholder={tab === "tags" ? "نام برچسب جدید" : tab === "sources" ? "نام کانال، مثلاً: اینستاگرام" : "دلیل جدید، مثلاً: قیمت بالا"} aria-label="عنوان" className="min-w-52 flex-1" />
@@ -55,7 +50,7 @@ export default function Lookups() {
           <Button type="submit"><Plus size={16} aria-hidden /> افزودن</Button>
         </form>
         {err && <p className="mb-3 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{err}</p>}
-        {list.isLoading ? <ListSkeleton rows={4} /> : items.length === 0 ? <Empty title="هنوز موردی ثبت نشده" hint="از فرم بالا اولین مورد را اضافه کنید." /> : tab === "tags" ? (
+        {list.isLoading ? <ListSkeleton rows={4} /> : items.length === 0 ? <Empty title="هنوز موردی ثبت نشده" tip="از فرم بالا اولین مورد را اضافه کنید." /> : tab === "tags" ? (
           <div className="flex flex-wrap gap-2">{items.map((o) => <span key={o.id} className="inline-flex items-center gap-2 rounded-full border border-line bg-card px-4 py-2 text-sm font-medium shadow-sm"><span className="h-3.5 w-3.5 rounded-full ring-2 ring-card" style={{ background: o.color }} aria-hidden />{o.name}</span>)}</div>
         ) : (
           <ul className="grid gap-2 md:grid-cols-2">

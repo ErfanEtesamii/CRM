@@ -11,7 +11,7 @@ export type HelpSection = { id: string; title: string; icon: string; intro: stri
 
 export const QUICK_START: { title: string; text: string; href: string }[] = [
   { title: "کارهای امروزم چیست؟", text: "صفحه‌ی «کارهای امروز من» فعالیت‌های امروز و عقب‌افتاده را نشان می‌دهد.", href: "/" },
-  { title: "یک معامله‌ی تازه ثبت کنم", text: "دکمه‌ی نارنجی «افزودن» بالای صفحه ← معامله.", href: "/deals?new=1" },
+  { title: "یک معامله‌ی تازه ثبت کنم", text: "دکمه‌ی «افزودن» بالای صفحه ← معامله.", href: "/deals?new=1" },
   { title: "فروش حضوری و باشگاه", text: "مشتری حضوری را با موبایلش ثبت کنید تا عضو شود و امتیاز بگیرد.", href: "/club-admin/in-person" },
   { title: "گزارش فروش ببینم", text: "گزارش‌ها ← معاملات ورودی؛ نمودار را بزنید تا فهرست معاملات باز شود.", href: "/analytics/reports/incoming" },
 ];

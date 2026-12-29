@@ -36,9 +36,9 @@ function ConnectionCard({ c, onSaved }: { c: Conn; onSaved: () => void }) {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-extrabold">{c.title}</span>
-          <span className="block text-xs text-hint">{c.enabled ? (c.missing.length ? `ناقص: ${c.missing.join("، ")}` : "وصل است") : filled ? "اطلاعات ثبت شده، خاموش" : "هنوز تنظیم نشده"}</span>
+          {c.enabled && c.missing.length > 0 && <span className="block text-xs text-warning">ناقص: {c.missing.join("، ")}</span>}
         </span>
-        <Badge tone={c.enabled ? "success" : "neutral"}>{c.enabled ? "فعال" : "غیرفعال"}</Badge>
+        {c.enabled ? <Badge tone="success">فعال</Badge> : filled && <span className="text-xs text-hint">خاموش</span>}
         <ChevronDown size={16} aria-hidden className={cn("shrink-0 text-hint transition", open && "rotate-180")} />
       </button>
       {open && <>
@@ -82,8 +82,8 @@ function Webhook() {
   const qc = useQueryClient();
   const hook = useQuery<{ url: string }>({ queryKey: ["ordersync-webhook"], queryFn: () => api("/ordersync/webhook") });
   return (
-    <Card title="وبهوک عمومی سفارش" summary="برای سایت‌ها و پلتفرم‌های دیگر">
-      <p className="text-sm text-hint">هر سایت یا پلتفرم دیگری می‌تواند سفارش را به این نشانی بفرستد تا مثل بقیه‌ی سفارش‌ها ثبت شود. این نشانی محرمانه است.</p>
+    <Card title="وبهوک عمومی سفارش" summary="" tip="هر سایت یا پلتفرم دیگری می‌تواند سفارش را به این نشانی بفرستد تا مثل بقیه‌ی سفارش‌ها ثبت شود.">
+      <p className="text-xs text-warning">این نشانی محرمانه است.</p>
       <div dir="ltr" className="select-all break-all rounded-lg bg-ov p-2 font-mono text-xs">{hook.data?.url ?? "…"}</div>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" onClick={() => navigator.clipboard?.writeText(hook.data?.url ?? "").then(() => toast.success("کپی شد"))}>کپی نشانی</Button>
@@ -106,8 +106,7 @@ export default function ApiPanel() {
     <div className="space-y-6">
       {header}
       <section className="space-y-3"><h2 className="text-base font-extrabold">فروشگاه‌ها و سایت</h2><div className="grid gap-3 lg:grid-cols-2">{group("marketplace")}</div></section>
-      <section className="space-y-3"><h2 className="text-base font-extrabold">پیامک</h2>
-        <p className="text-sm text-hint">کاوه‌نگار، SMS.ir، ملی‌پیامک، IPPanel، قاصدک یا API هر اپ پیامکی دیگر را از <Link className="text-brand" href="/settings/sms">تنظیمات پیامک</Link> به عنوان خط اضافه کنید.</p>
+      <section className="space-y-3"><h2 className="flex items-baseline gap-3 text-base font-extrabold">پیامک<Link className="text-xs font-normal text-brand" href="/settings/sms">سرویس‌های دیگر</Link></h2>
         <div className="grid gap-3 lg:grid-cols-2">{group("sms")}</div></section>
       <Webhook />
     </div>

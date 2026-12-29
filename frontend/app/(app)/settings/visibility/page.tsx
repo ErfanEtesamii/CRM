@@ -23,7 +23,7 @@ export default function VisibilityPage() {
   if (!q.data) return null;
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">مجوز مشاهده <Info text="تعیین می‌کند هر کاربر کدام معاملات، کارت‌ها، اشخاص و شرکت‌ها را ببیند. مالک همیشه همه را می‌بیند." /></h1>
+      <h1 className="w-fit">مجوز مشاهده <Info text="تعیین می‌کند هر کاربر کدام معاملات، کارت‌ها، اشخاص و شرکت‌ها را ببیند. مالک همیشه همه را می‌بیند." /></h1>
       {q.data.groups.map((g: any) => (
         <Card key={g.id}>
           <h2 className="mb-3 font-bold">{g.name}</h2>

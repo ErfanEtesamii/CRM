@@ -24,8 +24,8 @@ export default function MemberCard({ personId }: { personId: string }) {
   }
   if (q.isLoading) return <Card><ListSkeleton rows={3} /></Card>;
   if (!m) return (
-    <Card className="space-y-2 text-sm"><h2 className="font-medium">باشگاه مشتریان</h2><p className="text-hint">عضو باشگاه نیست.</p>
-      <Button variant="ghost" onClick={enroll}>عضویت در باشگاه</Button>{err && <p role="alert" className="text-danger">{err}</p>}</Card>);
+    <Card className="flex flex-wrap items-center justify-between gap-2 text-sm"><h2 className="font-bold">باشگاه</h2>
+      <Button variant="outline" size="sm" onClick={enroll}>عضویت</Button>{err && <p role="alert" className="text-danger">{err}</p>}</Card>);
   return (
     <Card className="space-y-2 text-sm">
       <div className="flex items-center gap-2"><h2 className="font-medium">باشگاه مشتریان</h2><Badge tone="brand">{m.tier.name}</Badge>{m.status !== "active" && <Badge tone="red">غیرفعال</Badge>}</div>

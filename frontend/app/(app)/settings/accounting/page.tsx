@@ -48,8 +48,8 @@ export default function Accounting() {
           </div>
           {v.provider === "hesabfa" && <div className="mt-4 space-y-3 text-sm">
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="کلید API" hint={d.has_key ? "ذخیره شده؛ برای تغییر دوباره وارد کنید" : "از حسابفا ← تنظیمات ← API"}>{(p) => <Input {...p} dir="ltr" type="password" autoComplete="off" value={v.api_key} onChange={(e) => setV({ ...v, api_key: e.target.value })} placeholder={d.has_key ? "••••••••" : ""} />}</Field>
-              <Field label="توکن ورود (loginToken)" hint={d.has_token ? "ذخیره شده" : undefined}>{(p) => <Input {...p} dir="ltr" type="password" autoComplete="off" value={v.login_token} onChange={(e) => setV({ ...v, login_token: e.target.value })} placeholder={d.has_token ? "••••••••" : ""} />}</Field>
+              <Field label="کلید API" hint="از حسابفا ← تنظیمات ← API" note={d.has_key ? "ذخیره شده" : undefined}>{(p) => <Input {...p} dir="ltr" type="password" autoComplete="off" value={v.api_key} onChange={(e) => setV({ ...v, api_key: e.target.value })} placeholder={d.has_key ? "••••••••" : ""} />}</Field>
+              <Field label="توکن ورود (loginToken)" note={d.has_token ? "ذخیره شده" : undefined}>{(p) => <Input {...p} dir="ltr" type="password" autoComplete="off" value={v.login_token} onChange={(e) => setV({ ...v, login_token: e.target.value })} placeholder={d.has_token ? "••••••••" : ""} />}</Field>
             </div>
             <label className="flex items-center gap-2"><Switch checked={v.auto_push} onChange={(x) => setV({ ...v, auto_push: x })} label="ارسال خودکار" /> ارسال خودکار هر فاکتور، همان لحظه‌ی صدور</label>
           </div>}
@@ -58,8 +58,7 @@ export default function Accounting() {
             <Button loading={save.isPending} onClick={() => save.mutate()}>ذخیره</Button>
           </div>
         </Card>
-        <Card title={<span className="flex items-center gap-2"><FileSpreadsheet size={16} aria-hidden /> خروجی برای سپیدار</span>} summary="دریافت فایل اکسل فاکتورها">
-          <p className="mb-3 text-sm text-hint">ردیف‌های فاکتورهای صادرشده با ستون‌های «ورود اطلاعات فاکتور فروش از اکسل» سپیدار. بازه را خالی بگذارید تا همه بیایند.</p>
+        <Card title={<span className="flex items-center gap-2"><FileSpreadsheet size={16} aria-hidden /> خروجی برای سپیدار</span>} summary="" tip="ردیف‌های فاکتورهای صادرشده با ستون‌های «ورود اطلاعات فاکتور فروش از اکسل» سپیدار. بازه را خالی بگذارید تا همه بیایند.">
           <div className="flex flex-wrap items-end gap-2">
             <Field label="از">{() => <JalaliDateInput ariaLabel="از تاریخ" className="w-36" value={range.start} onChange={(x) => setRange({ ...range, start: x })} clearable />}</Field>
             <Field label="تا">{() => <JalaliDateInput ariaLabel="تا تاریخ" className="w-36" value={range.end} onChange={(x) => setRange({ ...range, end: x })} clearable />}</Field>

@@ -130,7 +130,7 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
         </div>
       </header>
 
-      {person && <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line shadow-sm md:grid-cols-4">
+      {person && p.stats.orders_count > 0 && <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line shadow-sm md:grid-cols-4">
         {([["ارزش طول عمر", money(p.stats.ltv)], ["تعداد خرید", faDigits(p.stats.orders_count)], ["میانگین سفارش", money(p.stats.avg_order)],
           ["آخرین خرید", p.stats.last_purchase_at ? jDate(p.stats.last_purchase_at) : "ندارد"]] as const).map(([l, v]) =>
           <div key={l} className="bg-card px-4 py-3"><div className="text-xs text-hint">{l}</div><div className="mt-1 font-extrabold"><Num>{v}</Num></div></div>)}
@@ -164,17 +164,10 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
                   {a.postal_code && <span> کد پستی <span dir="ltr">{faDigits(a.postal_code)}</span></span>}</span></p>
               ))}
               <dl className="grid grid-cols-2 gap-x-2 gap-y-1.5 border-t border-line pt-3 text-xs">
-                <dt className="text-hint">کد اتوماتیک</dt><dd>{faDigits(p.auto_code)}</dd>
-                <dt className="text-hint">کد دستی</dt><dd>{p.manual_code ? faDigits(p.manual_code) : "—"}</dd>
-                {person && <><dt className="text-hint">تاریخ تولد</dt><dd>{p.birthday_jalali ?? "—"}</dd></>}
-                {person && p.name_raw && <><dt className="text-hint">نام در فروشگاه</dt><dd dir="ltr" className="text-right">{p.name_raw}</dd></>}
-                {!person && <><dt className="text-hint">شناسه ملی</dt><dd>{faDigits(p.national_id) || "—"}</dd>
-                  <dt className="text-hint">کد اقتصادی</dt><dd>{faDigits(p.economic_code) || "—"}</dd>
-                  <dt className="text-hint">صنعت</dt><dd>{p.industry ?? "—"}</dd></>}
-                <dt className="text-hint">ایجادکننده</dt><dd>{p.created_by ?? "سیستم"}</dd>
-                <dt className="text-hint">تاریخ ثبت</dt><dd>{jDate(p.created_at)}</dd>
-                {person && <><dt className="text-hint">کانال‌ها</dt><dd>{p.stats.channels.join("، ") || "—"}</dd>
-                  <dt className="text-hint">سگمنت</dt><dd>{p.stats.rfm_segment ?? "—"}</dd></>}
+                {([["کد", faDigits(p.auto_code)], ["کد دستی", p.manual_code && faDigits(p.manual_code)], ["تاریخ تولد", person && p.birthday_jalali], ["نام در فروشگاه", person && p.name_raw],
+                  ["شناسه ملی", !person && faDigits(p.national_id)], ["کد اقتصادی", !person && faDigits(p.economic_code)], ["صنعت", !person && p.industry], ["ایجادکننده", p.created_by],
+                  ["تاریخ ثبت", jDate(p.created_at)], ["کانال‌ها", person && p.stats.channels.join("، ")], ["سگمنت", person && p.stats.rfm_segment]] as [string, any][])
+                  .filter(([, v]) => v).map(([l, v]) => <Fragment key={l}><dt className="text-hint">{l}</dt><dd>{v}</dd></Fragment>)}
               </dl>
               {p.notes_summary && <p className="whitespace-pre-line break-words border-t border-line pt-3 text-xs">{p.notes_summary}</p>}
             </div>
@@ -211,7 +204,7 @@ export default function Profile({ entity, id }: { entity: Entity; id: string }) 
               {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
                 className={`rounded-md px-3 py-1 text-sm transition ${tab === k ? "bg-brand-soft font-bold text-brand" : "text-hint hover:text-text"}`}>{l}</button>)}
             </div>
-            {timeline.length === 0 && work.length === 0 ? <Empty title="چیزی برای نمایش نیست" hint="هنوز سابقه‌ای در این بخش ثبت نشده است." /> : (
+            {timeline.length === 0 && work.length === 0 ? <Empty title="چیزی برای نمایش نیست" tip="هنوز سابقه‌ای در این بخش ثبت نشده است." /> : (
               <ol className="space-y-3 text-sm">
                 {work.map((w) => w.node)}
                 {timeline.map((h: any) => (
@@ -240,9 +233,9 @@ function OpenItems({ entity, id }: { entity: Entity; id: string }) {
   const cases = useQuery({ queryKey: ["open-items", "case", id], queryFn: () => load("case") });
   return (
     <>
-      {([["معاملات جاری", "deals", deals, "معامله‌ی بازی نیست."], ["کارت‌های جاری", "cases", cases, "کارت بازی نیست."]] as const).map(([title, path, q, none]) => (
+      {([["معاملات جاری", "deals", deals], ["کارت‌های جاری", "cases", cases]] as const).map(([title, path, q]) => q.data?.total === 0 ? null : (
         <Card key={path} title={q.data?.total ? `${title} (${faDigits(q.data.total)})` : title}>
-          {q.isError ? <p className="text-sm text-hint">بارگیری نشد.</p> : !q.data ? <ListSkeleton rows={2} /> : q.data.items.length === 0 ? <p className="text-sm text-hint">{none}</p> :
+          {q.isError ? <p className="text-sm text-hint">بارگیری نشد.</p> : !q.data ? <ListSkeleton rows={2} /> :
             <div className="space-y-2">{q.data.items.map((x: any) => <Link key={x.id} href={`/${path}/${x.id}`} className="block rounded-lg border border-line p-3 text-sm transition hover:bg-ov">
               <div className="truncate font-bold">{x.title}</div>
               <div className="flex justify-between gap-2 text-xs text-hint"><span className="truncate">{x.stage}</span>{x.amount != null && <Num>{money(x.amount)}</Num>}</div></Link>)}</div>}

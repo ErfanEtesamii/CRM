@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Lock, Plus, ShieldCheck, Users as UsersIcon } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
-import { Avatar, Badge, Button, Card, Input, cn } from "@/components/ui";
+import { Avatar, Badge, Button, Card, Input, cn, Tip } from "@/components/ui";
 
 export default function RolesPage() {
   const qc = useQueryClient();
@@ -89,8 +89,7 @@ export default function RolesPage() {
                   <input type="checkbox" className="sr-only" disabled={isOwner} checked={on}
                     onChange={(e) => setChecked(e.target.checked ? [...checked, p.key] : checked.filter((k) => k !== p.key))} />
                   <span className="min-w-0">
-                    <span className="block font-bold">{p.label}</span>
-                    <span className="mt-0.5 block text-xs text-hint">{p.description}</span>
+                    <Tip passive text={p.description}>{p.label}</Tip>
                   </span>
                 </label>
               );

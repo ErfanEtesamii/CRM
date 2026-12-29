@@ -15,8 +15,28 @@ export type GlanceTile = {
 };
 export type GlanceGroup = { caption?: string; tiles: GlanceTile[] };
 
-/** One strip of figures. Ink stays neutral; only danger/warning figures that are not zero take a colour. */
-export function StatStrip({ tiles }: { tiles: GlanceTile[] }) {
+/** Figures as plain words next to the title. A figure that is zero says nothing, so it is left out. */
+export function StatLine({ tiles }: { tiles: GlanceTile[] }) {
+  const live = tiles.filter((t) => !t.zero || t.selected);
+  if (!live.length) return null;
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-sm text-hint">
+      {live.map((t, i) => {
+        const body = <>{t.label} <span className={cn("num font-bold", t.selected ? "text-brand" : t.tone === "danger" ? "text-danger" : "text-text")}>{t.value}</span>{t.hint && <span className="text-xs"> {t.hint}</span>}</>;
+        const cls = cn("whitespace-nowrap", (t.href || t.onClick) && "transition hover:text-text", t.selected && "text-brand underline underline-offset-8");
+        const k = `${t.label}${i}`;
+        if (t.href) return <Link key={k} href={t.href} className={cls} data-testid={t.testId}>{body}</Link>;
+        if (t.onClick) return <button key={k} type="button" onClick={t.onClick} aria-pressed={t.selected} className={cls} data-testid={t.testId}>{body}</button>;
+        return <span key={k} className={cls} data-testid={t.testId}>{body}</span>;
+      })}
+    </div>
+  );
+}
+
+/** For dashboards only, where the figures are the content: one strip. Ink stays neutral; only danger/warning figures that are not zero take a colour. */
+export function StatStrip({ tiles: all }: { tiles: GlanceTile[] }) {
+  const tiles = all.filter((t) => !t.zero || t.selected);
+  if (!tiles.length) return null;
   return (
     <div className="flex overflow-x-auto rounded-xl border border-line bg-card">
       {tiles.map((t, i) => {
@@ -37,16 +57,16 @@ export function StatStrip({ tiles }: { tiles: GlanceTile[] }) {
   );
 }
 
-export function Glance({ title, description, tags, actions, range, groups, className }: {
-  title: ReactNode; description?: ReactNode; icon?: LucideIcon; tags?: ReactNode; actions?: ReactNode; range?: ReactNode;
+export function Glance({ title, description, tags, actions, range, groups, strip, className }: {
+  title: ReactNode; description?: string; /** dashboards: show the figures as a strip */ strip?: boolean; icon?: LucideIcon; tags?: ReactNode; actions?: ReactNode; range?: ReactNode;
   groups: GlanceGroup[]; className?: string;
 }) {
   const tiles = groups.flatMap((g) => g.tiles);
   return (
     <div className={cn("space-y-4", className)}>
-      <PageHeader className="mb-0" title={title} description={description} actions={(tags || actions) ? <>{tags}{actions}</> : undefined} />
+      <PageHeader className="mb-0" title={title} description={description} note={!strip && tiles.some((t) => !t.zero || t.selected) ? <StatLine tiles={tiles} /> : undefined} actions={(tags || actions) ? <>{tags}{actions}</> : undefined} />
       {range && <div className="flex flex-wrap items-center gap-2">{range}</div>}
-      {tiles.length > 0 && <StatStrip tiles={tiles} />}
+      {strip && tiles.length > 0 && <StatStrip tiles={tiles} />}
     </div>
   );
 }

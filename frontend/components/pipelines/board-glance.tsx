@@ -6,7 +6,7 @@ import { AlertTriangle, CircleDollarSign, Clock3, Hourglass, Scale, ThumbsDown, 
 import { api } from "@/lib/api";
 import { displayToman, faDigits } from "@/lib/fa";
 import type { Kind, Quick } from "@/lib/pipelines";
-import { StatStrip } from "@/components/ui/glance";
+import { StatLine } from "@/components/ui/glance";
 
 /** «۱۵٫۲ میلیون تومان»: short amounts for tiles, in the app's display currency */
 export function shortMoney(rials: number): string {
@@ -29,7 +29,7 @@ export default function BoardGlance({ kind, pipelineId, quick, setQuick, refresh
 }) {
   const g = useQuery<any>({ queryKey: ["board-glance", pipelineId, refreshKey], queryFn: () => api(`/pipelines/${pipelineId}/glance`) });
   const d = g.data;
-  if (!d) return <div className="h-[58px] rounded-2xl skeleton" aria-hidden />;
+  if (!d) return <div className="h-5" aria-hidden />;
   const flip = (k: keyof Quick) => setQuick({ ...quick, [k]: !quick[k] });
   const deal = kind === "deal";
   const tiles: T[] = [
@@ -43,6 +43,6 @@ export default function BoardGlance({ kind, pipelineId, quick, setQuick, refresh
     { key: "st", label: "راکد", value: d.stagnant, icon: Hourglass, tone: "text-warning", on: !!quick.stagnant, onClick: () => flip("stagnant") },
     { key: "rt", label: "فاسد", value: d.rotten, icon: Wind, tone: "text-danger", on: !!quick.rotten, onClick: () => flip("rotten") },
   ];
-  return <StatStrip tiles={tiles.map((t) => ({ label: t.label, value: t.value === -1 ? t.hint : faDigits(t.value), hint: t.value === -1 ? undefined : t.hint, zero: t.value === 0,
-    tone: t.tone === "text-danger" ? "danger" : t.tone === "text-warning" ? "warning" : "neutral", onClick: t.onClick, selected: t.on }))} />;
+  return <StatLine tiles={tiles.map((t) => ({ label: t.label, value: t.value === -1 ? t.hint : faDigits(t.value), hint: t.value === -1 ? undefined : t.hint, zero: t.value === 0,
+    tone: t.key === "od" ? "danger" : "neutral", onClick: t.onClick, selected: t.on }))} />;
 }

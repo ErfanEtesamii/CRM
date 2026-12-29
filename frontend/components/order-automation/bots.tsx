@@ -25,7 +25,7 @@ export default function Messenger({ name, title, value, save }: { name: "telegra
     setFound((list) => (list ?? []).filter((y) => y.id !== c.id));
   }
   return (
-    <Card title={title} className="space-y-3"
+    <Card tip="اول ذخیره کنید، بعد آزمایش کنید. برای یافتن شناسه‌ها، اتوماسیون باید متوقف باشد." title={title} className="space-y-3"
       summary={!value.enabled ? (value.has_token ? "توکن ثبت شده، ارسال خاموش" : "هنوز وصل نشده") : `روشن، ${faDigits(value.chats.length)} گیرنده`}>
       <Toggle label={`ارسال پیام‌ها به ${title}`} checked={v.enabled} onChange={(enabled) => setV({ ...v, enabled })} />
       <Text label="توکن ربات" type="password" value={v.token} placeholder={value.has_token ? "ثبت شده، برای تغییر بنویسید" : ""} onChange={(token) => setV({ ...v, token })} />
@@ -49,7 +49,6 @@ export default function Messenger({ name, title, value, save }: { name: "telegra
         <ul className="space-y-1">{found.map((c) => <li key={c.id} className="flex items-center justify-between gap-2 rounded-xl bg-ov px-3 py-2 text-sm"><span>{c.name} <span dir="ltr" className="text-hint">{c.id}</span></span><Button size="sm" variant="secondary" onClick={() => add(c)}>افزودن</Button></li>)}</ul>
       ))}
       {results && <ul className="space-y-1 text-sm">{results.map((r) => <li key={r.id} className={r.ok ? "text-success" : "text-danger"}>{r.name || r.id}: {r.ok ? "رسید" : r.error}</li>)}</ul>}
-      <p className="text-xs text-hint">اول ذخیره کنید، بعد آزمایش کنید. برای یافتن شناسه‌ها، اتوماسیون باید متوقف باشد.</p>
     </Card>
   );
 }

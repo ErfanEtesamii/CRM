@@ -2,7 +2,7 @@
 // «فیلتر سریع» panel (SPEC 4.2.3): tabs فیلترها / مسئول; maps to the shared filter engine on the server.
 import { useState } from "react";
 import { X } from "lucide-react";
-import { Button, cn, Select } from "@/components/ui";
+import { Button, cn, Select, Info } from "@/components/ui";
 import { useLookup, useUsers, type Kind, type Quick } from "@/lib/pipelines";
 
 const CREATED = [["", "هر زمان"], ["7", "یک هفته اخیر"], ["14", "دو هفته اخیر"], ["30", "یک ماه اخیر"], ["90", "سه ماه اخیر"], ["180", "شش ماه اخیر"]];
@@ -61,13 +61,12 @@ export default function QuickFilter({ kind, value, onChange, onClose, onAdvanced
             </Select>
           </div>
           <div>
-            <p className="mb-1 text-hint">نوع</p>
+            <p className="mb-1 text-hint">نوع<Info text="در نمای کاریز فقط موارد جاری نمایش داده می‌شوند." /></p>
             <div className="flex gap-3">
               {statuses.map(([v, l]) => (
                 <label key={v} className="flex items-center gap-1"><input type="checkbox" checked={!!value.status?.includes(v)} onChange={() => toggle("status", v)} /> {l}</label>
               ))}
             </div>
-            <p className="mt-1 text-xs text-hint">در نمای کاریز فقط موارد جاری نمایش داده می‌شوند.</p>
           </div>
           <label className="flex items-center gap-2"><input type="checkbox" checked={!!value.no_activity} onChange={(e) => set("no_activity", e.target.checked)} /> {kind === "deal" ? "معاملاتی" : "کارت‌هایی"} که فعالیتی روی آن‌ها نیست</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={!!value.rotten} onChange={(e) => set("rotten", e.target.checked)} /> نمایش {kind === "deal" ? "معاملات" : "کارت‌های"} فاسد شده</label>

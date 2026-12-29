@@ -46,7 +46,7 @@ export default function BotsSettings() {
           <span className="text-xs text-hint">{c.topics.map((x: string) => topics[x] ?? x).join("، ")}</span><span className="flex-1" />
           <Button size="sm" variant="ghost" onClick={() => test(c)}><Send size={14} aria-hidden />آزمایش</Button><Button size="sm" variant="ghost" onClick={() => del(c)} aria-label="حذف"><Trash2 size={14} aria-hidden /></Button>
         </div>))}
-      {!ch.isError && (ch.data ?? []).length === 0 && <Empty title="هنوز کانالی ثبت نشده" hint="از فرم کناری یک کانال یا گروه اضافه کنید." />}
+      {!ch.isError && (ch.data ?? []).length === 0 && <Empty title="هنوز کانالی ثبت نشده" tip="از فرم کناری یک کانال یا گروه اضافه کنید." />}
       </Card>
       <Card title="افزودن کانال" className="grid gap-3">
         <div><Label>نام</Label><Input aria-label="نام کانال" value={n.name} onChange={(e) => setN({ ...n, name: e.target.value })} /></div>

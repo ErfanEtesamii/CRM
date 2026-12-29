@@ -134,8 +134,7 @@ function Compat({ ok, bad }: P) {
   async function revoke(id: string) { try { await api(`/sync/compat-tokens/${id}`, { method: "DELETE" }); qc.invalidateQueries({ queryKey: ["compat-tokens"] }); ok("کلید باطل شد"); } catch (e) { bad(e); } }
   return (
     <div className="space-y-3">
-      <p className="text-xs text-hint">سرویس Order Sync فعلی فقط نشانی پایه را به <span dir="ltr">/api/v1/didar-compat</span> و کلید را به کلید زیر تغییر می‌دهد.</p>
-      <div className="flex gap-2"><Input aria-label="نام کلید" placeholder="نام کلید" value={name} onChange={(e) => setName(e.target.value)} /><Button onClick={create} disabled={!name.trim()}>ساخت کلید</Button></div>
+      <div className="flex gap-2"><Input title="در Order Sync فقط نشانی پایه را به ‎/api/v1/didar-compat و کلید را به کلید زیر تغییر دهید" aria-label="نام کلید" placeholder="نام کلید" value={name} onChange={(e) => setName(e.target.value)} /><Button onClick={create} disabled={!name.trim()}>ساخت کلید</Button></div>
       {shown && <p className="rounded-xl bg-warning-soft p-3 text-sm">کلید (فقط همین یک بار): <b dir="ltr" className="font-mono">{shown}</b></p>}
       {(tokens.data ?? []).map((t) => <div key={t.id} className="flex items-center gap-3 rounded-2xl border border-line bg-card p-3 shadow-sm text-sm"><span className="flex-1">{t.name}</span><Badge tone={t.active ? "green" : "stone"}>{t.active ? "فعال" : "باطل"}</Badge><span className="text-xs">{fmt(t.last_used_at)}</span>{t.active && <Button variant="outline" size="sm" onClick={() => revoke(t.id)}>ابطال</Button>}</div>)}
       <h2 className="pt-3 text-base font-extrabold">آخرین فراخوانی‌ها</h2>

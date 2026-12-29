@@ -33,7 +33,7 @@ export default function SmsSettings({ s, save }: { s: any; save: Save }) {
       </Card>
       <Card title="پیامک ۱ به مشتری (سیم‌کارت شرکت)" className="space-y-3"
         summary={!s.customer_sms.enabled ? "خاموش" : `روشن، ${s.customer_sms.mode === "auto" ? "خودکار" : "دستی"}${s.customer_sms.dry_run ? "، آزمایشی" : ""}`}>
-        <Toggle label="فعال" hint="تا وقتی سرویس قدیمی روی سرور روشن است فعال نکنید تا مشتری دو پیامک نگیرد." checked={c.enabled} onChange={(enabled) => set({ enabled })} />
+        <Toggle label="فعال" warn="تا وقتی سرویس قدیمی روی سرور روشن است فعال نکنید تا مشتری دو پیامک نگیرد." checked={c.enabled} onChange={(enabled) => set({ enabled })} />
         <Toggle label="آزمایشی (بدون ارسال واقعی)" checked={c.dry_run} onChange={(dry_run) => set({ dry_run })} />
         <Toggle label="تأیید پیش از ارسال دستی" checked={c.confirm} onChange={(confirm) => set({ confirm })} />
         <div className="grid gap-2 sm:grid-cols-2">

@@ -1,7 +1,7 @@
 "use client";
 // Small pieces shared by the order-automation tabs: source colours, stat tiles, toggles and form fields.
 import type { LucideIcon } from "lucide-react";
-import { Input, Switch, cn } from "@/components/ui";
+import { Input, Switch, Tip, cn } from "@/components/ui";
 
 export const SOURCE_COLORS: Record<string, string> = {
   farazhonar: "var(--accent)", digikala: "var(--red-solid)", digikala2: "var(--orange)", digikala_warehouse: "var(--brand)",
@@ -37,11 +37,11 @@ export function Stat({ icon: I, label, value, hint, tone = "brand", onClick }: {
 
 export type Save = (patch: Record<string, unknown>) => Promise<boolean>;
 
-export function Toggle({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }) {
+export function Toggle({ label, hint, warn, checked, onChange }: { label: string; hint?: string; /** stays visible */ warn?: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <div className="flex items-start gap-3 rounded-xl bg-ov px-3 py-2">
+    <div className="flex items-center gap-3 py-1">
       <Switch label={label} checked={checked} onChange={onChange} />
-      <span className="text-sm"><b className="block font-medium">{label}</b>{hint && <span className="text-xs text-hint">{hint}</span>}</span>
+      <span className="text-sm"><Tip passive text={hint}>{label}</Tip>{warn && <span className="block text-xs text-warning">{warn}</span>}</span>
     </div>
   );
 }

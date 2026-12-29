@@ -73,8 +73,7 @@ export default function Customize({ s, tabs, save }: { s: any; tabs: [string, st
         <Card title="سفارش‌ها: اطلاعات هر ردیف" summary={ui.hidden_order_fields.length ? `${faDigits(ui.hidden_order_fields.length)} مورد خاموش` : "همه روشن"}><Switches items={ORDER_FIELDS} hidden={ui.hidden_order_fields} onChange={(h) => set("hidden_order_fields", h)} /></Card>
       </div>
 
-      <Card title="فعالیت‌های پیگیری هر سفارش" summary={custom.length ? `${faDigits(custom.length)} فعالیت اضافه` : "فعالیت‌های استاندارد"}>
-        <p className="text-xs text-hint">روی سفارش‌های تازه اعمال می‌شود. عنوان خالی یعنی همان نام اصلی. «جابه‌جایی» ساعت موعد را جلو (مثبت) یا عقب (منفی) می‌برد.</p>
+      <Card tip="روی سفارش‌های تازه اعمال می‌شود. عنوان خالی یعنی همان نام اصلی. «جابه‌جایی» ساعت موعد را جلو (مثبت) یا عقب (منفی) می‌برد." title="فعالیت‌های پیگیری هر سفارش" summary={custom.length ? `${faDigits(custom.length)} فعالیت اضافه` : "فعالیت‌های استاندارد"}>
         <ul className="space-y-2">{FOLLOWUPS.map(([key, name]) => (
           <li key={key} className="grid items-center gap-2 rounded-xl bg-ov p-2 sm:grid-cols-[auto_9rem_minmax(0,1fr)_8rem]">
             <Switch label={name} checked={rule(key).enabled} onChange={(enabled) => setRule(key, { enabled })} />

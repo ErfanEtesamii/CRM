@@ -37,7 +37,6 @@ export default function Surveys() {
         <div className={cn("grid items-start gap-4", !!r?.staff?.length && "lg:grid-cols-[minmax(0,1fr)_360px]")}>
           <Panel>
             {list.data.map((s) => <SurveyCard key={s.id} s={s} onEdit={() => setEdit({ ...s, thank_you: s.thank_you ?? "", sms_text: s.sms_text ?? "" })} onOpen={() => setRes(s)} />)}
-            {!!r && !r.staff?.length && <p className="px-4 py-2.5 text-xs text-hint">هنوز امتیازی به همکاران داده نشده است.</p>}
           </Panel>
           {!!r?.staff?.length && <Card title="امتیاز همکاران">
             {(

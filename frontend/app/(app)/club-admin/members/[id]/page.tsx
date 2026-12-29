@@ -130,7 +130,7 @@ export default function MemberPage({ params }: { params: Promise<{ id: string }>
               <div className="space-y-2">{deals.slice(0, shown).map((d) => <Order key={d.id} d={d} />)}
                 {deals.length > shown && <Button variant="secondary" className="w-full" onClick={() => setShown(shown + PAGE)}>نمایش سفارش‌های بیشتر</Button>}</div>)}
 
-            {tab === "points" && (m.ledger.length === 0 ? <Empty title="هنوز امتیازی ثبت نشده است" hint="امتیاز خریدها بعد از ثبت، اینجا دیده می‌شود." icon={<Sparkles size={22} />} /> :
+            {tab === "points" && (m.ledger.length === 0 ? <Empty title="هنوز امتیازی ثبت نشده است" tip="امتیاز خریدها بعد از ثبت، اینجا دیده می‌شود." icon={<Sparkles size={22} />} /> :
               <ul className="divide-y divide-line">{m.ledger.map((r: any, i: number) => <li key={i} className="flex items-center gap-3 py-3">
                 <span dir="ltr" className={cn("w-20 shrink-0 rounded-md py-1 text-center text-sm font-extrabold", r.points > 0 ? "bg-success-soft text-success" : "bg-danger-soft text-danger")}>{r.points > 0 ? "+" : ""}{faDigits(r.points)}</span>
                 <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{r.note ?? r.label}</div>

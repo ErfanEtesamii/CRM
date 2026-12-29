@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageSquareQuote, Plus, Trash2 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, toAsciiDigits } from "@/lib/fa";
-import { Button, Card, Input, Select, Switch } from "@/components/ui";
+import { Button, Card, Input, Select, Switch, Info } from "@/components/ui";
 import { PageHeader } from "@/components/ui/page-header";
 import TypeIcon, { ICON_NAMES } from "@/components/activities/type-icon";
 
@@ -29,10 +29,10 @@ export default function ActivityTypesPage() {
       <PageHeader title="انواع فعالیت و یادداشت‌های آماده" description="نوع فعالیت‌هایی که تیم ثبت می‌کند (تماس، جلسه، پیگیری…) و متن‌های آماده برای یادداشت سریع." />
       {msg && <p role="status" className={`rounded-lg px-4 py-3 text-sm ${msg.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger"}`}>{msg.text}</p>}
 
-      <Card title="انواع فعالیت" footer={<p className="text-xs leading-6 text-hint">«ارتباط با مشتری» یعنی انجام این فعالیت، پیگیری دوره‌ای شخص را از نو تنظیم می‌کند و معامله را از حالت فاسد خارج می‌کند.</p>}>
+      <Card title="انواع فعالیت">
         <div className="overflow-x-auto rounded-xl border border-line">
           <table className="w-full text-sm">
-            <thead className="bg-card2 text-right text-xs text-hint"><tr><th className={TH}>آیکن</th><th className={TH}>نام</th><th className={TH}>مدت پیش‌فرض (دقیقه)</th><th className={TH}>ارتباط با مشتری</th><th className={TH}>نمایش در فرم</th><th className={TH}>فعال</th></tr></thead>
+            <thead className="bg-card2 text-right text-xs text-hint"><tr><th className={TH}>آیکن</th><th className={TH}>نام</th><th className={TH}>مدت پیش‌فرض (دقیقه)</th><th className={TH}>ارتباط با مشتری<Info text="«ارتباط با مشتری» یعنی انجام این فعالیت، پیگیری دوره‌ای شخص را از نو تنظیم می‌کند و معامله را از حالت فاسد خارج می‌کند." /></th><th className={TH}>نمایش در فرم</th><th className={TH}>فعال</th></tr></thead>
             <tbody>
               {list.map((t: any) => (
                 <tr key={t.id} className={`border-t border-line transition hover:bg-ov ${t.active ? "" : "opacity-60"}`}>

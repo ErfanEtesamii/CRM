@@ -154,7 +154,6 @@ function Cadences({ ok, bad }: P) {
   );
   return (
     <div className="space-y-3">
-      <p className="text-xs text-hint">اتصال کادنس به مرحله از ویرایشگر قیف انجام می‌شود (PUT /stages/{"{id}"}/cadence).</p>
       <Button onClick={() => setEdit({ name: "", steps: [] })}>کادنس جدید</Button>
       {(list.data ?? []).map((c) => (
         <div key={c.id} className="flex items-center gap-3 rounded-2xl border border-line bg-card p-4 shadow-sm">

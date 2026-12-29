@@ -60,13 +60,12 @@ export default function BillingSettingsPage() {
           <label>مهر و امضا <input type="file" accept="image/png,image/jpeg" aria-label="مهر و امضا" onChange={(e) => img("stamp", e.target.files?.[0])} /></label>
         </div>
       </Card>
-      <Card title="واحد نمایش مبالغ" summary={f.display_currency === "rial" ? "ریال" : "تومان"}>
+      <Card tip="فاکتور و پیش‌فاکتور چاپی مستقل از این تنظیم، با واحد ارز خودشان نمایش داده می‌شوند." title="واحد نمایش مبالغ" summary={f.display_currency === "rial" ? "ریال" : "تومان"}>
         <label className="block text-sm">واحد نمایش روی همه صفحه‌ها (کاریز، لیست‌ها، داشبورد، باشگاه…)
           <Select className="w-44" value={f.display_currency ?? "toman"} onChange={(e) => set("display_currency", e.target.value)} aria-label="واحد نمایش">
             <option value="toman">تومان</option>
             <option value="rial">ریال</option>
           </Select></label>
-        <p className="text-xs text-hint">فاکتور و پیش‌فاکتور چاپی مستقل از این تنظیم، با واحد ارز خودشان نمایش داده می‌شوند.</p>
       </Card>
       <Card title="قواعد پیش‌فاکتور و تخفیف" summary={`مالیات ${faDigits(f.default_tax_percent ?? 0)}٪، اعتبار پیش‌فاکتور ${faDigits(f.quote_valid_days ?? 0)} روز`}>
         <div className="grid gap-3 md:grid-cols-4">
@@ -95,12 +94,11 @@ export default function BillingSettingsPage() {
             </Select></div>
         )}
       </Card>
-      <Card title="درگاه پرداخت آنلاین" summary={f.gateway_driver ? ({ mock: "درگاه آزمایشی", zarinpal: "زرین‌پال", idpay: "آیدی‌پی" } as Record<string, string>)[f.gateway_driver] ?? f.gateway_driver : "بدون درگاه"}>
+      <Card tip="کلیدها بعد از ذخیره فقط به‌صورت ماسک‌شده نمایش داده می‌شوند. اتصال واقعی درگاه در بخش استقرار انجام می‌شود." title="درگاه پرداخت آنلاین" summary={f.gateway_driver ? ({ mock: "درگاه آزمایشی", zarinpal: "زرین‌پال", idpay: "آیدی‌پی" } as Record<string, string>)[f.gateway_driver] ?? f.gateway_driver : "بدون درگاه"}>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <Select value={f.gateway_driver ?? ""} onChange={(e) => set("gateway_driver", e.target.value)} aria-label="درگاه"><option value="">بدون درگاه</option><option value="mock">درگاه آزمایشی (Mock)</option><option value="zarinpal">زرین‌پال</option><option value="idpay">آیدی‌پی</option></Select>
           {["zarinpal", "idpay"].includes(f.gateway_driver) && <Input className="w-64" dir="ltr" placeholder="کد پذیرنده" value={f.gateway_config?.merchant_id ?? ""} onChange={(e) => set("gateway_config", { ...f.gateway_config, merchant_id: e.target.value })} aria-label="کد پذیرنده درگاه" />}
         </div>
-        <p className="text-xs text-hint">کلیدها بعد از ذخیره فقط به‌صورت ماسک‌شده نمایش داده می‌شوند. اتصال واقعی درگاه در بخش استقرار انجام می‌شود.</p>
       </Card>
       <Card title="قالب چاپ" summary={f.template_html && f.template_html !== f.default_template ? "قالب سفارشی" : "قالب پیش‌فرض"}>
         <p className="text-xs text-hint">جایگزین‌ها: {Object.keys(f.placeholders ?? {}).map((k) => `{{${k}}}`).join("  ")}</p>

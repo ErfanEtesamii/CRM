@@ -8,12 +8,12 @@ export type NavGroup = { key: string; label: string; items: NavItem[] };
 // Every existing route is still reachable; settings pages live under the /settings hub.
 export const NAV_GROUPS: NavGroup[] = [
   { key: "main", label: "", items: [
-    { href: "/", label: "امروز", icon: Home, },
-    { href: "/deals", label: "فروش", icon: Handshake, match: ["/deals", "/forecast"] },
-    { href: "/people", label: "مشتریان", icon: Contact, match: ["/people", "/companies", "/settings/club"] },
+    { href: "/", label: "امروز", icon: Home, match: ["/", ...hubPaths("today")] },
+    { href: "/deals", label: "فروش", icon: Handshake, match: ["/forecast", ...hubPaths("sales")] },
+    { href: "/people", label: "مشتریان", icon: Contact, match: ["/companies", ...hubPaths("customers")] },
     { href: "/order-automation", label: "سفارش‌ها", icon: PackageCheck },
     { href: "/sms", label: "پیامک", icon: MessageSquare, match: ["/sms", "/settings/sms"] },
-    { href: "/tickets", label: "پشتیبانی", icon: LifeBuoy, },
+    { href: "/tickets", label: "پشتیبانی", icon: LifeBuoy, match: hubPaths("support") },
     { href: "/analytics", label: "گزارش‌ها", icon: BarChart3, match: ["/analytics"] },
     { href: "/settings", label: "تنظیمات", icon: Settings, match: ["/settings", "/pipelines"] },
   ] },

@@ -134,30 +134,28 @@ function PeopleList() {
       <Glance title="اشخاص و شرکت‌ها" description="مخاطبان، سازمان‌ها و گروه‌بندی آن‌ها." icon={entity === "person" ? Users : Building2}
         actions={<><Button variant="outline" onClick={exportNow}>خروجی اکسل</Button><Button onClick={() => setCreate(true)}><Plus size={16} /> {entity === "person" ? "شخص جدید" : "شرکت جدید"}</Button></>}
         groups={list.data ? [{ caption: entity === "person" ? "اشخاص" : "شرکت‌ها", tiles: [
-          { label: entity === "person" ? "شخص" : "شرکت", value: <Num>{faDigits(st.total ?? list.data.total ?? 0)}</Num>, icon: entity === "person" ? Users : Building2, tone: "brand", zero: !(st.total ?? list.data.total) },
           { label: "جدید ۳۰ روز", value: <Num>{faDigits(st.new_month ?? 0)}</Num>, icon: UserPlus, tone: "success", zero: !st.new_month },
           { label: "VIP", value: <Num>{faDigits(st.vip ?? 0)}</Num>, icon: Star, tone: "warning", zero: !st.vip },
           { label: "بی‌مسئول", value: <Num>{faDigits(st.no_owner ?? 0)}</Num>, icon: UserX, tone: "danger", zero: !st.no_owner },
           { label: "مال من", value: <Num>{faDigits(st.mine ?? 0)}</Num>, icon: UserCheck, tone: "info", zero: !st.mine },
-          { label: "گروه", value: <Num>{faDigits(Array.isArray(groups.data) ? groups.data.length : 0)}</Num>, icon: UsersRound, tone: "neutral", zero: !(Array.isArray(groups.data) && groups.data.length) },
         ] }] : []} />
       <Panel>
       <Toolbar>
         <SegTabs items={[{ key: "person", label: "اشخاص", icon: Users }, { key: "company", label: "شرکت‌ها", icon: Building2 }]}
           value={entity} onChange={(e) => router.push(e === "person" ? "/people" : "/people?tab=companies")} />
-        <SearchInput className="min-w-[14rem] flex-1" placeholder="جستجو با نام، موبایل، کد…" value={q} aria-label="جستجو در فهرست"
+        <SearchInput className="min-w-[14rem] flex-1" placeholder="جستجو" title="نام، موبایل یا کد" value={q} aria-label="جستجو در فهرست"
           onChange={(e) => { setQ(e.target.value); setPage(1); }} onClear={() => { setQ(""); setPage(1); }} />
         <Select className="w-40" value={group} onChange={(e) => { setGroup(e.target.value); setPage(1); }} aria-label="گروه">
           <option value="">همه گروه‌ها</option>
           {(groups.data ?? []).map((g: any) => <option key={g.id} value={g.id}>{g.name} ({faDigits(g.count)})</option>)}
         </Select>
-        <Select className="w-44" value="" aria-label="نماهای ذخیره‌شده" onChange={(e) => {
+        {(views.data ?? []).length > 0 && <Select className="w-44" value="" aria-label="نماهای ذخیره‌شده" onChange={(e) => {
           const v = (views.data ?? []).find((x: any) => String(x.id) === e.target.value);
           if (v) { setFilter(v.filter?.op ? v.filter : emptyFilter); if (v.columns?.length) setCols(v.columns); setPage(1); }
         }}>
           <option value="">نماهای ذخیره‌شده</option>
           {(views.data ?? []).map((v: any) => <option key={v.id} value={v.id}>{v.name}</option>)}
-        </Select>
+        </Select>}
         <Button variant={activeFilter || showFilter ? "secondary" : "outline"} onClick={() => setShowFilter((x) => !x)}><Filter size={16} /> فیلتر پیشرفته{activeFilter ? ` (${faDigits(filter.items.length)})` : ""}</Button>
         <Button variant="outline" className="px-3" onClick={() => setColsOpen(true)} aria-label="ستون‌ها" title="ستون‌ها"><Columns3 size={16} /></Button>
       </Toolbar>
@@ -190,8 +188,8 @@ function PeopleList() {
       <section>
         {list.isError ? <ErrorState onRetry={() => list.refetch()} /> : list.isLoading ? <div className="p-4"><ListSkeleton rows={8} /></div> : items.length === 0 ? (
           q || group || activeFilter
-            ? <Empty title="موردی پیدا نشد" hint="عبارت جستجو، گروه یا فیلتر را تغییر دهید." />
-            : <Empty title={entity === "person" ? "هنوز شخصی اینجا نیست" : "هنوز شرکتی اینجا نیست"} hint="با دکمه بالا اضافه کنید یا از «تنظیمات › ورود اطلاعات» فایل اکسل بارگذاری کنید." />
+            ? <Empty title="موردی پیدا نشد" tip="عبارت جستجو، گروه یا فیلتر را تغییر دهید." />
+            : <Empty title={entity === "person" ? "هنوز شخصی اینجا نیست" : "هنوز شرکتی اینجا نیست"} tip="با دکمه بالا اضافه کنید یا از «تنظیمات › ورود اطلاعات» فایل اکسل بارگذاری کنید." />
         ) : (
           <div className="overflow-x-auto px-2">
             <table className="w-full text-sm">

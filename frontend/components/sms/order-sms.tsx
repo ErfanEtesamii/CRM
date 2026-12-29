@@ -76,7 +76,7 @@ export default function OrderSms() {
         {on("retry") && <Button variant="outline" disabled={!live || running || c.unconfirmed === 0} onClick={() => confirm(`اول در گوشی مطمئن شوید این ${faDigits(c.unconfirmed)} پیام ارسال نشده‌اند، وگرنه مشتری دو پیامک می‌گیرد. به صف برگردند؟`) && send("retry")}><RotateCcw size={16} aria-hidden /> ارسال مجدد تأییدنشده‌ها</Button>}
         {on("clear") && <Button variant="ghost" disabled={!live || running || c.pending === 0} onClick={() => confirm(`${faDigits(c.pending)} پیام از صف حذف شود؟ هیچ‌کدام برای مشتری ارسال نمی‌شود.`) && send("clear")}><ListX size={16} aria-hidden /> خالی کردن صف</Button>}
       </div>
-      {s.mode !== "manual" && <p className="text-sm text-hint">حالت «خودکار» است: پیام‌ها سر وقتشان خودشان ارسال می‌شوند.</p>}
+      {s.mode !== "manual" && <p className="text-sm text-hint">ارسال خودکار روشن است.</p>}
 
       <Card title="صف پیامک" className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -120,9 +120,8 @@ export default function OrderSms() {
           </div>
         </div>
       </Modal>
-      <Modal open={dialog === "demo"} onClose={() => setDialog("")} title="دموی پیامک اول">
+      <Modal open={dialog === "demo"} onClose={() => setDialog("")} title="دموی پیامک اول" tip="همان متنی که مشتری می‌گیرد، به شماره‌ی دلخواه شما ارسال می‌شود (بیرون از صف).">
         <form className="space-y-3" onSubmit={async (e) => { e.preventDefault(); if (await send("demo", demo)) setDialog(""); }}>
-          <p className="text-sm text-hint">همان متنی که مشتری می‌گیرد، به شماره‌ی دلخواه شما ارسال می‌شود (بیرون از صف).</p>
           <Text label="شماره‌ی موبایل" value={demo.phone} placeholder={s.test_phone || "09121234567"} onChange={(phone) => setDemo({ ...demo, phone })} />
           <Text rtl label="اسم (اختیاری)" value={demo.name} onChange={(name) => setDemo({ ...demo, name })} />
           <Button type="submit" loading={busy === "demo"} disabled={!demo.phone.trim()}>ارسال دمو</Button>

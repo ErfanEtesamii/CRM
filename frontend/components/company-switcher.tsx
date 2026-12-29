@@ -43,7 +43,6 @@ export default function CompanySwitcher({ collapsed }: { collapsed?: boolean }) 
         {!collapsed && (
           <div className="min-w-0 flex-1 leading-tight">
             <div className="truncate text-base font-extrabold text-rail-fg">{name}</div>
-            <div className="truncate text-[11px] text-rail-text opacity-70">مدیریت ارتباط با مشتری</div>
           </div>
         )}
         {!collapsed && multi && <ChevronsUpDown size={15} className="shrink-0 text-rail-text opacity-60" />}

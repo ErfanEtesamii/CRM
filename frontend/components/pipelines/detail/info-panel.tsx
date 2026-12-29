@@ -55,7 +55,7 @@ export default function InfoPanel({ it, kind, tags, sources, users, patch, onOpe
         </Select>
       </Field>
       <Field label="توضیحات"><Description text={it.description} onSave={(v) => patch({ description: v })} /></Field>
-      <div className="flex items-center gap-2 text-xs text-hint"><HealthIcons h={it.health} /> {it.health.no_next && "فعالیت بعدی ندارد"}</div>
+      <div className="flex items-center gap-2 text-xs text-hint"><HealthIcons h={it.health} /></div>
       <Field label="شیوه آشنایی">
         <Select className="w-full" value={it.source_id ?? ""} aria-label="شیوه آشنایی" onChange={(e) => patch({ source_id: e.target.value || null })}>
           <option value="">—</option>

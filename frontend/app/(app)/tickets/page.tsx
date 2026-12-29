@@ -27,13 +27,12 @@ export default function Tickets() {
         groups={[
           ...(rep.data ? [{ caption: "۳۰ روز اخیر", tiles: [
             { label: "تیکت", value: <Num>{faDigits(rep.data.total)}</Num>, icon: Inbox, tone: "brand" as const, zero: !rep.data.total },
-            { label: "پاسخ اول (دقیقه)", value: <Num>{min(rep.data.median_first_response_min)}</Num>, icon: Timer, tone: "info" as const },
-            { label: "زمان حل (دقیقه)", value: <Num>{min(rep.data.median_resolution_min)}</Num>, icon: Clock3, tone: "success" as const },
+            { label: "پاسخ اول (دقیقه)", value: <Num>{min(rep.data.median_first_response_min)}</Num>, icon: Timer, tone: "info" as const, zero: rep.data.median_first_response_min == null },
+            { label: "زمان حل (دقیقه)", value: <Num>{min(rep.data.median_resolution_min)}</Num>, icon: Clock3, tone: "success" as const, zero: rep.data.median_resolution_min == null },
             { label: "تخطی از SLA", value: <Num>{`${faDigits(rep.data.sla_breach_rate)}٪`}</Num>, icon: ShieldAlert, tone: "danger" as const, zero: !rep.data.sla_breach_rate },
           ] }] : []),
           { caption: "فهرست فعلی", tiles: [
             { label: "باز", value: <Num>{faDigits((list.data ?? []).filter((t) => !["resolved", "closed"].includes(t.status)).length)}</Num>, icon: MessageSquareText, tone: "warning", zero: !(list.data ?? []).some((t) => !["resolved", "closed"].includes(t.status)) },
-            { label: "فقط SLA", value: <Num>{faDigits((list.data ?? []).filter((t) => t.sla?.first_breached || t.sla?.resolve_breached).length)}</Num>, icon: ShieldAlert, tone: "danger", zero: !(list.data ?? []).some((t) => t.sla?.first_breached || t.sla?.resolve_breached), onClick: () => setF({ ...f, breached: !f.breached }), selected: f.breached },
           ] },
         ]} />
 
@@ -44,8 +43,7 @@ export default function Tickets() {
         <Select aria-label="اولویت" value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value })}><option value="">همه اولویت‌ها</option>{Object.entries(PR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
         <button type="button" role="switch" aria-checked={f.breached} onClick={() => setF({ ...f, breached: !f.breached })}
           className={cn("inline-flex min-h-9 items-center gap-2 rounded-full border px-4 text-sm font-medium transition", f.breached ? "border-danger-solid bg-danger-soft text-danger" : "border-line text-hint hover:bg-ov")}>
-          <ShieldAlert size={15} aria-hidden />فقط تخطی از SLA</button>
-        <span className="ms-auto text-xs text-hint">{faDigits(list.data?.length ?? 0)} تیکت</span>
+          <ShieldAlert size={15} aria-hidden />تخطی از SLA</button>
       </Toolbar>
         <div className="divide-y divide-line" data-testid="ticket-list">
           {list.isLoading && <div className="p-4"><ListSkeleton rows={4} /></div>}

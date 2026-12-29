@@ -97,7 +97,9 @@ test("activities list tabs and calendar drag to reschedule", async ({ page }) =>
     const el = document.querySelector(`[data-testid=cal-item][data-id="${i}"]`)!;
     return el.parentElement!.querySelector("[data-testid=cal-slot]")!.getAttribute("data-date");
   }, id);
-  await item.dragTo(page.locator(`[data-testid=cal-slot][data-date="${fromDate}"][data-hour="16"]`));
+  const slot = page.locator(`[data-testid=cal-slot][data-date="${fromDate}"][data-hour="16"]`);
+  await slot.scrollIntoViewIfNeeded(); // both ends on screen, so the page does not scroll in the middle of the drag
+  await item.dragTo(slot);
   await expect(page.getByTestId("cal-item").filter({ hasText: "۱۶:۰۰ هماهنگی بسته‌بندی باسلام" })).toBeVisible();
   await page.screenshot({ path: "/tmp/pw-out/calendar-week.png", fullPage: true });
   await page.getByLabel("نمای تقویم").selectOption("month");

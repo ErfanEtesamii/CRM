@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
-import { Badge, Button, Card, Input, Label, Num, Switch , Panel } from "@/components/ui";
+import { Badge, Button, Card, Input, Label, Num, Switch, Panel, Info } from "@/components/ui";
 import { PageHeader } from "@/components/ui/page-header";
 import { SegTabs } from "@/components/ui/seg-tabs";
 import { Coins, Crown, History, Megaphone, ScrollText, Settings2, type LucideIcon } from "lucide-react";
@@ -58,10 +58,10 @@ function Program({ p, ok, bad }: P & { p: any }) {
       <Panel>
       <div className="flex items-center gap-4 p-4">
         <Switch label="برنامه فعال است" checked={f.active} onChange={(v) => setF({ ...f, active: v })} />
-        <div><b className="block">{f.active ? "برنامه‌ی باشگاه فعال است" : "برنامه‌ی باشگاه غیرفعال است"}</b><span className="text-xs text-hint">با غیرفعال‌کردن، امتیاز جدید ثبت نمی‌شود.</span></div>
+        <div><b className="text-sm"><Info text="با غیرفعال‌کردن، امتیاز جدید ثبت نمی‌شود." />{f.active ? "برنامه‌ی باشگاه فعال است" : "برنامه‌ی باشگاه غیرفعال است"}</b></div>
       </div>
       {groups.map(([title, hint, fields]) => (
-        <Card key={title} title={title} summary={hint}>
+        <Card key={title} title={title} tip={hint} summary="">
           <div className="grid gap-4 md:grid-cols-2">{fields.map(([k, l]) => <div key={k}><Label htmlFor={k}>{l}</Label><Input id={k} dir="ltr" className="text-right font-bold" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></div>)}</div>
         </Card>))}
       </Panel>
@@ -73,11 +73,11 @@ function Program({ p, ok, bad }: P & { p: any }) {
 function Tiers({ p, ok, bad }: P & { p: any }) {
   const [n, setN] = useState({ name: "", min_spend_rials: "", multiplier: "1.25" });
   async function add() { try { await api("/club/tiers", { method: "POST", json: { name: n.name, min_spend_rials: Number(n.min_spend_rials), multiplier: Number(n.multiplier) } }); setN({ name: "", min_spend_rials: "", multiplier: "1.25" }); ok("سطح افزوده شد"); } catch (e) { bad(e); } }
-  return (<div className="space-y-4"><div className="overflow-x-auto rounded-2xl border border-line bg-card shadow-sm"><table className="w-full text-sm"><thead className="bg-card2 text-right text-xs text-hint"><tr><th className="p-3">سطح</th><th className="p-3">حداقل خرید ۱۲ ماه</th><th className="p-3">ضریب امتیاز</th></tr></thead>
+  return (<div className="space-y-4"><div className="overflow-x-auto rounded-2xl border border-line bg-card shadow-sm"><table className="w-full text-sm"><thead className="bg-card2 text-right text-xs text-hint"><tr><th className="p-3">سطح<Info text="ارتقا فوری است؛ کاهش سطح فقط پس از پایان قفل ۱۲ ماهه و هر بار یک پله." /></th><th className="p-3">حداقل خرید ۱۲ ماه</th><th className="p-3">ضریب امتیاز</th></tr></thead>
     <tbody>{p.tiers.map((t: any) => <tr key={t.id} className="border-t border-line transition hover:bg-ov"><td className="p-3"><Badge tone="brand">{t.name}</Badge></td><td className="p-3">{money(t.min_spend_rials)}</td><td className="p-3 font-extrabold">×{faDigits(t.multiplier)}</td></tr>)}</tbody></table></div>
     <div className="flex flex-wrap gap-2 rounded-2xl bg-ov p-3"><Input placeholder="نام سطح" value={n.name} onChange={(e) => setN({ ...n, name: e.target.value })} /><Input placeholder="حداقل خرید (ریال)" value={n.min_spend_rials} onChange={(e) => setN({ ...n, min_spend_rials: e.target.value })} />
       <Input placeholder="ضریب" className="w-20" value={n.multiplier} onChange={(e) => setN({ ...n, multiplier: e.target.value })} /><Button disabled={!n.name} onClick={add}>افزودن</Button></div>
-    <p className="text-xs text-hint">ارتقا فوری است؛ کاهش سطح فقط پس از پایان قفل ۱۲ ماهه و هر بار یک پله.</p></div>);
+    </div>);
 }
 
 function Rules({ p, ok, bad }: P & { p: any }) {

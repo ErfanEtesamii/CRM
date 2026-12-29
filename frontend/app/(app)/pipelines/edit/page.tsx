@@ -98,7 +98,7 @@ function Editor() {
         <Link href={KIND[kind].base} className="hover:text-brand">کاریزها</Link><ChevronLeft size={12} aria-hidden />
         <span>{id ? "ویرایش کاریز" : "کاریز جدید"}</span>
       </div>
-      <h1 className="text-2xl font-black">{id ? `ویرایش کاریز «${name || "بدون نام"}»` : "کاریز جدید"}</h1>
+      <h1>{id ? `ویرایش کاریز «${name || "بدون نام"}»` : "کاریز جدید"}</h1>
       <div className="flex flex-wrap items-end gap-4 rounded-2xl border border-line bg-card p-4 shadow-sm">
         <div className="w-72"><label className="text-sm text-hint" htmlFor="pname">نام کاریز</label><Input id="pname" value={name} onChange={(e) => { setDirty(true); setName(e.target.value); }} /></div>
         {kind === "deal" && (
@@ -139,7 +139,7 @@ function Editor() {
                     {(cadences.data ?? []).filter((c: any) => c.active).map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </Select>
                 </label>
-              ) : <p className="text-xs text-hint">برنامه پیگیری پس از ذخیره این مرحله قابل انتخاب است.</p>}
+              ) : null}
               <a href="/settings/automation?tab=cadences" className="text-xs text-brand">ویرایش برنامه‌ها</a>
               {s.id && counts.data?.[s.id] ? <p className="text-xs text-hint">{faDigits(counts.data[s.id])} مورد در این مرحله</p> : null}
               <Button variant="ghost" className="w-full text-danger" disabled={stages.length === 1} onClick={() => removeStage(i)}><Trash2 size={14} /> حذف مرحله</Button>

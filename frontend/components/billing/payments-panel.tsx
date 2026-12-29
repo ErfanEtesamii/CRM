@@ -8,7 +8,7 @@ import { api, ApiError } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
 import { addDays, isoToJ, todayIso } from "@/lib/activities";
 import { PAY_TONE } from "@/lib/billing";
-import { Badge, Button, Input, Label, Select } from "@/components/ui";
+import { Badge, Button, Input, Label, Select, Info } from "@/components/ui";
 import { DateField } from "@/components/activities/activity-form";
 import WideModal from "./wide-modal";
 
@@ -74,10 +74,9 @@ function PayDialog({ p, methods, onClose, onDone }: { p: any; methods: Record<st
     <WideModal title="ثبت پرداخت" size="lg" onClose={onClose}>
       <div className="space-y-3 text-sm">
         <p>مبلغ: {money(p.amount)}</p>
-        <div><Label>روش پرداخت</Label><Select value={method} onChange={(e) => setMethod(e.target.value)} aria-label="روش پرداخت" className="w-full">{Object.entries(methods).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></div>
+        <div><Label>روش پرداخت<Info text="اگر مجوز «تأیید پرداخت‌ها» ندارید، پرداخت در صف تأیید می‌ماند." /></Label><Select value={method} onChange={(e) => setMethod(e.target.value)} aria-label="روش پرداخت" className="w-full">{Object.entries(methods).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></div>
         <div><Label>شماره پیگیری</Label><Input value={ref} onChange={(e) => setRef(e.target.value)} aria-label="شماره پیگیری" /></div>
         {method === "cheque" && <div><Label>شماره چک</Label><Input value={cheque} onChange={(e) => setCheque(e.target.value)} aria-label="شماره چک" /></div>}
-        <p className="text-xs text-hint">اگر مجوز «تأیید پرداخت‌ها» ندارید، پرداخت در صف تأیید می‌ماند.</p>
         {err && <p role="alert" className="text-danger">{err}</p>}
         <div className="flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>انصراف</Button>
           <Button onClick={async () => { try { await api(`/payments/${p.id}/pay`, { method: "POST", json: { method, reference: ref || null, cheque_no: cheque || null } }); onDone(); } catch (e) { setErr(e instanceof ApiError ? e.message : "خطا"); } }}>ثبت</Button></div>

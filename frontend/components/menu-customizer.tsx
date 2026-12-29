@@ -29,8 +29,7 @@ export default function MenuCustomizer({ open, onClose, prefs }: { open: boolean
   const move = (g: string, i: number, d: number) => setOrder((o) => { const l = [...o[g]]; const j = i + d; if (j < 0 || j >= l.length) return o; [l[i], l[j]] = [l[j], l[i]]; return { ...o, [g]: l }; });
   const toggle = (h: string) => setHidden((x) => (x.includes(h) ? x.filter((y) => y !== h) : [...x, h]));
   return (
-    <Modal open={open} onClose={onClose} title="شخصی‌سازی منو">
-      <p className="mb-3 text-sm text-hint">مواردی را که استفاده نمی‌کنید پنهان کنید و ترتیب بقیه را عوض کنید. فقط منوی خودتان تغییر می‌کند.</p>
+    <Modal open={open} onClose={onClose} title="شخصی‌سازی منو" tip="مواردی را که استفاده نمی‌کنید پنهان کنید و ترتیب بقیه را عوض کنید. فقط منوی خودتان تغییر می‌کند.">
       <div className="max-h-[60vh] space-y-3 overflow-y-auto pe-1">
         {NAV_GROUPS.map((g) => (
           <section key={g.key}>

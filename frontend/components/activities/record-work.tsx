@@ -5,13 +5,12 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import HashtagChips from "@/components/activities/hashtag-chips";
-import { faDigits } from "@/lib/fa";
 import { jDateTime } from "@/lib/jalali";
 import { useUsers } from "@/lib/pipelines";
 import { Button, Card, cn, Select } from "@/components/ui";
 import ActivityForm, { type Links } from "./activity-form";
 import { Reactions, useActivityUI, type ActivityUI } from "./activity-ui";
-import ActivityCard, { SectionPill } from "./activity-card";
+import ActivityCard from "./activity-card";
 import { CalendarPlus, StickyNote } from "lucide-react";
 import { SegTabs } from "@/components/ui/seg-tabs";
 
@@ -24,7 +23,7 @@ export default function RecordWork({ param, links, noteTarget }: { param: string
   const tl = useRecordTimeline(param);
   const ui = useActivityUI();
   const users = useUsers();
-  const [tab, setTab] = useState<"activity" | "note">("activity");
+  const [tab, setTab] = useState<"activity" | "note" | null>(null);
   const [key, setKey] = useState(0);
   const [body, setBody] = useState("");
   const [mentions, setMentions] = useState<string[]>([]);
@@ -33,14 +32,15 @@ export default function RecordWork({ param, links, noteTarget }: { param: string
     <>
       {ui.modals}
       <Card>
-        <div className="mb-4">
-          <SegTabs value={tab} onChange={(k) => setTab(k as "activity" | "note")} items={[{ key: "activity", label: "فعالیت جدید", icon: CalendarPlus }, { key: "note", label: "یادداشت", icon: StickyNote }]} />
+        <div className={tab ? "mb-4" : "-mb-2 [&>div]:border-0"}>
+          <SegTabs value={tab ?? ""} onChange={(k) => setTab(k === tab ? null : k as "activity" | "note")} items={[{ key: "activity", label: "فعالیت جدید", icon: CalendarPlus }, { key: "note", label: "یادداشت", icon: StickyNote }]} />
         </div>
-        {tab === "activity" ? <ActivityForm key={key} links={links} compact onSaved={(r) => { setKey((k) => k + 1); ui.flash("فعالیت ثبت شد"); ui.refresh(r); reload(); }} /> : (
+        {tab === "activity" && <ActivityForm key={key} links={links} compact onSaved={(r) => { setKey((k) => k + 1); ui.flash("فعالیت ثبت شد"); ui.refresh(r); reload(); setTab(null); }} />}
+        {tab === "note" && (
           <form className="space-y-2" onSubmit={async (e) => {
             e.preventDefault(); if (!body.trim()) return;
             await api("/notes", { method: "POST", json: { body, mentions, ...noteTarget } });
-            setBody(""); setMentions([]); reload();
+            setBody(""); setMentions([]); reload(); setTab(null);
           }}>
             <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} aria-label="متن یادداشت" className="w-full rounded-lg border border-line bg-field p-2 text-sm" placeholder="یادداشت بنویسید…" />
             <HashtagChips body={body} onAdd={(t) => setBody((b) => `${b.trimEnd()} #${t} `.trimStart())} />
@@ -54,11 +54,9 @@ export default function RecordWork({ param, links, noteTarget }: { param: string
           </form>
         )}
       </Card>
-      <Card>
-        <div className="mb-3"><SectionPill>فعالیت‌های برنامه‌ریزی‌شده {tl.data ? `(${faDigits(tl.data.planned.length)})` : ""}</SectionPill></div>
-        {(tl.data?.planned ?? []).length === 0 ? <p className="text-sm text-hint">همه چیز در این پرونده مرتب است؛ فعالیتی برای آینده برنامه‌ریزی نشده.</p>
-          : <div className="space-y-3">{tl.data.planned.map((a: any) => <ActivityCard key={a.id} a={a} ui={ui} />)}</div>}
-      </Card>
+      {(tl.data?.planned ?? []).length > 0 && <Card title="قدم بعدی">
+        <div className="space-y-3">{tl.data.planned.map((a: any) => <ActivityCard key={a.id} a={a} ui={ui} />)}</div>
+      </Card>}
     </>
   );
 }

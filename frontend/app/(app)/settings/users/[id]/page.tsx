@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Check, Clock, ShieldCheck, X } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { ago } from "@/lib/jalali";
-import { Badge, Button, Card, cn, Input, Label, ListSkeleton, Select } from "@/components/ui";
+import { Badge, Button, Card, cn, Input, Label, ListSkeleton, Select, Info } from "@/components/ui";
 import { DeactivateWizard, DeleteUsers } from "@/components/users/shared";
 import { OwnerChip, Photo } from "@/components/users/parts";
 
@@ -118,8 +118,7 @@ export default function UserProfilePage() {
       {isOwner ? (
         <Card><div className="flex items-center gap-4">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-success-soft text-success"><ShieldCheck size={24} aria-hidden /></span>
-          <div><h2 className="font-extrabold">همه‌ی تنظیمات و دسترسی‌ها برای شما باز است</h2>
-            <p className="text-sm text-hint">این اکانت را فقط خودتان تغییر می‌دهید. دیگران تنها عکس، نام و مالک بودن شما را می‌بینند.</p></div>
+          <div><h2 className="font-bold">همه‌ی تنظیمات و دسترسی‌ها برای شما باز است<Info text="این اکانت را فقط خودتان تغییر می‌دهید. دیگران تنها عکس، نام و مالک بودن شما را می‌بینند." /></h2></div>
         </div></Card>
       ) : (<>
       <Card title="نقش و دسترسی عملیاتی">

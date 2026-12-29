@@ -2,7 +2,7 @@
 // History timeline for the deal/case detail page: the tabbed section, the list itself, one note card, and the
 // "see more + filter" expanded view opened from it.
 import { useMemo, useState } from "react";
-import { Maximize2, Pin, X } from "lucide-react";
+import { ArrowDownUp, Maximize2, Pin, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { jDateTime } from "@/lib/jalali";
@@ -81,12 +81,12 @@ export default function TimelineSection({ tab, setTab, asc, setAsc, items, allIt
   return (
     <Box>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="w-full"><SectionPill>تاریخچه</SectionPill></div>
+        <h2 className="text-sm font-bold">تاریخچه</h2>
         <div role="tablist" className="flex gap-1 text-sm">
           {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("rounded-lg px-2 py-1", tab === k ? "bg-brand-soft text-brand" : "text-hint")}>{l}</button>)}
         </div>
-        <Button variant="ghost" className="mr-auto" onClick={() => setAsc((a) => !a)}>{asc ? "قدیمی‌ترین اول" : "جدیدترین اول"}</Button>
-        <Button variant="ghost" onClick={() => setBig(true)}><Maximize2 size={14} /> بزرگ‌تر ببین و فیلتر کن</Button>
+        <Button variant="ghost" className="mr-auto px-2" aria-label="ترتیب" title={asc ? "قدیمی‌ترین اول" : "جدیدترین اول"} onClick={() => setAsc((a) => !a)}><ArrowDownUp size={15} aria-hidden /></Button>
+        <Button variant="ghost" className="px-2" aria-label="بزرگ‌تر ببین و فیلتر کن" title="بزرگ‌تر ببین و فیلتر کن" onClick={() => setBig(true)}><Maximize2 size={15} aria-hidden /></Button>
       </div>
       <Timeline items={items} ui={ui} onChange={onChange} />
       <Modal open={big} onClose={() => setBig(false)} title="تاریخچه">

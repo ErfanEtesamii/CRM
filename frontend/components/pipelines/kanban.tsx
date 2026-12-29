@@ -60,7 +60,7 @@ export default function Kanban({ kind, pipelineId, quick, todayOnly, q, filter, 
   if (board.error) return <Empty title="خطا" hint={(board.error as Error).message} />;
   return (
     <DndContext sensors={sensors} onDragStart={onStart} onDragEnd={onEnd} onDragCancel={() => setActive(null)} accessibility={{ announcements: faAnnouncements, screenReaderInstructions: faInstructions }}>
-    <div className="flex h-[calc(100vh-13rem)] min-h-[22rem] gap-3 lg:h-[calc(100vh-20.5rem)] overflow-x-auto pb-2" role="list" aria-label="کاریز">
+    <div className="flex h-[calc(100vh-13rem)] min-h-[22rem] gap-3 lg:h-[calc(100vh-15.5rem)] overflow-x-auto pb-2" role="list" aria-label="کاریز">
       {cols.map((c, i) => (
         <DropZone key={c.stage.id} id={c.stage.id} label={c.stage.name} role="listitem" aria-label={c.stage.name} data-testid="stage-column" data-stage={c.stage.name}
           className="flex h-full w-72 shrink-0 flex-col lg:w-auto lg:min-w-[16.5rem] lg:flex-1 overflow-hidden rounded-2xl border border-line bg-ov4 transition-colors duration-150"
@@ -83,7 +83,7 @@ export default function Kanban({ kind, pipelineId, quick, todayOnly, q, filter, 
             {c.items.length < c.count && <button className="text-xs text-brand" onClick={() => more(i)}>نمایش بیشتر (<Num>{c.items.length}</Num> از <Num>{c.count}</Num>)</button>}
             {c.items.length === 0 && (
               <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-line p-4 text-center text-xs text-hint">
-                موردی نیست — بکشید و رها کنید
+                خالی
               </div>
             )}
           </div>

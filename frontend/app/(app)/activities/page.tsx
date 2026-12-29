@@ -63,13 +63,7 @@ function Activities() {
           </div>
           <Button onClick={() => ui.openNew()}><Plus size={16} /> افزودن فعالیت</Button>
         </>}
-        groups={q.data ? [{ caption: "وضعیت", tiles: [
-          { label: "عقب‌افتاده", value: <Num>{faDigits(q.data.counts.overdue ?? 0)}</Num>, icon: AlertTriangle, tone: "danger", zero: !q.data.counts.overdue, onClick: () => setTab("overdue"), selected: tab === "overdue" },
-          { label: "امروز", value: <Num>{faDigits(q.data.counts.today ?? 0)}</Num>, icon: CalendarCheck, tone: "warning", zero: !q.data.counts.today, onClick: () => setTab("today"), selected: tab === "today" },
-          { label: "فردا", value: <Num>{faDigits(q.data.counts.tomorrow ?? 0)}</Num>, icon: CalendarClock, tone: "info", zero: !q.data.counts.tomorrow, onClick: () => setTab("tomorrow"), selected: tab === "tomorrow" },
-          { label: "تا آخر هفته", value: <Num>{faDigits(q.data.counts.week ?? 0)}</Num>, icon: CalendarRange, tone: "success", zero: !q.data.counts.week, onClick: () => setTab("week"), selected: tab === "week" },
-          { label: "این فهرست", value: <Num>{faDigits(q.data.total ?? 0)}</Num>, icon: ListChecks, tone: "brand", zero: !q.data.total },
-        ] }] : []} />
+        groups={[]} />
 
       <Panel>
       <div className="space-y-2.5 p-3">
@@ -86,9 +80,9 @@ function Activities() {
               <option value="open">انجام نشده</option><option value="done">انجام شده</option><option value="all">همه</option>
             </Select>
           )}
-          {view === "list" && <Button variant="ghost" onClick={() => setAdv((a) => !a)}>فیلتر پیشرفته</Button>}
+          <Button variant="ghost" aria-expanded={adv} onClick={() => setAdv((a) => !a)}>فیلتر بیشتر</Button>
         </div>
-        <div className="flex flex-wrap gap-1" aria-label="نوع فعالیت">
+        {(adv || typeIds.length > 0) && <div className="flex flex-wrap gap-1" aria-label="نوع فعالیت">
           <button onClick={() => setTypeIds([])} className={cn("rounded-full border px-2.5 py-0.5 text-xs", !typeIds.length ? "border-brand bg-brand-soft text-brand" : "border-line")}>همه فعالیت‌ها</button>
           {(types.data?.types ?? []).map((t) => (
             <button key={t.id} aria-pressed={typeIds.includes(t.id)} onClick={() => setTypeIds(typeIds.includes(t.id) ? typeIds.filter((x) => x !== t.id) : [...typeIds, t.id])}
@@ -96,7 +90,7 @@ function Activities() {
               <TypeIcon icon={t.icon} color={t.color} size={12} /> {t.name}
             </button>
           ))}
-        </div>
+        </div>}
         {adv && view === "list" && <FilterBuilder entity="activity" value={filter} onChange={setFilter} />}
       </div>
 
@@ -122,7 +116,7 @@ function Activities() {
               <Button variant="outline" disabled={!bulkOwner} onClick={() => bulk("reassign", { owner_id: bulkOwner })}>تغییر مسئول</Button>
             </div>
           )}
-          {q.isLoading ? <ListSkeleton rows={6} /> : rows.length === 0 ? <Empty title="فعالیتی نیست" hint="از دکمه «افزودن فعالیت» یک فعالیت تازه بسازید." /> : (
+          {q.isLoading ? <ListSkeleton rows={6} /> : rows.length === 0 ? <Empty title="فعالیتی نیست" tip="از دکمه «افزودن فعالیت» یک فعالیت تازه بسازید." /> : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm" data-testid="activities-table">
                 <thead className="text-xs text-hint">
@@ -143,8 +137,8 @@ function Activities() {
                       <td className="p-2"><button onClick={() => ui.openDetail(a.id)} className={cn("flex items-center gap-1 text-right font-medium hover:text-brand", a.done && "text-hint line-through")}><TypeIcon icon={a.type?.icon} color={a.type?.color} label={a.type?.name} />{a.title}</button></td>
                       <td className="p-2 text-xs text-hint">{a.has_description && "📝"} {a.comments > 0 && `💬${faDigits(a.comments)}`} {a.recurring && "🔁"} {a.chronic_delay && `⏳${faDigits(a.postponed_count)}`}</td>
                       <td className="whitespace-nowrap p-2">
-                        <span className={a.overdue ? "font-bold text-danger" : ""}>{isoToJ(a.due_date)} {a.due_time ? faDigits(a.due_time) : ""}</span>
-                        {a.overdue && <span className="mr-1 text-xs text-danger">(عقب‌افتاده)</span>}
+                        <span className={a.overdue ? "text-danger" : ""} title={a.overdue ? "عقب‌افتاده" : undefined}>{isoToJ(a.due_date)} {a.due_time ? faDigits(a.due_time) : ""}</span>
+                        {a.overdue && <span className="sr-only">عقب‌افتاده</span>}
                       </td>
                       <td className="p-2 text-xs">
                         {a.person ? <p className="text-text">{a.person.name} {a.person.mobile && <a className="text-brand" href={`tel:${a.person.mobile}`}>📞</a>}</p> : a.company ? <p className="text-text">{a.company.name}</p> : <p className="text-hint">—</p>}

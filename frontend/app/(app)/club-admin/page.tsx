@@ -48,7 +48,7 @@ export default function ClubDashboard() {
 
   return (
     <div className="space-y-4">
-      <Glance title="باشگاه مشتریان" description="اعضا، امتیاز، کد تخفیف و تعهدات در بازه‌ی انتخابی." icon={Gift} actions={<>
+      <Glance strip title="باشگاه مشتریان" description="اعضا، امتیاز، کد تخفیف و تعهدات در بازه‌ی انتخابی." icon={Gift} actions={<>
           <Select aria-label="بازه" value={days} onChange={(e) => setDays(Number(e.target.value))}>{RANGES.map((n) => <option key={n} value={n}>{faDigits(n)} روز اخیر</option>)}</Select>
           <Button variant="outline" onClick={() => download("/club/liability?format=csv", "club-liability.csv")}><Download size={16} aria-hidden /> گزارش تعهدات (CSV)</Button>
           <Link href="/club-admin/in-person"><Button><Store size={16} aria-hidden /> ثبت فروش حضوری</Button></Link>
@@ -93,7 +93,7 @@ export default function ClubDashboard() {
           </div>
           <div className="space-y-4">
           <Card title="اعضا به تفکیک سطح">
-            {tierTotal === 0 ? <Empty title="عضوی با سطح مشخص نیست" hint="سطح‌ها را در تنظیمات باشگاه تعریف کنید." action={<Link href="/settings/club"><Button variant="secondary" size="sm">تنظیمات باشگاه</Button></Link>} /> :
+            {tierTotal === 0 ? <Empty title="عضوی با سطح مشخص نیست" tip="سطح‌ها را در تنظیمات باشگاه تعریف کنید." action={<Link href="/settings/club"><Button variant="secondary" size="sm">تنظیمات باشگاه</Button></Link>} /> :
               <ReactECharts style={{ height: 220, width: "100%" }} option={{
                 ...baseOption({ legend: true, tooltipTrigger: "item" }),
                 tooltip: { trigger: "item", formatter: (p: any) => `${p.name}: ${faDigits(p.value)} (${faDigits(Math.round(p.percent))}٪)` },
@@ -129,7 +129,7 @@ export default function ClubDashboard() {
             <Input inputMode="numeric" dir="ltr" value={grouped(f[k])} onChange={(e) => set(k, digits(e.target.value))} /></label>)}
           {filtered && <Button variant="outline" onClick={() => setF(NO_FILTER)}>حذف فیلترها</Button>}
         </Toolbar>
-        {ms.isLoading ? <div className="p-4"><ListSkeleton rows={4} /></div> : members.length === 0 ? <div><Empty title={q || filtered ? "عضوی با این مشخصات پیدا نشد" : "فهرست اعضا خالی است"} hint={filtered ? "فیلترها را تغییر دهید یا حذف کنید." : q ? "نام یا شماره عضویت را دقیق‌تر بنویسید." : undefined} /></div> :
+        {ms.isLoading ? <div className="p-4"><ListSkeleton rows={4} /></div> : members.length === 0 ? <div><Empty title={q || filtered ? "عضوی با این مشخصات پیدا نشد" : "فهرست اعضا خالی است"} tip={filtered ? "فیلترها را تغییر دهید یا حذف کنید." : q ? "نام یا شماره عضویت را دقیق‌تر بنویسید." : undefined} /></div> :
           <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-card2 text-right text-xs text-hint"><tr>
             {["نام", "شماره عضویت", "سطح", "امتیاز", "کیف پول", ranged ? "خرید در بازه" : "خرید ۱۲ ماه", ranged ? "آخرین خرید در بازه" : "آخرین خرید"].map((h) => <th key={h} className="whitespace-nowrap p-3 font-bold">{h}</th>)}</tr></thead>
             <tbody>{members.map((m: any) => <tr key={m.id} className="border-t border-line hover:bg-ov">

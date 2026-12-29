@@ -40,9 +40,8 @@ function ManualOrder({ open, onClose, onDone }: { open: boolean; onClose: () => 
     } catch (err) { toast.error((err as Error).message); } finally { setBusy(false); }
   }
   return (
-    <Modal open={open} onClose={onClose} title="ثبت سفارش دستی" size="lg">
+    <Modal open={open} onClose={onClose} title="ثبت سفارش دستی" tip="برای سفارش تلفنی، اینستاگرام یا حضوری. مثل بقیه‌ی سفارش‌ها با فعالیت‌های پیگیری ثبت می‌شود." size="lg">
       <form onSubmit={submit} className="space-y-4">
-        <p className="text-sm text-hint">برای سفارش تلفنی، اینستاگرام یا حضوری. مثل بقیه‌ی سفارش‌ها با فعالیت‌های پیگیری ثبت می‌شود.</p>
         <div className="grid gap-3 sm:grid-cols-3">
           <Text rtl label="نام مشتری" value={c.name} onChange={(name) => setC({ ...c, name })} />
           <Text label="موبایل" value={c.phone} onChange={(phone) => setC({ ...c, phone })} />
@@ -138,7 +137,7 @@ export default function Orders({ initialStage, ui }: { initialStage: string; ui:
         )}
       </Card>
 
-      {q.error ? <Empty title="سفارش‌ها بارگذاری نشد" hint={(q.error as Error).message} /> : !d ? <ListSkeleton rows={8} /> : d.items.length === 0 ? <Card><Empty title="سفارشی پیدا نشد" hint="فیلترها را تغییر دهید." /></Card> : (
+      {q.error ? <Empty title="سفارش‌ها بارگذاری نشد" hint={(q.error as Error).message} /> : !d ? <ListSkeleton rows={8} /> : d.items.length === 0 ? <Card><Empty title="سفارشی پیدا نشد" tip="فیلترها را تغییر دهید." /></Card> : (
         <>
           <label className="flex items-center gap-2 px-2 text-sm text-hint">
             <input type="checkbox" checked={d.items.every((o: any) => picked[o.id])} onChange={(e) => { const next = { ...picked }; d.items.forEach((o: any) => { if (e.target.checked) next[o.id] = o; else delete next[o.id]; }); setPicked(next); }} />

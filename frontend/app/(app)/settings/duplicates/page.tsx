@@ -20,7 +20,7 @@ export default function DuplicatesPage() {
     <div className="space-y-4">
       <PageHeader title="موارد تکراری" description="این فهرست هنگام ثبت و هر شب با شماره، ایمیل و نام مشابه در همان شهر ساخته می‌شود؛ هر جفت را ادغام کنید یا «تکراری نیست» بزنید." />
       <SegTabs value={entity} onChange={(k) => setEntity(k as "person" | "company")} items={[{ key: "person", label: "اشخاص", icon: UserRound }, { key: "company", label: "شرکت‌ها", icon: Building2 }]} />
-      {(list.data ?? []).length === 0 ? <Empty title="مورد تکراری پیدا نشد" hint="همه چیز مرتب است." /> : (
+      {(list.data ?? []).length === 0 ? <Empty title="مورد تکراری پیدا نشد" tip="همه چیز مرتب است." /> : (
         <Card className="overflow-hidden p-0">
           <table className="w-full text-sm">
             <thead className="bg-card2 text-xs text-hint"><tr>{["رکورد اول", "رکورد دوم", "امتیاز", "دلیل", "تاریخ", ""].map((h) => <th key={h} className="p-3 text-right font-medium">{h}</th>)}</tr></thead>

@@ -7,7 +7,7 @@ import { api, ApiError } from "@/lib/api";
 import { toAsciiDigits } from "@/lib/fa";
 import { useSmsLines, useSmsMeta, useSmsTemplates } from "@/lib/sms";
 import { useUsers } from "@/lib/pipelines";
-import { Badge, Button, Input, Label, Num, Select, Switch, ListSkeleton } from "@/components/ui";
+import { Badge, Button, Input, Label, Num, Select, Switch, ListSkeleton, Info } from "@/components/ui";
 import { ToggleChip } from "@/components/ui/toggle-chip";
 import { PageHeader } from "@/components/ui/page-header";
 import { SegTabs } from "@/components/ui/seg-tabs";
@@ -183,13 +183,12 @@ function Bulk({ ok, bad }: P) {
     <div className="space-y-3 rounded-2xl border border-line bg-card p-5 shadow-sm">
       <div className="grid gap-3 md:grid-cols-4">
         <div><Label>سقف ارسال بدون تأیید (تعداد گیرنده)</Label><Input dir="ltr" aria-label="سقف تأیید" value={f.bulk_approval_threshold} onChange={(e) => setF({ ...f, bulk_approval_threshold: e.target.value })} /></div>
-        <div><Label>شروع ساعت سکوت</Label><Input dir="ltr" aria-label="شروع سکوت" value={f.quiet_start} onChange={(e) => setF({ ...f, quiet_start: toAsciiDigits(e.target.value) })} /></div>
+        <div><Label>شروع ساعت سکوت<Info text="پیامک‌های تبلیغاتی در ساعت سکوت ارسال نمی‌شوند؛ کد تأیید و پیامک‌های تراکنشی مشمول نیستند." /></Label><Input dir="ltr" aria-label="شروع سکوت" value={f.quiet_start} onChange={(e) => setF({ ...f, quiet_start: toAsciiDigits(e.target.value) })} /></div>
         <div><Label>پایان ساعت سکوت</Label><Input dir="ltr" aria-label="پایان سکوت" value={f.quiet_end} onChange={(e) => setF({ ...f, quiet_end: toAsciiDigits(e.target.value) })} /></div>
         <div><Label>حداکثر دفعات تلاش</Label><Input dir="ltr" aria-label="دفعات تلاش" value={f.max_attempts} onChange={(e) => setF({ ...f, max_attempts: e.target.value })} /></div>
       </div>
       {who("reviewers", "بازبین‌های نام گیرندگان")}
       {who("report_recipients", "دریافت‌کنندگان گزارش و اعلان")}
-      <p className="text-xs text-hint">پیامک‌های تبلیغاتی در ساعت سکوت ارسال نمی‌شوند؛ کد تأیید و پیامک‌های تراکنشی مشمول نیستند.</p>
       <Button onClick={save}>ذخیره</Button>
     </div>
   );

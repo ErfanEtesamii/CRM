@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, Percent, TrendingUp, Wallet } from "lucide-react";
 import { api } from "@/lib/api";
 import { faDigits, money } from "@/lib/fa";
-import { Button, Card, CardSkeleton, Glance, Num, Tabs } from "@/components/ui";
+import { Button, Card, CardSkeleton, Glance, Num, Tabs, Tip } from "@/components/ui";
 import { BarChart3 } from "lucide-react";
 import Filters, { qs, type Params } from "@/components/analytics/filters";
 
@@ -72,7 +72,7 @@ export default function Dashboard() {
   const overdueTotal = (d?.overdue ?? []).reduce((a: number, x: any) => a + x.count, 0);
   return (
     <div className="space-y-5">
-      <Glance title="نشانگر" icon={BarChart3} description="خلاصه‌ی فروش، فعالیت‌ها و عملکرد تیم در بازه‌ی انتخابی."
+      <Glance strip title="نشانگر" icon={BarChart3} description="خلاصه‌ی فروش، فعالیت‌ها و عملکرد تیم در بازه‌ی انتخابی."
         tags={<div className="flex flex-wrap items-center gap-2"><Tabs value="dash" onChange={() => {}} items={[{ key: "dash", label: "نشانگر" }]} />
           <Link href="/analytics/reports/incoming" className="rounded-md px-3 py-2 text-sm text-hint hover:bg-ov hover:text-text">گزارش‌ها</Link>
           <Link href="/analytics/goals" className="rounded-md px-3 py-2 text-sm text-hint hover:bg-ov hover:text-text">اهداف</Link></div>}
@@ -89,7 +89,7 @@ export default function Dashboard() {
       <div className="gap-4 md:columns-2 xl:columns-3 2xl:columns-4">
         {order.filter((k) => edit || !hidden.includes(k)).map((k) => { const w = widgets.find((x) => x.key === k); if (!w) return null; return (
           <Card key={k} className={`mb-4 break-inside-avoid space-y-3 ${hidden.includes(k) ? "opacity-50" : ""}`}>
-            <div className="flex items-center gap-2"><h2 className="text-sm font-extrabold">{w.title}</h2><span title={w.info} aria-label={w.info} className="flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-line text-[10px] text-hint">i</span>
+            <div className="flex items-center gap-2"><h2 className="text-sm font-bold"><Tip text={w.info}>{w.title}</Tip></h2>
               <Link href={`/analytics/reports/${w.report === "goals" ? "incoming" : w.report}?${qs(p)}`} className="ms-auto inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline print:hidden">گزارش<ArrowLeft size={12} aria-hidden /></Link></div>
             {body(k)}
             {edit && <div className="flex gap-1 text-xs"><button onClick={() => move(k, -1)}>↑</button><button onClick={() => move(k, 1)}>↓</button><button onClick={() => toggle(k)}>{hidden.includes(k) ? "نمایش" : "پنهان"}</button></div>}

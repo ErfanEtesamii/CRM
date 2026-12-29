@@ -5,7 +5,7 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleDollarSign, Clock3, FileText, ReceiptText, SlidersHorizontal, Wallet } from "lucide-react";
+import { CircleDollarSign, Clock3, FileText, ReceiptText, SlidersHorizontal, Wallet, ChevronLeft } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, money, toAsciiDigits } from "@/lib/fa";
 import { isoToJ } from "@/lib/activities";
@@ -66,7 +66,6 @@ function Documents({ tabs }: { tabs: React.ReactNode }) {
     <div className="space-y-4">
       <Glance title="صورت‌های مالی" description="پیش‌فاکتور، فاکتور و پرداخت؛ وضعیت هر سند در یک نگاه." icon={ReceiptText} range={tabs}
         groups={[{ caption: "اسناد فهرست", tiles: [
-          { label: "سند", value: <Num>{faDigits(items.length)}</Num>, icon: ReceiptText, tone: "brand", zero: items.length === 0 },
           { label: "جمع مبلغ", value: shortMoney(sum).split(" ").slice(0, -1).join(" ") || "۰", hint: shortMoney(sum).split(" ").slice(-1)[0], icon: Wallet, tone: "info", zero: sum === 0 },
           { label: "پرداخت‌شده", value: <Num>{faDigits(paid)}</Num>, icon: CircleDollarSign, tone: "success", zero: paid === 0 },
           { label: "منتظر پرداخت", value: <Num>{faDigits(open)}</Num>, icon: Clock3, tone: "warning", zero: open === 0 },
@@ -80,14 +79,14 @@ function Documents({ tabs }: { tabs: React.ReactNode }) {
           <SearchInput className="w-full sm:w-64" value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ("")} placeholder="جستجوی نام مشتری یا شماره…" aria-label="جستجوی سند" />
           <Select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="وضعیت سند"><option value="">همه وضعیت‌ها</option>{Object.entries(statuses).map(([k, v]) => <option key={k} value={k}>{v as string}</option>)}</Select>
           <Select value={owner} onChange={(e) => setOwner(e.target.value)} aria-label="مسئول"><option value="">همه مسئول‌ها</option>{(users.data ?? []).map((u) => <option key={u.id} value={u.id}>{u.full_name}{u.deleted_at ? " (حذف‌شده)" : ""}</option>)}</Select>
-        </Toolbar>
-        <details className="group px-4 py-2.5 text-sm"><summary className="flex cursor-pointer list-none items-center gap-2 font-medium"><SlidersHorizontal size={16} aria-hidden />فیلتر مالی (تاریخ و مبلغ)<span className="ms-auto text-xs text-hint group-open:hidden">باز کردن</span></summary>
+        <details className="group text-sm open:basis-full"><summary className="flex cursor-pointer list-none items-center gap-2 font-medium"><SlidersHorizontal size={16} aria-hidden />تاریخ و مبلغ</summary>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="text-hint">از</span><DateField value={from || ""} onChange={setFrom} /><span className="text-hint">تا</span><DateField value={to || ""} onChange={setTo} />
             <Input className="w-40" placeholder="حداقل مبلغ" value={min} onChange={(e) => setMin(e.target.value)} aria-label="حداقل مبلغ" />
             <Input className="w-40" placeholder="حداکثر مبلغ" value={max} onChange={(e) => setMax(e.target.value)} aria-label="حداکثر مبلغ" />
             <Button variant="ghost" onClick={() => { setFrom(""); setTo(""); setMin(""); setMax(""); }}>پاک‌کردن</Button>
           </div></details>
+        </Toolbar>
       {list.isLoading ? <div className="p-4"><ListSkeleton rows={5} /></div> : list.data && items.length === 0 ? <div><Empty icon={<FileText size={22} />} title="سندی پیدا نشد" hint="فیلترها را کم کنید یا از داخل یک معامله پیش‌فاکتور بسازید." /></div> : (
         <TableWrap><table className="w-full text-sm" data-testid="finance-table">
           <thead className="bg-card2 text-right text-xs text-hint"><tr><th className={TH}>کد</th><th className={TH}>نوع</th><th className={TH}>تاریخ</th><th className={TH}>ایجادکننده</th><th className={TH}>معامله</th><th className={TH}>مشتری</th><th className={TH}>مبلغ</th><th className={TH}>وضعیت</th><th className={TH}>پرداخت</th><th className={TH}></th></tr></thead>
@@ -102,7 +101,7 @@ function Documents({ tabs }: { tabs: React.ReactNode }) {
                 <td className="p-3 font-extrabold">{d.total === null ? "—" : <Num>{money(d.total)}</Num>}</td>
                 <td className="p-3"><Badge tone={QUOTE_TONE[d.status]} dot>{d.status_label}</Badge></td>
                 <td className="p-3">{d.payment_status ? <Badge tone={d.payment_status === "paid" ? "green" : d.payment_status === "partial" ? "amber" : "stone"} dot>{PAY_STATUS[d.payment_status]}</Badge> : "—"}</td>
-                <td className="p-3"><Link href={`/finance/${d.kind === "quote" ? "quotes" : "invoices"}/${d.id}`} className="inline-flex min-h-8 items-center rounded-md border border-line px-3 text-xs font-bold text-brand transition hover:bg-brand-soft">مشاهده</Link></td>
+                <td className="p-3"><Link href={`/finance/${d.kind === "quote" ? "quotes" : "invoices"}/${d.id}`} aria-label="مشاهده" title="مشاهده" className="flex h-8 w-8 items-center justify-center rounded-md text-hint transition hover:bg-ov hover:text-brand"><ChevronLeft size={16} aria-hidden /></Link></td>
               </tr>
             ))}
           </tbody>
@@ -130,7 +129,6 @@ function Payments({ initialPending, tabs }: { initialPending: boolean; tabs: Rea
     <div className="space-y-4">
       <Glance title="صورت‌های مالی" description="پیش‌فاکتور، فاکتور و پرداخت؛ وضعیت هر سند در یک نگاه." icon={Wallet} range={tabs}
         groups={[{ caption: "پرداخت‌های فهرست", tiles: [
-          { label: "پرداخت", value: <Num>{faDigits(items.length)}</Num>, icon: Wallet, tone: "brand", zero: items.length === 0 },
           { label: "منتظر تأیید", value: <Num>{faDigits(cnt((p) => p.pending_approval))}</Num>, icon: Clock3, tone: "warning", zero: cnt((p) => p.pending_approval) === 0, onClick: () => setStatus("pending"), selected: status === "pending" },
           { label: "عقب‌افتاده", value: <Num>{faDigits(cnt((p) => p.status === "overdue"))}</Num>, icon: Clock3, tone: "danger", zero: cnt((p) => p.status === "overdue") === 0, onClick: () => setStatus("overdue"), selected: status === "overdue" },
           { label: "پرداخت‌شده", value: <Num>{faDigits(cnt((p) => p.status === "paid"))}</Num>, icon: CircleDollarSign, tone: "success", zero: cnt((p) => p.status === "paid") === 0, onClick: () => setStatus("paid"), selected: status === "paid" },

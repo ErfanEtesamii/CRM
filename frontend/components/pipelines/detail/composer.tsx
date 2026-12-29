@@ -29,8 +29,8 @@ export default function Composer({ it, ui, onNote }: { it: any; ui: ActivityUI; 
       <div role="tablist" className="flex gap-1 text-sm">
         <button role="tab" aria-selected={tab === "activity"} onClick={() => setTab("activity")} className={cn("rounded-lg px-3 py-1.5", tab === "activity" ? "bg-brand-soft text-brand" : "text-hint hover:bg-ov")}>فعالیت جدید</button>
         <button role="tab" aria-selected={tab === "note"} onClick={() => setTab("note")} className={cn("rounded-lg px-3 py-1.5", tab === "note" ? "bg-brand-soft text-brand" : "text-hint hover:bg-ov")}>یادداشت</button>
-        {it.kind === "deal" && <button role="tab" aria-selected={tab === "invoice"} onClick={() => setTab("invoice")} className={cn("rounded-lg px-3 py-1.5", tab === "invoice" ? "bg-brand-soft text-brand" : "text-hint hover:bg-ov")}>فاکتور / پیش‌فاکتور</button>}
-        {!tab && <Input placeholder="چه کاری باید انجام شود؟" onFocus={() => setTab("activity")} className="mr-1 flex-1 py-1.5 text-sm" aria-label="چه کاری باید انجام شود؟" />}
+        {it.kind === "deal" && <button role="tab" aria-selected={tab === "invoice"} onClick={() => setTab("invoice")} className={cn("rounded-lg px-3 py-1.5", tab === "invoice" ? "bg-brand-soft text-brand" : "text-hint hover:bg-ov")}>فاکتور</button>}
+        {!tab && <Input placeholder="قدم بعدی چیست؟" onFocus={() => setTab("activity")} className="mr-1 flex-1 py-1.5 text-sm" aria-label="چه کاری باید انجام شود؟" />}
       </div>
       <div className={cn("grid transition-[grid-template-rows] duration-200", tab ? "grid-rows-[1fr] mt-3" : "grid-rows-[0fr]")}>
         <div className="overflow-hidden">

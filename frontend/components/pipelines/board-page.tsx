@@ -94,9 +94,9 @@ export default function BoardPage({ kind }: { kind: Kind }) {
             <button role="tab" aria-selected={today} onClick={() => setToday(true)} className={cn("rounded-md px-3 py-1.5 text-sm", today ? "bg-brand-soft font-bold text-brand" : "text-hint")}>امروز و تاریخ گذشته</button>
           </div>
         )}
-        <Input className="w-40" placeholder="جستجو: عنوان، شماره، شخص" value={q} onChange={(e) => setQ(e.target.value)} aria-label="جستجو" />
+        <Input className="w-40" placeholder="جستجو" title="عنوان، شماره یا شخص" value={q} onChange={(e) => setQ(e.target.value)} aria-label="جستجو" />
         {view === "kanban" && <Select aria-label="ترتیب نمایش" title="ترتیب نمایش کارت‌ها" value={sort} onChange={(e) => changeSort(e.target.value)}>
-          {[["stage_entered", "ورود به مرحله"], ["created", "تاریخ ثبت"], ["next_activity", "فعالیت بعدی"], ["last_activity", "آخرین فعالیت"], ...(kind === "deal" ? [["amount", "مبلغ"], ["close_date", "تاریخ احتمالی بستن"]] : []), ["title", "عنوان"]].map(([k, l]) => <option key={k} value={k}>ترتیب: {l}</option>)}
+          {[["stage_entered", "ورود به مرحله"], ["created", "تاریخ ثبت"], ["next_activity", "فعالیت بعدی"], ["last_activity", "آخرین فعالیت"], ...(kind === "deal" ? [["amount", "مبلغ"], ["close_date", "تاریخ احتمالی بستن"]] : []), ["title", "عنوان"]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </Select>}
         <Button variant={showQuick ? "primary" : "outline"} onClick={() => setShowQuick((s) => !s)}><Filter size={16} /> فیلتر سریع</Button>
         {advFilter && <Button variant="ghost" onClick={() => setAdv(emptyFilter)}>حذف فیلتر پیشرفته</Button>}

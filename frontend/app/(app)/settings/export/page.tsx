@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, download } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
 import { jDate } from "@/lib/jalali";
-import { Badge, Button, Card, Label, Select } from "@/components/ui";
+import { Badge, Button, Card, Label, Select, Info } from "@/components/ui";
 import { ToggleChip } from "@/components/ui/toggle-chip";
 import { PageHeader } from "@/components/ui/page-header";
 
@@ -25,7 +25,7 @@ export default function ExportPage() {
     <div className="space-y-4">
       <PageHeader title="خروجی اکسل" description="ستون‌های دلخواه را انتخاب کنید و فایل را بسازید؛ فایل‌ها ۳۰ روز نگه داشته می‌شوند." />
       <Card className="space-y-3">
-        <div className="w-48"><Label htmlFor="ex-ent">نوع اطلاعات</Label>
+        <div className="w-48"><Label htmlFor="ex-ent">نوع اطلاعات<Info text="فقط رکوردهایی که اجازه دیدنشان را دارید در فایل می‌آیند. برای خروجی از یک فیلتر، از دکمه «خروجی اکسل» در صفحه اشخاص استفاده کنید." /></Label>
           <Select id="ex-ent" value={entity} onChange={(e) => { setEntity(e.target.value); setPicked(null); }}>
             <option value="person">اشخاص</option><option value="company">شرکت‌ها</option></Select></div>
         <div className="flex flex-wrap gap-2">
@@ -33,7 +33,6 @@ export default function ExportPage() {
             <ToggleChip key={c.key} checked={chosen.includes(c.key)} onChange={(v) => setPicked(v ? [...chosen, c.key] : chosen.filter((x: string) => x !== c.key))}>{c.label}</ToggleChip>
           ))}
         </div>
-        <p className="rounded-xl bg-ov p-3 text-xs leading-6 text-hint">فقط رکوردهایی که اجازه دیدنشان را دارید در فایل می‌آیند. برای خروجی از یک فیلتر، از دکمه «خروجی اکسل» در صفحه اشخاص استفاده کنید.</p>
         <Button onClick={make}>ساخت فایل</Button> {msg && <span role="status" className="rounded-lg bg-success-soft px-3 py-1.5 text-sm text-success">{msg}</span>}
       </Card>
       <Card className="overflow-hidden p-0">

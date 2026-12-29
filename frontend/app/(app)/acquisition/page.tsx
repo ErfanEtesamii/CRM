@@ -8,7 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Bot, CalendarClock, CalendarHeart, ClipboardList, Gift, LayoutGrid, Link2, Magnet, MessageSquare, PhoneIncoming, QrCode, ShieldCheck, Sparkles, Store, type LucideIcon } from "lucide-react";
 import { api } from "@/lib/api";
 import { faDigits } from "@/lib/fa";
-import { Badge, Button, Card, CardSkeleton, ErrorState, Glance, Num } from "@/components/ui";
+import { Badge, Button, Card, CardSkeleton, ErrorState, Glance, Num, Tip } from "@/components/ui";
 import { SegTabs } from "@/components/ui/seg-tabs";
 import { LinkRow, QrBox } from "@/components/acquisition/shared";
 import BookingTab from "@/components/acquisition/booking-tab";
@@ -40,7 +40,7 @@ function Acquisition() {
   const c = o.data?.channels;
   return (
     <div className="space-y-4">
-      <Glance title="جذب مشتری" icon={Magnet} description={o.data ? `همه‌ی راه‌های ورود مشتری؛ آمار ${o.data.month}` : "همه‌ی راه‌های ورود مشتری"}
+      <Glance title="جذب مشتری" icon={Magnet} description="همه‌ی راه‌های ورود مشتری"
         actions={<>
           <Button variant="outline" onClick={() => go("events")}><QrCode size={16} aria-hidden /> ثبت سرنخ</Button>
           <Button onClick={() => go("booking")}><CalendarClock size={16} aria-hidden /> لینک رزرو من</Button>
@@ -75,13 +75,12 @@ function Channel({ icon: Icon, title, desc, count, unit = "این ماه", child
 }) {
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-4 shadow-sm transition hover:shadow-lift">
-      <div className="flex items-start gap-3">
-        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone}`} aria-hidden><Icon size={19} /></span>
+      <div className="flex items-center gap-3">
+        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-ov text-hint`} aria-hidden><Icon size={16} /></span>
         <div className="min-w-0 flex-1">
-          <h3 className="font-extrabold">{title}</h3>
-          <p className="text-xs leading-5 text-hint">{desc}</p>
+          <h3 className="text-sm font-bold"><Tip text={desc}>{title}</Tip></h3>
         </div>
-        {count !== undefined && <div className="text-left leading-tight"><div className="num text-xl font-extrabold">{faDigits(count)}</div><div className="text-[10.5px] text-hint">{unit}</div></div>}
+        {count !== undefined && <span className="num text-sm font-bold" title={unit}>{faDigits(count)}</span>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-1.5">{children}</div>}
       {action && <div className="mt-auto flex flex-wrap gap-2">{action}</div>}

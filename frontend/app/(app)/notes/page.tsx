@@ -37,6 +37,7 @@ export default function NotesPage() {
   const pin = useMutation({ mutationFn: (n: any) => api(`/notes/${n.id}`, { method: "PATCH", json: { pinned: !n.pinned } }), onSuccess: () => qc.invalidateQueries({ queryKey: ["notes-center"] }) });
   const s = list.data?.stats;
   const pages = list.data ? Math.max(1, Math.ceil(list.data.total / list.data.size)) : 1;
+  const [more, setMore] = useState(false);
   const active = Object.entries(f).some(([k, v]) => k !== "page" && k !== "sort" && v !== (empty as any)[k]);
   const activeTags = (tags.data ?? []).filter((t) => t.active);
   return (
@@ -55,22 +56,23 @@ export default function NotesPage() {
           <SearchInput className="min-w-48 flex-1" placeholder="جستجو در متن یادداشت‌ها" value={f.q} onChange={(e) => set("q", e.target.value)} onClear={() => set("q", "")} />
           <Select aria-label="همکار" value={f.author_id} onChange={(e) => set("author_id", e.target.value)}>
             <option value="">همه‌ی همکاران</option>{(users.data ?? []).map((u: any) => <option key={u.id} value={u.id}>{u.full_name}{u.deleted_at ? " (حذف‌شده)" : ""}</option>)}</Select>
-          <JalaliDateInput ariaLabel="از تاریخ" className="w-36" placeholder="از تاریخ" value={f.start} onChange={(v) => set("start", v)} clearable />
-          <JalaliDateInput ariaLabel="تا تاریخ" className="w-36" placeholder="تا تاریخ" value={f.end} onChange={(v) => set("end", v)} clearable />
+          <Button variant="ghost" aria-expanded={more} onClick={() => setMore(!more)}>فیلتر بیشتر</Button>
           <Button variant="ghost" onClick={() => set("sort", f.sort === "-created_at" ? "created_at" : "-created_at")} title="ترتیب"><ArrowDownUp size={15} aria-hidden /> {f.sort === "-created_at" ? "جدیدترین" : "قدیمی‌ترین"}</Button>
           {active && <Button variant="ghost" className="text-danger" onClick={() => setF(empty)}><X size={15} aria-hidden /> حذف فیلترها</Button>}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        {more && <><div className="flex flex-wrap items-center gap-2">
           <div className="flex rounded-xl bg-ov p-1">{KINDS.map((k) => (
             <button key={k.key} onClick={() => set("kind", k.key)} className={cn("min-h-8 rounded-lg px-3 text-sm transition", f.kind === k.key ? "bg-card font-bold shadow-sm" : "text-hint hover:text-text")}>{k.label}</button>))}</div>
           <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={f.related} disabled={!f.author_id} onChange={(e) => set("related", e.target.checked)} /> مرتبط با این همکار هم</label>
           <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={f.attachments} onChange={(e) => set("attachments", e.target.checked)} /> فقط پیوست‌دار</label>
+          <JalaliDateInput ariaLabel="از تاریخ" className="w-36" placeholder="از تاریخ" value={f.start} onChange={(v) => set("start", v)} clearable />
+          <JalaliDateInput ariaLabel="تا تاریخ" className="w-36" placeholder="تا تاریخ" value={f.end} onChange={(v) => set("end", v)} clearable />
         </div>
         {activeTags.length > 0 && <div className="flex flex-wrap items-center gap-1.5">
           <Hash size={14} className="text-hint" aria-hidden />
           {activeTags.map((t) => <button key={t.id} onClick={() => set("hashtag", f.hashtag === t.name ? "" : t.name)} aria-pressed={f.hashtag === t.name}
             className={cn("rounded-full border px-2.5 py-0.5 text-xs transition", f.hashtag === t.name ? "border-accent bg-accent text-on-accent" : "border-line text-hint hover:text-text")}>{t.name} <Num>{faDigits(t.uses)}</Num></button>)}
-        </div>}
+        </div>}</>}
       </Card>
 
       {list.isLoading ? <Card><ListSkeleton rows={6} /></Card> : list.isError ? <Card><ErrorState onRetry={() => list.refetch()} /></Card> : !list.data.items.length ? (

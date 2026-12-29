@@ -9,7 +9,6 @@ import { cn } from "@/components/ui";
 import { faDigits } from "@/lib/fa";
 
 const STANDALONE = HUBS.flatMap((h) => h.tabs.map((t) => t.href)).filter((href) => href.startsWith("/settings/"));
-const GROUP_COLORS = ["var(--purple)", "var(--accent)", "var(--accent-2)", "var(--green-deco)", "var(--brand)", "var(--orange)"];
 
 // Sub-navigation for every /settings/* page: a list on desktop, a select on small screens.
 export default function SettingsLayout({ children }: { children: ReactNode }) {
@@ -28,16 +27,15 @@ export default function SettingsLayout({ children }: { children: ReactNode }) {
         </select>
         <nav aria-label="بخش‌های تنظیمات" className="hidden max-h-[calc(100vh-7rem)] space-y-3 overflow-y-auto rounded-2xl border border-line bg-card p-3 shadow-sm lg:block">
           <Link href="/settings" className="flex min-h-10 items-center gap-2 rounded-xl bg-ov px-3 text-sm font-bold text-brand transition hover:bg-brand-soft"><LayoutGrid size={16} aria-hidden /> همه‌ی تنظیمات</Link>
-          {SETTINGS_GROUPS.map((g, gi) => (
+          {SETTINGS_GROUPS.map((g) => (
             <div key={g.label} className="">
               <div className="flex items-center gap-2 rounded-t-xl px-3 py-2 text-xs font-bold text-hint">
-                {g.label}
-                <span className="ms-auto rounded-full bg-card px-2 py-0.5 text-[10px] font-bold text-hint">{faDigits(g.items.length)}</span></div>
+                {g.label}</div>
               <div className="space-y-0.5 p-1.5">
                 {g.items.map((i) => {
                   const on = path.startsWith(i.href);
                   return <Link key={i.href} href={i.href} aria-current={on ? "page" : undefined}
-                    className={cn("relative flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm transition", on ? "bg-brand-soft font-extrabold text-brand shadow-sm" : "font-medium text-text hover:bg-ov")}>
+                    className={cn("relative flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition", on ? "bg-brand-soft font-extrabold text-brand shadow-sm" : "font-medium text-text hover:bg-ov")}>
                     
                     <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-md", on ? "text-brand" : "text-hint")}><i.icon size={15} aria-hidden /></span>{i.label}</Link>;
                 })}

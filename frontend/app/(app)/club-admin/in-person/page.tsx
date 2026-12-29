@@ -6,7 +6,7 @@ import Link from "next/link";
 import { CheckCircle2, Gift, ReceiptText, ShieldCheck } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, money, toAsciiDigits } from "@/lib/fa";
-import { Button, Card, Field, Input, Num } from "@/components/ui";
+import { Button, Card, Field, Input, Num, Tip } from "@/components/ui";
 import { PageHeader } from "@/components/ui/page-header";
 
 const EMPTY = { mobile: "", first_name: "", last_name: "", amount: "", coupon_code: "", redeem_points: "", otp: "", referral_code: "" };
@@ -17,7 +17,7 @@ function Step({ n, title, hint, children }: { n: number; title: string; hint?: s
   return (
     <section className="space-y-3">
       <div className="flex items-center gap-3"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-sm font-black text-on-accent" aria-hidden>{faDigits(n)}</span>
-        <div><h2 className="font-bold leading-tight">{title}</h2>{hint && <p className="text-xs text-hint">{hint}</p>}</div></div>
+        <h2 className="font-bold leading-tight"><Tip text={hint}>{title}</Tip></h2></div>
       <div className="space-y-3 ps-10">{children}</div>
     </section>
   );
@@ -76,7 +76,7 @@ export default function InPerson() {
           <div className="flex justify-between p-3"><dt className="text-hint">مبلغ قابل پرداخت</dt><dd className="text-lg font-extrabold"><Num>{money(done.payable)}</Num></dd></div>
         </dl>
         {done.thank_you_coupon && <p className="rounded-lg bg-brand-soft p-3 text-sm"><Gift size={16} className="me-1 inline" aria-hidden />کد تخفیف تشکر برای خرید بعدی به مشتری پیامک شد: <b dir="ltr" className="num">{done.thank_you_coupon}</b></p>}
-        <Button size="lg" className="w-full" onClick={reset}>ثبت فروش جدید</Button>
+        <Button title="پس از ثبت، امتیاز خرید محاسبه و کد تخفیف تشکر برای مشتری پیامک می‌شود" size="lg" className="w-full" onClick={reset}>ثبت فروش جدید</Button>
         <Link href="/club-admin" className="block text-sm text-brand hover:underline">بازگشت به باشگاه مشتریان</Link>
       </Card>
     </div>);
@@ -95,7 +95,7 @@ export default function InPerson() {
             </div>
           </Step>
           <Step n={2} title="مبلغ خرید">
-            <Field label="مبلغ خرید (ریال)" hint={amount > 0 ? `معادل ${money(amount)}` : "مبلغ را به ریال بنویسید؛ معادل آن زیر کادر دیده می‌شود."}>{(a) => <Input {...a} dir="ltr" inputMode="numeric" value={f.amount ? Number(f.amount).toLocaleString("en-US") : ""} onChange={set("amount", digits)} />}</Field>
+            <Field label="مبلغ خرید (ریال)" note={amount > 0 ? `معادل ${money(amount)}` : undefined}>{(a) => <Input {...a} dir="ltr" inputMode="numeric" value={f.amount ? Number(f.amount).toLocaleString("en-US") : ""} onChange={set("amount", digits)} />}</Field>
           </Step>
           <Step n={3} title="تخفیف و امتیاز" hint="اختیاری">
             <div><div className="flex gap-2"><div className="flex-1"><Field label="کد تخفیف">{(a) => <Input {...a} dir="ltr" value={f.coupon_code} onChange={set("coupon_code", (v) => v.trim().toUpperCase())} />}</Field></div>
@@ -104,7 +104,7 @@ export default function InPerson() {
               {f.coupon_code && amount <= 0 && <p className="mt-1 text-xs text-hint">برای بررسی کد، اول مبلغ خرید را وارد کنید.</p>}</div>
             <div><div className="flex gap-2"><div className="flex-1"><Field label="امتیاز برای مصرف" hint="مصرف امتیاز با کد تأیید پیامکی مشتری انجام می‌شود.">{(a) => <Input {...a} dir="ltr" inputMode="numeric" value={f.redeem_points} onChange={set("redeem_points", digits)} />}</Field></div>
               <Button variant="secondary" className="mt-6" loading={busy === "otp"} disabled={!mobileOk || !needOtp} onClick={sendOtp}>ارسال کد به مشتری</Button></div></div>
-            {info && <Field label="کد تأیید مشتری" hint={`امتیاز قابل استفاده: ${faDigits(info.points_available)}`}>{(a) => <Input {...a} dir="ltr" inputMode="numeric" autoComplete="one-time-code" value={f.otp} onChange={set("otp", digits)} />}</Field>}
+            {info && <Field label="کد تأیید مشتری" note={`امتیاز قابل استفاده: ${faDigits(info.points_available)}`}>{(a) => <Input {...a} dir="ltr" inputMode="numeric" autoComplete="one-time-code" value={f.otp} onChange={set("otp", digits)} />}</Field>}
             <Field label="کد معرفی (اختیاری)" hint="اگر مشتری را عضوی دیگر معرفی کرده، کد او را بنویسید.">{(a) => <Input {...a} dir="ltr" value={f.referral_code} onChange={set("referral_code", (v) => v.trim().toUpperCase())} />}</Field>
           </Step>
         </Card>
@@ -121,7 +121,6 @@ export default function InPerson() {
             <Button size="lg" className="mt-4 w-full" loading={busy === "submit"} disabled={!!blocker} onClick={submit}>ثبت فروش</Button>
             {blocker && <p className="mt-2 text-center text-xs text-hint">{blocker}</p>}
           </Card>
-          <p className="flex gap-2 rounded-lg bg-ov p-3 text-xs leading-6 text-hint"><ShieldCheck size={16} className="mt-1 shrink-0" aria-hidden />پس از ثبت، امتیاز خرید برای مشتری محاسبه و یک کد تخفیف تشکر برایش پیامک می‌شود.</p>
         </aside>
       </div>
     </div>

@@ -268,16 +268,16 @@ export function Reactions({ target, id, list, onChange }: { target: "activity" |
 export function LinksLine({ a }: { a: Activity }) {
   const parts: ReactNode[] = [];
   if (a.person) parts.push(<Link key="p" href={`/people/${a.person.id}`} className="hover:text-brand">{a.person.name}</Link>);
-  if (a.person?.mobile) parts.push(<a key="m" href={`tel:${a.person.mobile}`} className="ltr inline-flex items-center gap-0.5 hover:text-brand"><Phone size={11} />{faDigits(a.person.mobile)}</a>);
+  if (a.person?.mobile) parts.push(<a key="m" href={`tel:${a.person.mobile}`} title={faDigits(a.person.mobile)} aria-label={`تماس با ${a.person.name}`} className="hover:text-brand"><Phone size={12} /></a>);
   if (a.company) parts.push(<Link key="c" href={`/companies/${a.company.id}`} className="hover:text-brand">{a.company.name}</Link>);
-  if (a.deal) parts.push(<Link key="d" href={`/deals/${a.deal.id}`} className="hover:text-brand">معامله: {a.deal.title}</Link>);
-  if (a.case) parts.push(<Link key="k" href={`/cases/${a.case.id}`} className="hover:text-brand">کارت: {a.case.title}</Link>);
+  if (a.deal) parts.push(<Link key="d" href={`/deals/${a.deal.id}`} className="hover:text-brand">{a.deal.title}</Link>);
+  if (a.case) parts.push(<Link key="k" href={`/cases/${a.case.id}`} className="hover:text-brand">{a.case.title}</Link>);
   if (!parts.length) return null;
   return <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-hint">{parts}</p>;
 }
 
 /** One activity line used in lists, My day and the item page. */
-export function ActivityLine({ a, ui, showDate = true }: { a: Activity; ui: ActivityUI; showDate?: boolean }) {
+export function ActivityLine({ a, ui, showDate = true, mine }: { a: Activity; ui: ActivityUI; showDate?: boolean; /** my own list: no owner name */ mine?: boolean }) {
   return (
     <div data-testid="activity-line" data-id={a.id} className="flex flex-wrap items-start gap-2 border-b border-line py-2.5 text-sm last:border-b-0 sm:flex-nowrap">
       <input type="checkbox" checked={a.done} disabled={!a.can_edit || a.done} aria-label={`انجام ${a.title}`} className="mt-1"
@@ -288,12 +288,12 @@ export function ActivityLine({ a, ui, showDate = true }: { a: Activity; ui: Acti
         <LinksLine a={a} />
       </div>
       <div className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-0.5 ps-12 text-xs text-hint sm:w-auto sm:shrink-0 sm:flex-col sm:items-end sm:ps-0">
-        <span className={cn("flex items-center gap-1", a.overdue && "font-bold text-danger")}><Clock size={11} />{showDate && `${isoToJ(a.due_date)} `}{timeText(a)}{a.overdue && <span className="font-normal">(عقب‌افتاده)</span>}</span>
+        <span className={cn("flex items-center gap-1", a.overdue && "text-danger")}>{showDate && `${isoToJ(a.due_date)} `}{showDate && timeText(a)}{a.overdue && <span className="sr-only">عقب‌افتاده</span>}</span>
         <span className="flex items-center gap-1">
           {a.recurring && <Repeat size={11} aria-label="تکرارشونده" />}
           {a.chronic_delay && <Badge tone="amber">{faDigits(a.postponed_count)} تعویق</Badge>}
           {a.comments > 0 && <span className="flex items-center gap-0.5"><MessageSquare size={11} />{faDigits(a.comments)}</span>}
-          {a.owner.name}
+          {!mine && a.owner.name}
         </span>
       </div>
     </div>

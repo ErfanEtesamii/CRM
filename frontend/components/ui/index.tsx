@@ -9,6 +9,8 @@ export { cn };
 export { ToastProvider, useFlash, useToast } from "./toast";
 export { Glance } from "./glance";
 export { Panel, Toolbar } from "./panel";
+import { Info, Tip } from "./tip";
+export { Info, Tip };
 export type { GlanceGroup, GlanceTile, GlanceTone } from "./glance";
 
 /* ---------- Num ----------
@@ -78,15 +80,15 @@ export function Label({ children, htmlFor }: { children: ReactNode; htmlFor?: st
   return <label htmlFor={htmlFor} className="mb-1 block text-sm font-medium text-hint">{children}</label>;
 }
 /** label + control + hint + error with the aria wiring done once */
-export function Field({ label, hint, error, children, className }: { label: string; hint?: string; error?: string; children: (p: { id: string; "aria-describedby"?: string; "aria-invalid"?: boolean }) => ReactNode; className?: string }) {
+export function Field({ label, hint, note, error, children, className }: { label: string; /** explanation, on hover */ hint?: string; /** live value, always visible */ note?: string; error?: string; children: (p: { id: string; "aria-describedby"?: string; "aria-invalid"?: boolean }) => ReactNode; className?: string }) {
   const id = useId();
   const desc = error ? `${id}-e` : hint ? `${id}-h` : undefined;
   return (
     <div className={className}>
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id}><Tip passive text={hint}>{label}</Tip></Label>
       {children({ id, "aria-describedby": desc, "aria-invalid": error ? true : undefined })}
       {error ? <p id={`${id}-e`} role="alert" className="mt-1 flex items-center gap-1 text-xs text-danger"><AlertTriangle size={12} aria-hidden />{error}</p>
-        : hint ? <p id={`${id}-h`} className="mt-1 text-xs text-hint">{hint}</p> : null}
+        : <>{hint && <p id={`${id}-h`} className="sr-only">{hint}</p>}{note && <p className="mt-1 text-xs text-hint">{note}</p>}</>}
     </div>
   );
 }
@@ -100,7 +102,8 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
 }
 
 /* ---------- Surfaces ---------- */
-export function Card({ className, children, title, action, tone = "base", footer, summary }: {
+export function Card({ className, children, title, action, tone = "base", footer, summary, tip }: {
+  /** explanation, shown when the pointer rests on the title */ tip?: string;
   className?: string; children: ReactNode; title?: ReactNode; action?: ReactNode; tone?: "base" | "raised" | "flat"; footer?: ReactNode;
   /** With a summary the card is one row (title, current state, «ویرایش») and its form opens on demand. */
   summary?: ReactNode;
@@ -110,8 +113,8 @@ export function Card({ className, children, title, action, tone = "base", footer
     <section className={cn("rounded-2xl border border-line bg-card shadow-sm", className, "!space-y-0")}>
       <header className="flex min-h-14 items-center gap-3 px-4 py-2">
         <div className="min-w-0 flex-1">
-          <h2 className="title-bar flex items-center gap-2 text-sm font-extrabold">{title}</h2>
-          <p className="truncate text-xs text-hint">{summary}</p>
+          <h2 className="title-bar flex items-center gap-2 text-sm font-extrabold"><Tip text={tip}>{title}</Tip></h2>
+          {summary && <p className="truncate text-xs text-hint">{summary}</p>}
         </div>
         {action}
         <Button type="button" variant="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "بستن" : "ویرایش"}</Button>
@@ -125,7 +128,7 @@ export function Card({ className, children, title, action, tone = "base", footer
       tone === "base" && "border border-line bg-card shadow-sm", tone === "raised" && "border border-line bg-card2 shadow-md", tone === "flat" && "border border-line bg-transparent", className)}>
       {(title || action) && (
         <header className="mb-3 flex items-center gap-2">
-          {title && <h2 className="title-bar flex-1 text-sm font-extrabold">{title}</h2>}
+          {title && <h2 className="title-bar flex-1 text-sm font-extrabold"><Tip text={tip}>{title}</Tip></h2>}
           {action}
         </header>
       )}
@@ -160,11 +163,11 @@ export function ListSkeleton({ rows = 5 }: { rows?: number }) {
 export function CardSkeleton({ n = 3 }: { n?: number }) {
   return <div role="status" aria-label="در حال بارگذاری" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{Array.from({ length: n }, (_, i) => <div key={i} className="space-y-3 rounded-xl border border-line bg-card p-5"><Skeleton className="h-4 w-1/3" /><Skeleton className="h-8 w-1/2" /><Skeleton className="h-3 w-3/4" /></div>)}</div>;
 }
-export function Empty({ title, hint, action, icon }: { title: string; hint?: string; action?: ReactNode; icon?: ReactNode }) {
+export function Empty({ title, hint, tip, action, icon }: { title: string; /** visible: an error message */ hint?: string; /** on hover: how to fill this list */ tip?: string; action?: ReactNode; icon?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-1.5 px-4 py-6 text-center">
-      <span className="mb-1 flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-brand" aria-hidden>{icon ?? <InfoIcon size={22} />}</span>
-      <p className="font-bold">{title}</p>
+      {icon && <span className="text-hint" aria-hidden>{icon}</span>}
+      <p className="text-sm text-hint"><Tip text={tip}>{title}</Tip></p>
       {hint && <p className="max-w-sm text-sm text-hint">{hint}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
@@ -189,7 +192,7 @@ function useDialog(open: boolean, onClose: () => void) {
     document.body.style.overflow = "hidden";
     const el = ref.current;
     const focusables = () => Array.from(el?.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])') ?? []);
-    (focusables()[0] ?? el)?.focus();
+    (focusables().find((x) => !x.hasAttribute("aria-description")) ?? el)?.focus();
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") { e.stopPropagation(); onClose(); }
       if (e.key === "Tab") {
@@ -204,7 +207,7 @@ function useDialog(open: boolean, onClose: () => void) {
   }, [open, onClose]);
   return ref;
 }
-export function Modal({ open, onClose, title, children, size = "md" }: { open: boolean; onClose: () => void; title: string; children: ReactNode; size?: "sm" | "md" | "lg" }) {
+export function Modal({ open, onClose, title, tip, children, size = "md" }: { open: boolean; onClose: () => void; title: string; tip?: string; children: ReactNode; size?: "sm" | "md" | "lg" }) {
   const ref = useDialog(open, onClose);
   if (!open) return null;
   return (
@@ -214,7 +217,7 @@ export function Modal({ open, onClose, title, children, size = "md" }: { open: b
           size === "sm" && "sm:max-w-sm", size === "md" && "sm:max-w-lg", size === "lg" && "sm:max-w-3xl")}>
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-ov12 sm:hidden" aria-hidden />
         <div className="mb-4 flex items-center gap-2">
-          <h2 className="flex-1 text-lg font-bold">{title}</h2>
+          <h2 className="flex-1 text-lg font-bold"><Tip text={tip}>{title}</Tip></h2>
           <button aria-label="بستن" onClick={onClose} className="rounded-md p-1.5 text-hint hover:bg-ov hover:text-text"><X size={18} /></button>
         </div>
         {children}
@@ -250,14 +253,6 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, message, confir
 }
 
 /* ---------- Small pieces ---------- */
-export function Info({ text }: { text: string }) {
-  return (
-    <span className="group relative mr-1 inline-flex align-middle">
-      <button type="button" aria-label={text} className="flex h-4 w-4 items-center justify-center rounded-full border border-line text-[10px] text-hint hover:text-text focus-visible:text-text">i</button>
-      <span role="tooltip" className="pointer-events-none absolute right-0 top-5 z-30 hidden w-56 rounded-md border border-line bg-card2 p-2 text-xs leading-6 text-text shadow-pop group-hover:block group-focus-within:block">{text}</span>
-    </span>
-  );
-}
 export function Kbd({ children }: { children: ReactNode }) { return <kbd className="rounded border border-line bg-ov px-1.5 py-0.5 font-sans text-[11px] text-hint" dir="ltr">{children}</kbd>; }
 const AV = ["bg-brand-soft text-brand"];
 export function Avatar({ name, id, size = 32 }: { name?: string | null; id?: string; size?: number }) {

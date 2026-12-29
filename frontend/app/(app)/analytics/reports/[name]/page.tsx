@@ -99,7 +99,7 @@ function ReportView({ name }: { name: string }) {
         {favs.data!.map((f) => <button key={f.id} onClick={() => openFav(f)} className="rounded-full border border-line bg-card px-3 py-1 hover:bg-ov">{f.name}</button>)}</div>}
       {r?.amount_hidden && <p className="rounded-md bg-warning-soft px-3 py-2 text-xs text-warning">مبلغ معاملات سایر همکاران برای شما نمایش داده نمی‌شود.</p>}
 
-      {!ready && <Empty title="بازه‌ی دلخواه را کامل کنید" hint="تاریخ شروع و پایان را انتخاب کنید تا گزارش ساخته شود." />}
+      {!ready && <Empty title="بازه‌ی دلخواه را کامل کنید" tip="تاریخ شروع و پایان را انتخاب کنید تا گزارش ساخته شود." />}
       {q.isLoading && ready && <CardSkeleton n={3} />}
       {q.isError && <Card><ErrorState onRetry={() => q.refetch()} /></Card>}
 
@@ -125,12 +125,11 @@ function ReportView({ name }: { name: string }) {
           <table className="w-full text-sm"><thead className="bg-card2 text-right text-xs text-hint"><tr>{cols.map((c) => <th key={c} className="whitespace-nowrap p-3 font-bold">{c}</th>)}</tr></thead>
             <tbody>{rows.map((row, i) => <tr key={i} className="border-t border-line hover:bg-ov">{row.map((c, j) => <td key={j} className={j === 0 ? "p-3 font-medium" : "p-3"}>{cell(c, j)}</td>)}</tr>)}</tbody>
             {showTotalRow && <tfoot><tr className="border-t-2 border-line bg-card2 font-bold"><td className="p-3">جمع</td>{numericTotals.slice(1).map((t, j) => <td key={j} className="p-3">{t == null ? "" : <Num>{fmt(t, unit)}</Num>}</td>)}</tr></tfoot>}
-          </table></div> : <Empty title="در این بازه داده‌ای نیست" hint="بازه‌ی زمانی را بزرگ‌تر کنید یا فیلتر کاریز و کاربر را بردارید." />}
+          </table></div> : <Empty title="در این بازه داده‌ای نیست" tip="بازه‌ی زمانی را بزرگ‌تر کنید یا فیلتر کاریز و کاربر را بردارید." />}
       </>}
 
     </div>
-      <Modal open={favOpen} onClose={() => setFavOpen(false)} title="ذخیره در علاقه‌مندی‌ها" size="sm">
-        <p className="mb-3 text-sm text-hint">فیلترها و محور فعلی با این نام ذخیره می‌شوند تا با یک کلیک دوباره باز شوند.</p>
+      <Modal open={favOpen} onClose={() => setFavOpen(false)} title="ذخیره در علاقه‌مندی‌ها" tip="فیلترها و محور فعلی با این نام ذخیره می‌شوند تا با یک کلیک دوباره باز شوند." size="sm">
         <Input autoFocus placeholder="مثلاً: معاملات ورودی ماه جاری" value={favName} onChange={(e) => setFavName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveFav()} />
         <div className="mt-4 flex justify-end gap-2"><Button variant="ghost" onClick={() => setFavOpen(false)}>انصراف</Button><Button disabled={!favName.trim()} onClick={saveFav}>ذخیره</Button></div>
       </Modal>

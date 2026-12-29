@@ -32,7 +32,7 @@ export default function AuditPage() {
         </Select>
       </div>
       <Card className="overflow-hidden p-0">
-        {(q.data ?? []).length === 0 && <Empty title="سابقه‌ای با این فیلترها پیدا نشد" hint="فیلترها را تغییر دهید." />}
+        {(q.data ?? []).length === 0 && <Empty title="سابقه‌ای با این فیلترها پیدا نشد" tip="فیلترها را تغییر دهید." />}
         <ol>
           {(q.data ?? []).map((r: any) => (
             <li key={r.id} className="flex gap-3 border-b border-line p-4 text-sm transition hover:bg-ov">

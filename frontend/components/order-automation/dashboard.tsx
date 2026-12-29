@@ -101,7 +101,7 @@ export default function Dashboard({ onOpen, ui }: { onOpen: (tab: string, stage?
       {kpis.length > 0 && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{kpis.map((k) => <Fragment key={k}>{tiles[k]}</Fragment>)}</div>}
       {/* a half-width section whose neighbour is switched off takes the whole row */}
       <div className="grid gap-4 xl:grid-cols-6">{sections.map((k) => <div key={k} className={cn("min-w-0 [&>*]:h-full", span(k))}>{blocks[k]}</div>)}</div>
-      {!kpis.length && !sections.length && <Empty title="همه‌ی بخش‌های داشبورد خاموش‌اند" hint="از تب «شخصی‌سازی» روشن کنید." />}
+      {!kpis.length && !sections.length && <Empty title="همه‌ی بخش‌های داشبورد خاموش‌اند" tip="از تب «شخصی‌سازی» روشن کنید." />}
     </div>
   );
 }

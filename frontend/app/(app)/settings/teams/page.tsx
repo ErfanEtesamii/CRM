@@ -20,7 +20,7 @@ export default function TeamsPage() {
   }
   return (
     <div className="space-y-4">
-      <div className="flex justify-between"><h1 className="text-xl font-bold">تیم‌ها</h1>
+      <div className="flex justify-between"><h1>تیم‌ها</h1>
         <Button onClick={() => setEdit({ name: "", manager_user_id: "", description: "", members: [] })}>تیم جدید</Button></div>
       <div className="grid gap-4 md:grid-cols-2">
         {(teams.data ?? []).map((t: any) => (
