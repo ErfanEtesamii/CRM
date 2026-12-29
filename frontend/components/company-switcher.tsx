@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Building2, Check, ChevronsUpDown, Loader2 } from "lucide-react";
 import { api, setTokens } from "@/lib/api";
@@ -38,34 +39,26 @@ export default function CompanySwitcher({ collapsed, subtitle }: { collapsed?: b
   const name = current?.tenant_name ?? "فرازهنر";
   const isFaraz = name.replace(/[\s\u200c]/g, "").includes("فرازهنر");
   return (
-    <div className={cn("relative", collapsed && "flex justify-center")} ref={ref}>
-      <button onClick={() => multi && setOpen(!open)} title={multi ? "تغییر شرکت" : undefined}
-        className={cn("flex h-[64px] w-full items-center gap-3 border-b border-rail-hover px-5 text-right transition",
-          collapsed && "justify-center px-0", multi && "hover:bg-rail-hover/60")}>
+    <div className={cn("relative flex h-[64px] items-center gap-3 border-b border-rail-hover px-5", collapsed && "justify-center px-0", collapsed && "flex-col")} ref={ref}>
+      {/* the logo itself always goes home; the rest of the bar (name + chevron) opens the company switcher */}
+      <Link href="/" title="خانه" aria-label="خانه" className={cn("shrink-0 rounded-md transition hover:opacity-80", collapsed && "flex h-full w-full items-center justify-center")}>
         {isFaraz ? (
-          <>
-            {/* the logo is one dark green; as a mask it takes the rail's light colour and stays readable */}
-            <span role="img" aria-label={name} className="h-12 w-9 shrink-0 bg-rail-fg" style={{ mask: LOGO, WebkitMask: LOGO }} />
-            {!collapsed && (
-              <div className="min-w-0 flex-1 leading-tight">
-                <div className="truncate text-base font-extrabold text-rail-fg">{name}</div>
-                {subtitle && <div className="truncate text-xs">{subtitle}</div>}
-              </div>
-            )}
-          </>
+          // the logo is one dark green; as a mask it takes the rail's light colour and stays readable
+          <span role="img" aria-label={name} className="block h-12 w-9 bg-rail-fg" style={{ mask: LOGO, WebkitMask: LOGO }} />
         ) : (
-          <>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rail-on text-xl font-black text-rail-fg" aria-hidden>{name.trim()[0]}</span>
-            {!collapsed && (
-              <div className="min-w-0 flex-1 leading-tight">
-                <div className="truncate text-base font-extrabold text-rail-fg">{name}</div>
-                {subtitle && <div className="truncate text-xs">{subtitle}</div>}
-              </div>
-            )}
-          </>
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-rail-on text-xl font-black text-rail-fg" aria-hidden>{name.trim()[0]}</span>
         )}
-        {!collapsed && multi && <ChevronsUpDown size={15} className="shrink-0 text-rail-text opacity-60" />}
-      </button>
+      </Link>
+      {!collapsed && (
+        <button onClick={() => multi && setOpen(!open)} title={multi ? "تغییر شرکت" : undefined} disabled={!multi}
+          className={cn("flex min-w-0 flex-1 items-center gap-2 rounded-md py-1 text-right transition", multi && "hover:bg-rail-hover/60")}>
+          <div className="min-w-0 flex-1 leading-tight">
+            <div className="truncate text-base font-extrabold text-rail-fg">{name}</div>
+            {subtitle && <div className="truncate text-xs">{subtitle}</div>}
+          </div>
+          {multi && <ChevronsUpDown size={15} className="shrink-0 text-rail-text opacity-60" />}
+        </button>
+      )}
       {open && multi && (
         <div className="absolute right-3 top-[64px] z-40 w-64 overflow-hidden rounded-xl border border-line bg-card py-1.5 text-text shadow-2xl animate-in fade-in zoom-in-95 duration-150">
           <div className="px-3 pb-1.5 pt-1 text-[11px] font-bold text-hint">تغییر شرکت</div>

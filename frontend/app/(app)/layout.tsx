@@ -18,7 +18,10 @@ import MenuCustomizer from "@/components/menu-customizer";
 import SettingsNav, { useSettingsPanel } from "@/components/shell/settings-nav";
 import HubTabs from "@/components/shell/hub-tabs";
 import CallPopup from "@/components/acquisition/call-popup";
-import { todayText } from "@/lib/jalali";
+import dayjs from "dayjs";
+import { TZ, todayText } from "@/lib/jalali";
+
+const greetingFor = (hour: number) => (hour >= 5 && hour < 12 ? "صبح بخیر" : hour >= 12 && hour < 19 ? "عصر بخیر" : "شب بخیر");
 
 function ThemeToggle() {
   const { mode, setMode } = useTheme();
@@ -94,6 +97,12 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [online, setOnline] = useState(true);
   const [customize, setCustomize] = useState(false);
+  // the home page greets the user by name; the clock keeps it current while the page stays open
+  const [now, setNow] = useState(() => dayjs().tz(TZ));
+  useEffect(() => {
+    const timer = setInterval(() => setNow(dayjs().tz(TZ)), 60_000);
+    return () => clearInterval(timer);
+  }, []);
   // settings pages bring their own side list, so the rail folds there too (two full menus took a third of the screen).
   // deals/cases/forecast are wide work screens: the rail defaults to the icon-only rail there, remembered
   // separately per page type ("work" vs everywhere else) so a user choice on one doesn't affect the other.
@@ -158,10 +167,16 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         {!online && <div role="status" className="flex items-center justify-center gap-2 bg-warning-soft px-4 py-2 text-sm text-warning"><WifiOff size={16} aria-hidden /> اتصال برقرار نیست؛ تغییرات ذخیره نمی‌شوند.</div>}
         <header className={cn("sticky top-0 z-20 flex items-center gap-2 px-3 py-2 sm:px-5", home ? "justify-end pt-4" : "border-b border-line backdrop-blur")}
           style={home ? undefined : { background: "color-mix(in srgb, var(--card) 88%, transparent)" }}>
-          <button aria-label="باز کردن منو" onClick={() => setDrawer(true)} className="flex h-11 w-11 items-center justify-center rounded-md text-text hover:bg-ov lg:hidden"><MenuIcon size={20} aria-hidden /></button>
+          <button aria-label="باز کردن منو" onClick={() => setDrawer(true)} className="flex h-10 w-10 items-center justify-center rounded-md text-text hover:bg-ov lg:hidden"><MenuIcon size={20} aria-hidden /></button>
           <GlobalSearch />
           <Shortcuts />
-          {home && <span className="flex h-10 shrink-0 items-center rounded-full bg-card px-4 text-sm font-bold shadow-md max-md:hidden">{todayText()}</span>}
+          {home && (
+            <span className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-card px-4 text-sm font-bold shadow-md max-md:hidden">
+              {greetingFor(now.hour())}{me.data?.full_name && `، ${me.data.full_name}`}
+              <span className="opacity-50">·</span>
+              {todayText(now)}
+            </span>
+          )}
           <div className={cn("flex items-center gap-1", home ? "rounded-xl bg-card px-1 shadow-md" : "mr-auto")}>
             <Menu trigger={<span className="flex h-9 items-center gap-1 rounded-md border border-[var(--border-strong)] bg-card px-3 text-sm font-bold text-text hover:bg-ov"><Plus size={16} aria-hidden /><span className="max-sm:hidden">افزودن</span></span>}>
               <MenuItem href="/deals?new=1">معامله</MenuItem><MenuItem href="/cases?new=1">کارت</MenuItem>

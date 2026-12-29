@@ -8,7 +8,6 @@ export type NavGroup = { key: string; label: string; items: NavItem[] };
 // Every existing route is still reachable; settings pages live under the /settings hub.
 export const NAV_GROUPS: NavGroup[] = [
   { key: "main", label: "نمای کلی", items: [
-    { href: "/", label: "خانه", icon: Home },
     { href: "/today", label: "امروز", icon: CalendarDays, match: hubPaths("today") },
     { href: "/deals", label: "فروش", icon: Handshake, match: ["/forecast", ...hubPaths("sales")] },
     { href: "/people", label: "مشتریان", icon: Contact, match: ["/companies", ...hubPaths("customers")] },
