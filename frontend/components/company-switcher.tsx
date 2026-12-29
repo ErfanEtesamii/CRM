@@ -5,6 +5,8 @@ import { Building2, Check, ChevronsUpDown, Loader2 } from "lucide-react";
 import { api, setTokens } from "@/lib/api";
 import { cn } from "@/components/ui";
 
+const LOGO = "url(/logo-faraz.png) center / contain no-repeat";
+
 /** The sidebar logo, doubling as a switcher when the signed-in email has an account in more than one
    company (SPEC «تغییر شرکت»): one click re-issues tokens scoped to that company and reloads. */
 export default function CompanySwitcher({ collapsed }: { collapsed?: boolean }) {
@@ -34,16 +36,27 @@ export default function CompanySwitcher({ collapsed }: { collapsed?: boolean }) 
   }
 
   const name = current?.tenant_name ?? "فرازهنر";
+  const isFaraz = name.replace(/[\s\u200c]/g, "").includes("فرازهنر");
   return (
     <div className={cn("relative", collapsed && "flex justify-center")} ref={ref}>
       <button onClick={() => multi && setOpen(!open)} title={multi ? "تغییر شرکت" : undefined}
         className={cn("flex h-[57px] w-full items-center gap-3 border-b border-rail-hover px-5 text-right transition",
           collapsed && "justify-center px-0", multi && "hover:bg-rail-hover/60")}>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rail-on text-xl font-black text-rail-fg" aria-hidden>ف</span>
-        {!collapsed && (
-          <div className="min-w-0 flex-1 leading-tight">
-            <div className="truncate text-base font-extrabold text-rail-fg">{name}</div>
-          </div>
+        {isFaraz ? (
+          <>
+            {/* the logo is one dark green; as a mask it takes the rail's light colour and stays readable */}
+            <span role="img" aria-label={name} className="h-12 w-9 shrink-0 bg-rail-fg" style={{ mask: LOGO, WebkitMask: LOGO }} />
+            {!collapsed && <span className="flex-1" />}
+          </>
+        ) : (
+          <>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rail-on text-xl font-black text-rail-fg" aria-hidden>{name.trim()[0]}</span>
+            {!collapsed && (
+              <div className="min-w-0 flex-1 leading-tight">
+                <div className="truncate text-base font-extrabold text-rail-fg">{name}</div>
+              </div>
+            )}
+          </>
         )}
         {!collapsed && multi && <ChevronsUpDown size={15} className="shrink-0 text-rail-text opacity-60" />}
       </button>
