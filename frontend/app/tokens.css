@@ -63,6 +63,7 @@
   --lift-sm: none;
   --knob:#fff; --on-solid:#fff; --info:var(--blue); --info-soft:var(--blue-soft); --danger-text:var(--red-text); --focus:var(--accent); --line:var(--border);
   --rail-hover: rgba(255,255,255,.06); --rail-on: rgba(255,255,255,.11); --rail-fg:#fff; --panel-a: var(--rail); --panel-b: var(--rail);
+  --hero-a: #0f2b28; --hero-b: #15463f; --hero-c: #1f6d61; --hero-alert: #ffc46b; --bar-a: #3f8f84; --bar-b: #93d2c9;
   color-scheme: dark;
 }
 :root[data-theme="light"] {
@@ -126,5 +127,6 @@
   --lift-sm: none;
   --knob:#fff; --on-solid:#fff; --info:var(--blue); --info-soft:var(--blue-soft); --danger-text:var(--red-text); --focus:var(--accent); --line:var(--border);
   --rail-hover: rgba(255,255,255,.06); --rail-on: rgba(255,255,255,.11); --rail-fg:#fff; --panel-a: var(--rail); --panel-b: var(--rail);
+  --hero-a: #0c302c; --hero-b: #12514b; --hero-c: #23796d; --hero-alert: #ffc46b; --bar-a: #12514b; --bar-b: #35998a;
   color-scheme: light;
 }
