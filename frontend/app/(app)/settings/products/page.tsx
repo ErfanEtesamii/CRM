@@ -7,12 +7,14 @@ import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, money, toAsciiDigits } from "@/lib/fa";
-import { Boxes, FileSpreadsheet, Layers, Percent, Plus } from "lucide-react";
+import { Boxes, FileSpreadsheet, Layers, Package, Pencil, Percent, Plus } from "lucide-react";
 import { Badge, Button, cn, Empty, Input, Label, SearchInput, Select, Switch } from "@/components/ui";
 import { PageHeader } from "@/components/ui/page-header";
 import WideModal from "@/components/billing/wide-modal";
 
 const WH: Record<string, string> = { tehran: "تهران", isfahan: "اصفهان", digikala_fbd: "FBD" };
+// header and rows share one column template so the list stays aligned
+const COLS = "grid items-center gap-3 grid-cols-[minmax(0,1fr)_auto_2.75rem_2rem] md:grid-cols-[minmax(0,1fr)_8rem_2.75rem_2rem] lg:grid-cols-[minmax(0,1fr)_6.5rem_8rem_7rem_6rem_2.75rem_2rem]";
 const digits = (v: string) => Number(toAsciiDigits(v).replace(/[^\d.]/g, "")) || 0;
 
 export default function ProductsPage() {
@@ -49,21 +51,33 @@ export default function ProductsPage() {
         </aside>
         <div>
           {list.data && list.data.items.length === 0 ? <div className="rounded-2xl border border-dashed border-line"><Empty icon={<Boxes size={22} />} title="محصولی پیدا نشد" hint="جستجو یا گروه را عوض کنید، یا یک محصول تازه بسازید." /></div> : (
-            <div className="overflow-x-auto rounded-2xl border border-line bg-card shadow-sm"><table className="w-full text-sm" data-testid="products-table">
-              <thead className="bg-card2 text-right text-xs text-hint"><tr><th className="p-3">عنوان</th><th className="p-3">کد</th><th className="p-3">واحد</th><th className="p-3">قیمت</th><th className="p-3">موجودی (تهران / اصفهان)</th><th className="p-3">فعال</th><th className="p-3">گروه</th><th></th></tr></thead>
-              <tbody>
-                {list.data?.items.map((p: any) => (
-                  <tr key={p.id} className={cn("border-t border-line transition hover:bg-ov", !p.active && "opacity-60")} data-testid="product-row">
-                    <td className="p-3"><b>{p.title}</b>{p.description && <div className="text-xs text-hint">{p.description}</div>}</td>
-                    <td dir="ltr" className="p-3 text-right font-mono text-xs text-hint">{p.code}</td><td className="p-3">{p.unit}</td><td className="p-3 font-extrabold">{money(p.price)}</td>
-                    <td className="p-3">{faDigits(p.stock?.tehran?.on_hand ?? 0)} / {faDigits(p.stock?.isfahan?.on_hand ?? 0)}{Object.values(p.stock ?? {}).some((s: any) => s.reserved) && <span className="mr-1 text-xs text-warning">(رزرو {faDigits(Object.values(p.stock).reduce((a: number, s: any) => a + s.reserved, 0) as number)})</span>}</td>
-                    <td className="p-3"><Switch label={`فعال بودن ${p.title}`} checked={p.active} onChange={(v) => wrap(() => api(`/products/${p.id}`, { method: "PATCH", json: { active: v } }))} /></td>
-                    <td className="p-3">{p.group ? <Badge tone="brand">{p.group}</Badge> : "—"}</td>
-                    <td className="p-3"><Button variant="outline" size="sm" onClick={() => setEdit(p)}>ویرایش</Button></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table></div>
+            <div className="space-y-1" data-testid="products-table">
+              <div aria-hidden className={cn(COLS, "px-3 text-[11px] font-bold text-hint max-md:hidden")}>
+                <span>عنوان</span><span className="max-lg:hidden">کد</span><span>قیمت</span><span className="max-lg:hidden">تهران / اصفهان</span><span className="max-lg:hidden">گروه</span><span>فعال</span><span />
+              </div>
+              <ul className="space-y-1">
+                {list.data?.items.map((p: any) => {
+                  const reserved = Object.values(p.stock ?? {}).reduce((a: number, s: any) => a + (s.reserved || 0), 0) as number;
+                  return (
+                    <li key={p.id} data-testid="product-row" className={cn(COLS, "min-h-11 rounded-lg border border-line bg-gradient-to-l from-[var(--brand-soft)] to-[var(--card)] to-60% px-3 py-1 text-[13px] transition hover:border-[var(--brand)] hover:shadow-md", !p.active && "opacity-60")}>
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-card text-brand max-sm:hidden"><Package size={14} /></span>
+                        <div className="min-w-0 leading-5">
+                          <div title={p.title} className="truncate font-bold">{p.title}</div>
+                          {p.description && <div title={p.description} className="truncate text-[11px] text-hint">{p.description}</div>}
+                        </div>
+                      </div>
+                      <span dir="ltr" title={p.code} className="truncate text-right font-mono text-[11px] text-hint max-lg:hidden">{p.code}</span>
+                      <span className="whitespace-nowrap font-extrabold">{money(p.price)}</span>
+                      <span className="whitespace-nowrap text-hint max-lg:hidden">{faDigits(p.stock?.tehran?.on_hand ?? 0)} / {faDigits(p.stock?.isfahan?.on_hand ?? 0)} {p.unit}{reserved > 0 && <span title="رزرو" className="mr-1 text-[11px] text-warning">(رزرو {faDigits(reserved)})</span>}</span>
+                      <span className="min-w-0 truncate max-lg:hidden">{p.group ? <Badge tone="brand">{p.group}</Badge> : "—"}</span>
+                      <Switch label={`فعال بودن ${p.title}`} checked={p.active} onChange={(v) => wrap(() => api(`/products/${p.id}`, { method: "PATCH", json: { active: v } }))} />
+                      <button type="button" aria-label={`ویرایش ${p.title}`} title="ویرایش" onClick={() => setEdit(p)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-hint transition hover:bg-card hover:text-brand"><Pencil size={15} aria-hidden /></button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           )}
         </div>
       </div>
