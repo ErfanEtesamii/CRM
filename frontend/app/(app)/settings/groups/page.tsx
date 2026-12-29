@@ -21,23 +21,24 @@ export default function GroupsPage() {
   const items: any[] = (list.data as any[]) ?? [];
   const Icon = entity === "person" ? UserRound : Building2;
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <PageHeader title="گروه‌بندی" description="اشخاص و شرکت‌ها را در گروه‌هایی مثل «مشتری وفادار» یا «عمده‌فروش» دسته‌بندی کنید تا پیدا کردنشان آسان شود."
         tabs={<Tabs value={entity} onChange={setEntity} items={[{ key: "person", label: "اشخاص" }, { key: "company", label: "شرکت‌ها" }]} />} />
-      <Card className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2">
         <Input className="min-w-52 flex-1" placeholder={entity === "person" ? "نام گروه جدید اشخاص" : "نام گروه جدید شرکت‌ها"} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && name.trim().length >= 2 && add()} aria-label="نام گروه جدید" />
         <Button onClick={add} disabled={name.trim().length < 2}><Plus size={16} aria-hidden /> افزودن گروه</Button>
-      </Card>
+      </div>
       {err && <p role="alert" className="rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">{err}</p>}
       {list.isLoading ? <ListSkeleton rows={3} /> : items.length === 0 ? <Card tone="flat"><Empty icon={<Users size={22} />} title="هنوز گروهی نساخته‌اید" hint="اولین گروه را از کادر بالا بسازید." /></Card> : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="space-y-1.5">
           {items.map((g: any) => (
-            <div key={g.id} className="group flex items-center gap-3 rounded-2xl border border-line bg-card p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand" aria-hidden><Icon size={20} /></span>
-              <div className="min-w-0 flex-1"><div className="truncate font-bold">{g.name}</div><Badge tone="neutral">{faDigits(g.count)} عضو</Badge></div>
-              <button aria-label={`حذف ${g.name}`} className="rounded-md p-2 text-hint transition hover:bg-danger-soft hover:text-danger" onClick={async () => { if (confirm(`گروه «${g.name}» حذف شود؟ اعضا حذف نمی‌شوند.`)) { await api(`/contact-groups/${g.id}`, { method: "DELETE" }); refresh(); } }}><Trash2 size={17} /></button>
-            </div>))}
-        </div>)}
+            <li key={g.id} className="flex min-h-12 items-center gap-3 rounded-xl border border-line bg-gradient-to-l from-[var(--brand-soft)] to-[var(--card)] to-60% px-3 py-1.5 transition hover:border-[var(--brand)] hover:shadow-md">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-card text-brand" aria-hidden><Icon size={16} /></span>
+              <span title={g.name} className="min-w-0 flex-1 truncate text-sm font-bold">{g.name}</span>
+              <Badge tone="brand">{faDigits(g.count)} عضو</Badge>
+              <button type="button" aria-label={`حذف ${g.name}`} title="حذف گروه" className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-hint transition hover:bg-danger-soft hover:text-danger" onClick={async () => { if (confirm(`گروه «${g.name}» حذف شود؟ اعضا حذف نمی‌شوند.`)) { await api(`/contact-groups/${g.id}`, { method: "DELETE" }); refresh(); } }}><Trash2 size={15} aria-hidden /></button>
+            </li>))}
+        </ul>)}
     </div>
   );
 }
