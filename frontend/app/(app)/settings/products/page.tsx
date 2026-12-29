@@ -2,12 +2,12 @@
 // Products (SPEC 6.2.1): group tree with counts, search across all products, table (title + description, code,
 // unit, price, stock per warehouse, active toggle, group), add / edit product, add group, bulk price update by
 // percent per group (preview first), per-warehouse stock edit. Bulk import lives in «ورود اطلاعات».
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, money, toAsciiDigits } from "@/lib/fa";
-import { Boxes, FileSpreadsheet, Layers, Package, Pencil, Percent, Plus } from "lucide-react";
+import { Boxes, ChevronLeft, ChevronRight, FileSpreadsheet, Layers, Package, Pencil, Percent, Plus } from "lucide-react";
 import { Badge, Button, cn, Empty, Input, Label, SearchInput, Select, Switch } from "@/components/ui";
 import { PageHeader } from "@/components/ui/page-header";
 import WideModal from "@/components/billing/wide-modal";
@@ -15,18 +15,24 @@ import WideModal from "@/components/billing/wide-modal";
 const WH: Record<string, string> = { tehran: "تهران", isfahan: "اصفهان", digikala_fbd: "FBD" };
 // header and rows share one column template so the list stays aligned
 const COLS = "grid items-center gap-3 grid-cols-[minmax(0,1fr)_auto_2.75rem_2rem] md:grid-cols-[minmax(0,1fr)_8rem_2.75rem_2rem] lg:grid-cols-[minmax(0,1fr)_6.5rem_8rem_7rem_6rem_2.75rem_2rem]";
+const SIZE = 50;
 const digits = (v: string) => Number(toAsciiDigits(v).replace(/[^\d.]/g, "")) || 0;
 
 export default function ProductsPage() {
   const qc = useQueryClient();
   const [gid, setGid] = useState<string>("");
   const [q, setQ] = useState("");
+  const [page, setPage] = useState(1);
   const [edit, setEdit] = useState<any | "new" | null>(null);
   const [bulk, setBulk] = useState(false);
   const [groupName, setGroupName] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const groups = useQuery({ queryKey: ["product-groups"], queryFn: () => api<any>("/product-groups") });
-  const list = useQuery({ queryKey: ["products", gid, q], queryFn: () => api<any>(`/products?size=100${gid ? `&group_id=${gid}` : ""}${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ""}`) });
+  const list = useQuery({ placeholderData: (prev: any) => prev, queryKey: ["products", gid, q, page], queryFn: () => api<any>(`/products?size=${SIZE}&page=${page}${gid ? `&group_id=${gid}` : ""}${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ""}`) });
+  const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / SIZE));
+  // deleting the last product of the last page must not leave an empty screen
+  useEffect(() => { if (list.data && page > pages) setPage(pages); }, [list.data, page, pages]);
+  const go = (n: number) => { setPage(n); window.scrollTo({ top: 0 }); };
   const refresh = () => { qc.invalidateQueries({ queryKey: ["products"] }); qc.invalidateQueries({ queryKey: ["product-groups"] }); };
   const wrap = async (fn: () => Promise<unknown>) => { setErr(null); try { await fn(); refresh(); } catch (e) { setErr(e instanceof ApiError ? e.message : "خطا"); } };
   return (
@@ -36,15 +42,17 @@ export default function ProductsPage() {
           <Link href="/settings/import" className="inline-flex min-h-9 items-center gap-2 rounded-md px-3 text-sm text-brand hover:bg-ov"><FileSpreadsheet size={16} aria-hidden /> ورود از اکسل</Link>
           <Button variant="outline" onClick={() => setBulk(true)}><Percent size={16} aria-hidden /> تغییر قیمت گروهی</Button>
           <Button onClick={() => setEdit("new")}><Plus size={16} aria-hidden /> افزودن محصول</Button></>} />
-      <SearchInput className="max-w-xl" value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ("")} placeholder="جستجو در همه محصولات (کد، عنوان، کد بازار)…" aria-label="جستجوی محصول" />
+      <SearchInput className="max-w-xl" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} onClear={() => { setQ(""); setPage(1); }} placeholder="جستجو در همه محصولات (کد، عنوان، کد بازار)…" aria-label="جستجوی محصول" />
       {err && <p role="alert" className="text-sm text-danger">{err}</p>}
       <div className="grid gap-4 md:grid-cols-[14rem_minmax(0,1fr)]">
-        <aside className="h-fit space-y-1 rounded-2xl border border-line bg-card p-3 text-sm shadow-sm md:sticky md:top-20" aria-label="گروه‌ها">
+        <aside className="flex h-fit max-h-[60vh] flex-col gap-1 rounded-2xl border border-line bg-card p-3 text-sm shadow-sm md:sticky md:top-20 md:max-h-[calc(100vh-13rem)]" aria-label="گروه‌ها">
           <div className="mb-2 flex items-center gap-2 px-1 text-xs font-extrabold text-hint"><Layers size={14} aria-hidden /> گروه‌های محصول</div>
-          <button onClick={() => setGid("")} className={cn("flex w-full items-center justify-between rounded-xl px-3 py-2 font-medium transition", !gid ? "bg-brand-soft font-extrabold text-brand" : "hover:bg-ov")}>همه محصولات <Badge tone={!gid ? "brand" : "neutral"}>{faDigits(groups.data?.total ?? 0)}</Badge></button>
+          <div className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
+          <button onClick={() => { setGid(""); setPage(1); }} className={cn("flex w-full items-center justify-between rounded-xl px-3 py-2 font-medium transition", !gid ? "bg-brand-soft font-extrabold text-brand" : "hover:bg-ov")}>همه محصولات <Badge tone={!gid ? "brand" : "neutral"}>{faDigits(groups.data?.total ?? 0)}</Badge></button>
           {(groups.data?.groups ?? []).map((g: any) => (
-            <button key={g.id} onClick={() => setGid(g.id)} data-testid="group-item" className={cn("flex w-full items-center justify-between rounded-xl px-3 py-2 text-right font-medium transition", gid === g.id ? "bg-brand-soft font-extrabold text-brand" : "hover:bg-ov")}>{g.name}<Badge tone={gid === g.id ? "brand" : "neutral"}>{faDigits(g.count)}</Badge></button>
+            <button key={g.id} onClick={() => { setGid(g.id); setPage(1); }} data-testid="group-item" className={cn("flex w-full items-center justify-between rounded-xl px-3 py-2 text-right font-medium transition", gid === g.id ? "bg-brand-soft font-extrabold text-brand" : "hover:bg-ov")}>{g.name}<Badge tone={gid === g.id ? "brand" : "neutral"}>{faDigits(g.count)}</Badge></button>
           ))}
+          </div>
           <form className="flex gap-1 border-t border-line pt-3" onSubmit={(e) => { e.preventDefault(); if (groupName.trim()) wrap(async () => { await api("/product-groups", { method: "POST", json: { name: groupName } }); setGroupName(""); }); }}>
             <Input className="py-1" value={groupName} onChange={(e) => setGroupName(e.target.value)} placeholder="گروه جدید" aria-label="نام گروه جدید" /><Button type="submit" variant="outline" className="px-2">+</Button>
           </form>
@@ -77,6 +85,13 @@ export default function ProductsPage() {
                   );
                 })}
               </ul>
+              {pages > 1 && (
+                <nav aria-label="صفحه‌بندی محصولات" className="flex flex-wrap items-center justify-center gap-3 pt-2 text-sm">
+                  <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => go(page - 1)}><ChevronRight size={15} aria-hidden />قبلی</Button>
+                  <span className="text-hint">صفحه {faDigits(page)} از {faDigits(pages)}، {faDigits(list.data?.total ?? 0)} محصول</span>
+                  <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => go(page + 1)}>بعدی<ChevronLeft size={15} aria-hidden /></Button>
+                </nav>
+              )}
             </div>
           )}
         </div>
