@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, Eye, EyeOff, Moon, Sun } from "lucide-react";
 import { Button, Input, Label } from "@/components/ui";
 import { useTheme } from "@/components/providers";
+import { WELCOME_KEY } from "@/components/welcome-screen";
 import { ApiError, login } from "@/lib/api";
 
 function ThemeToggleLite() {
@@ -27,6 +28,7 @@ export default function LoginPage() {
     setError("");
     try {
       await login(email, password);
+      try { sessionStorage.removeItem(WELCOME_KEY); } catch { /* ignore */ }
       router.replace("/");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "ارتباط با سرور برقرار نشد");

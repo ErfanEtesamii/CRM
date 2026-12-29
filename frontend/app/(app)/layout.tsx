@@ -18,6 +18,7 @@ import MenuCustomizer from "@/components/menu-customizer";
 import SettingsNav, { useSettingsPanel } from "@/components/shell/settings-nav";
 import HubTabs from "@/components/shell/hub-tabs";
 import CallPopup from "@/components/acquisition/call-popup";
+import WelcomeScreen from "@/components/welcome-screen";
 
 function ThemeToggle() {
   const { mode, setMode } = useTheme();
@@ -167,6 +168,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         <main id="main" tabIndex={-1} className={cn("mx-auto w-full min-w-0 flex-1 p-4 outline-none md:px-6 md:py-5", railKey(path) !== "faraz-rail-work" && "max-w-[1760px]")}><HubTabs permissions={me.data?.permissions} />{children}</main>
         </div>
       </div>
+      <WelcomeScreen name={me.data?.full_name} />
       <CallPopup />
       <MenuCustomizer open={customize} onClose={() => setCustomize(false)} prefs={me.data?.settings?.menu} />
 
