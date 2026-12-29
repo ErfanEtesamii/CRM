@@ -171,14 +171,14 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <GlobalSearch />
           <Shortcuts />
           {home && (
-            <span className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-card px-4 text-sm font-bold shadow-md max-md:hidden">
+            <span className="flex h-10 shrink-0 items-center gap-2 rounded-xl bg-card px-4 text-sm font-bold shadow-md max-md:hidden">
               {greetingFor(now.hour())}{me.data?.full_name && `، ${me.data.full_name}`}
               <span className="opacity-50">·</span>
               {todayText(now)}
             </span>
           )}
           <div className={cn("flex h-10 items-center gap-1", home ? "rounded-xl bg-card px-1 shadow-md" : "mr-auto")}>
-            <Menu trigger={<span className="flex h-10 items-center gap-1 rounded-md border border-[var(--border-strong)] bg-card px-3 text-sm font-bold text-text hover:bg-ov"><Plus size={16} aria-hidden /><span className="max-sm:hidden">افزودن</span></span>}>
+            <Menu trigger={<span className="flex h-10 items-center gap-1 rounded-xl px-3 text-sm font-bold text-text hover:bg-ov"><Plus size={16} aria-hidden /><span className="max-sm:hidden">افزودن</span></span>}>
               <MenuItem href="/deals?new=1">معامله</MenuItem><MenuItem href="/cases?new=1">کارت</MenuItem>
               <MenuItem href="/people?new=1">شخص یا شرکت</MenuItem><MenuItem href="/activities?new=1">فعالیت</MenuItem><MenuItem href="/sms">پیامک</MenuItem>
               <MenuItem href="/club-admin/in-person">فروش حضوری</MenuItem>

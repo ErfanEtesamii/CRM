@@ -30,11 +30,11 @@ export default function GlobalSearch() {
 
   const groups = Object.entries(res);
   return (
-    <div className="relative w-full max-w-md">
+    <div className="relative w-full max-w-[220px]">
       <SearchInput ref={ref} value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ("")} aria-label="جستجو"
-        placeholder="جستجو" title="کلید /" className="h-10" />
+        placeholder="جستجو" title="کلید /" className="h-10 !rounded-xl" />
       {q.trim().length >= 2 && (
-        <div className="absolute top-11 z-40 w-full rounded-xl border bg-card p-2 shadow-xl ">
+        <div className="absolute right-0 top-11 z-40 w-80 max-w-[80vw] rounded-xl border bg-card p-2 shadow-xl ">
           {groups.length === 0 ? (
             <p className="p-3 text-sm text-hint">نتیجه‌ای پیدا نشد.</p>
           ) : groups.map(([type, hits]) => (

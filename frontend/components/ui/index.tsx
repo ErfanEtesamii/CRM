@@ -293,7 +293,7 @@ export function Menu({ trigger, children, align = "end" }: { trigger: ReactNode;
   }, [open]);
   return (
     <div ref={ref} className="relative inline-block">
-      <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} className="rounded-md hover:bg-ov">{trigger}</button>
+      <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} className="rounded-xl hover:bg-ov">{trigger}</button>
       {open && <div role="menu" onClick={() => setOpen(false)} className={cn("absolute top-full z-40 mt-1 min-w-48 animate-pop rounded-lg border border-line bg-card2 p-1 shadow-pop", align === "end" ? "left-0" : "right-0")}>{children}</div>}
     </div>
   );
