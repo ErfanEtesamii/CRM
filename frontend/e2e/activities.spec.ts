@@ -28,6 +28,7 @@ test("my day: add an activity for a deal, complete it, plan the next one", async
   const dealTitle = `پروژه گالری ${n}`;
   await login(page);
   await freshDeal(page, dealTitle);
+  await page.goto("/today");
   await expect(page.getByRole("heading", { name: "کارهای امروز من" })).toBeVisible();
   await page.getByTestId("myday-tab-today").click();
   await expect(page.getByTestId("myday-today")).toBeVisible();

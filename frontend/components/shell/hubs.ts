@@ -7,7 +7,7 @@ export type Hub = { key: string; title: string; icon: LucideIcon; tabs: HubTab[]
 
 export const HUBS: Hub[] = [
   { key: "today", title: "امروز", icon: Home, tabs: [
-    { href: "/", label: "کارهای من", icon: Home },
+    { href: "/today", label: "کارهای من", icon: Home },
     { href: "/activities", label: "فعالیت‌ها", icon: CalendarCheck },
     { href: "/notes", label: "یادداشت‌ها", icon: StickyNote },
   ] },

@@ -40,3 +40,9 @@ export function ago(iso: string): string {
   if (days < 365) return `${faDigits(Math.floor(days / 30))} ماه پیش`;
   return `${faDigits(Math.floor(days / 365))} سال پیش`;
 }
+
+/** «سه‌شنبه، ۸ دی ۱۴۰۵» for the home greeting and the top bar. */
+export function todayText(now = dayjs().tz(TZ)) {
+  const j = now.calendar("jalali");
+  return `${WEEKDAYS[(now.day() + 1) % 7]}، ${faDigits(j.date())} ${MONTHS[j.month()]} ${faDigits(j.year())}`;
+}

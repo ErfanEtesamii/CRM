@@ -1,4 +1,4 @@
-import { BookOpen, ClipboardList, KanbanSquare, Magnet, Receipt, StickyNote, Store, Target, Hash, BarChart3, CalendarCheck, Contact, Copy, FileCog, FileSpreadsheet, FileUp, Gift, Handshake, History, Home, KeySquare, Landmark, LifeBuoy, MessageSquare, Package, PackageCheck, PlugZap, Settings, ShieldCheck, Sparkles, Tags, Users, Users2, Workflow, type LucideIcon } from "lucide-react";
+import { BookOpen, ClipboardList, KanbanSquare, Magnet, Receipt, StickyNote, Store, Target, Hash, BarChart3, CalendarCheck, CalendarDays, Contact, Copy, FileCog, FileSpreadsheet, FileUp, Gift, Handshake, History, Home, KeySquare, Landmark, LifeBuoy, MessageSquare, Package, PackageCheck, PlugZap, Settings, ShieldCheck, Sparkles, Tags, Users, Users2, Workflow, type LucideIcon } from "lucide-react";
 
 import { hubPaths } from "@/components/shell/hubs";
 
@@ -7,8 +7,9 @@ export type NavGroup = { key: string; label: string; items: NavItem[] };
 
 // Every existing route is still reachable; settings pages live under the /settings hub.
 export const NAV_GROUPS: NavGroup[] = [
-  { key: "main", label: "", items: [
-    { href: "/", label: "امروز", icon: Home, match: ["/", ...hubPaths("today")] },
+  { key: "main", label: "نمای کلی", items: [
+    { href: "/", label: "خانه", icon: Home },
+    { href: "/today", label: "امروز", icon: CalendarDays, match: hubPaths("today") },
     { href: "/deals", label: "فروش", icon: Handshake, match: ["/forecast", ...hubPaths("sales")] },
     { href: "/people", label: "مشتریان", icon: Contact, match: ["/companies", ...hubPaths("customers")] },
     { href: "/order-automation", label: "سفارش‌ها", icon: PackageCheck },
@@ -35,7 +36,8 @@ export const NAV_GROUPS: NavGroup[] = [
 ];
 
 export const BOTTOM_TABS: NavItem[] = [
-  { href: "/", label: "امروز", icon: Home },
+  { href: "/", label: "خانه", icon: Home },
+  { href: "/today", label: "امروز", icon: CalendarDays },
   { href: "/deals", label: "معاملات", icon: Handshake },
   { href: "/people", label: "اشخاص", icon: Contact },
   { href: "/tickets", label: "تیکت", icon: LifeBuoy },

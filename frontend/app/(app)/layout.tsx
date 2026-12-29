@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, Ellipsis, Keyboard, BookOpen, LayoutList, LogOut, Menu as MenuIcon, Monitor, Moon, PanelRightClose, PanelRightOpen, Plus, Sun, UserRound, WifiOff } from "lucide-react";
+import { ChevronDown, Ellipsis, Keyboard, BookOpen, LayoutList, LogOut, Menu as MenuIcon, Monitor, Moon, PanelRightClose, PanelRightOpen, Plus, RotateCw, Sun, UserRound, WifiOff } from "lucide-react";
 import { api, hasToken, logout } from "@/lib/api";
 import { useBillingSettings } from "@/lib/billing";
 import { setDisplayCurrency } from "@/lib/fa";
@@ -18,7 +18,7 @@ import MenuCustomizer from "@/components/menu-customizer";
 import SettingsNav, { useSettingsPanel } from "@/components/shell/settings-nav";
 import HubTabs from "@/components/shell/hub-tabs";
 import CallPopup from "@/components/acquisition/call-popup";
-import WelcomeScreen from "@/components/welcome-screen";
+import { todayText } from "@/lib/jalali";
 
 function ThemeToggle() {
   const { mode, setMode } = useTheme();
@@ -121,31 +121,48 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const billing = useBillingSettings();
   useEffect(() => { if (billing.data?.display_currency) setDisplayCurrency(billing.data.display_currency); }, [billing.data?.display_currency]);
   if (!ready) return null;
+  // the home page shows the artwork behind a see-through top bar
+  const home = path === "/";
+  const subtitle = me.data?.role?.name ? `پنل ${me.data.role.name}` : undefined;
+  const pill = "flex h-10 w-10 items-center justify-center rounded-xl bg-card text-text shadow-md hover:bg-card2";
   const toggleRail = () => setCollapsed((c) => { try { localStorage.setItem(railKey(path), c ? "0" : "1"); } catch { /* ignore */ } return !c; });
 
   return (
-    <div className="flex min-h-screen" style={{ "--rail-w": collapsed ? "76px" : "240px" } as CSSProperties}>
-      <aside className={cn("fixed inset-y-0 right-0 z-30 hidden flex-col border-l border-rail-hover bg-rail text-rail-text shadow-lg transition-[width] duration-300 ease-out lg:flex", collapsed ? "w-[76px]" : "w-[240px]")}>
-        <CompanySwitcher collapsed={collapsed} />
+    <div className="isolate flex min-h-screen" style={{ "--rail-w": collapsed ? "100px" : "264px" } as CSSProperties}>
+      <aside className={cn("fixed bottom-3 right-3 top-3 z-30 hidden flex-col rounded-3xl border border-rail-on text-rail-text shadow-lg backdrop-blur-md transition-[width] duration-300 ease-out lg:flex", collapsed ? "w-[76px]" : "w-[240px]")} style={{ background: "color-mix(in srgb, var(--rail) 90%, transparent)" }}>
+        <CompanySwitcher collapsed={collapsed} subtitle={subtitle} />
         <NavList path={path} collapsed={collapsed} menu={me.data?.settings?.menu} onNavigate={panel.leave} />
-        <button onClick={toggleRail} aria-label={collapsed ? "باز کردن منو" : "جمع کردن منو"} title={collapsed ? "باز کردن منو" : "جمع کردن منو"} className="mx-3 mb-3 flex h-10 w-11 items-center justify-center self-start rounded-xl text-sm text-rail-text opacity-80 transition hover:bg-rail-hover hover:text-rail-fg">
-          {collapsed ? <PanelRightOpen size={18} aria-hidden /> : <PanelRightClose size={18} aria-hidden />}
+        <button onClick={toggleRail} aria-label={collapsed ? "باز کردن منو" : "جمع کردن منو"} title={collapsed ? "باز کردن منو" : "جمع کردن منو"} className={cn("mx-3 flex min-h-11 items-center gap-3 border-t border-rail-on px-2 text-sm transition hover:text-rail-fg", collapsed && "justify-center")}>
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center">{collapsed ? <PanelRightOpen size={18} aria-hidden /> : <PanelRightClose size={18} aria-hidden />}</span>
+          {!collapsed && <span>جمع کردن منو</span>}
         </button>
+        <div className={cn("flex items-center gap-3 border-t border-rail-on p-3", collapsed && "flex-col")}>
+          <Avatar name={me.data?.full_name} id={me.data?.id} size={36} />
+          {!collapsed && (
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="truncate text-sm font-bold text-rail-fg">{me.data?.full_name}</div>
+              <div className="truncate text-xs">{me.data?.role?.name}</div>
+            </div>
+          )}
+          <button onClick={logout} aria-label="خروج" title="خروج" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl hover:bg-rail-hover hover:text-rail-fg"><LogOut size={18} aria-hidden /></button>
+        </div>
       </aside>
 
       <Drawer open={drawer} onClose={() => setDrawer(false)} title="منو">
-        <CompanySwitcher />
+        <CompanySwitcher subtitle={subtitle} />
         <NavList path={path} onNavigate={() => { panel.leave(); setDrawer(false); }} menu={me.data?.settings?.menu} />
         <button onClick={logout} className="m-3 flex min-h-11 items-center gap-2 rounded-md px-3 text-sm hover:bg-rail-hover"><LogOut size={18} aria-hidden /> خروج</button>
       </Drawer>
 
-      <div className={cn("min-w-0 flex-1 transition-[margin] duration-300 ease-out", collapsed ? "lg:mr-[76px]" : "lg:mr-[240px]")}>
+      <div className={cn("min-w-0 flex-1 transition-[margin] duration-300 ease-out", collapsed ? "lg:mr-[100px]" : "lg:mr-[264px]")}>
         {!online && <div role="status" className="flex items-center justify-center gap-2 bg-warning-soft px-4 py-2 text-sm text-warning"><WifiOff size={16} aria-hidden /> اتصال برقرار نیست؛ تغییرات ذخیره نمی‌شوند.</div>}
-        <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-card/90 px-3 py-2 backdrop-blur sm:px-5" style={{ background: "color-mix(in srgb, var(--card) 88%, transparent)" }}>
+        <header className={cn("sticky top-0 z-20 flex items-center gap-2 px-3 py-2 sm:px-5", home ? "justify-end pt-4" : "border-b border-line backdrop-blur")}
+          style={home ? undefined : { background: "color-mix(in srgb, var(--card) 88%, transparent)" }}>
           <button aria-label="باز کردن منو" onClick={() => setDrawer(true)} className="flex h-11 w-11 items-center justify-center rounded-md text-text hover:bg-ov lg:hidden"><MenuIcon size={20} aria-hidden /></button>
           <GlobalSearch />
           <Shortcuts />
-          <div className="mr-auto flex items-center gap-1">
+          {home && <span className="flex h-10 shrink-0 items-center rounded-full bg-card px-4 text-sm font-bold shadow-md max-md:hidden">{todayText()}</span>}
+          <div className={cn("flex items-center gap-1", home ? "rounded-xl bg-card px-1 shadow-md" : "mr-auto")}>
             <Menu trigger={<span className="flex h-9 items-center gap-1 rounded-md border border-[var(--border-strong)] bg-card px-3 text-sm font-bold text-text hover:bg-ov"><Plus size={16} aria-hidden /><span className="max-sm:hidden">افزودن</span></span>}>
               <MenuItem href="/deals?new=1">معامله</MenuItem><MenuItem href="/cases?new=1">کارت</MenuItem>
               <MenuItem href="/people?new=1">شخص یا شرکت</MenuItem><MenuItem href="/activities?new=1">فعالیت</MenuItem><MenuItem href="/sms">پیامک</MenuItem>
@@ -162,13 +179,16 @@ export default function AppLayout({ children }: { children: ReactNode }) {
               <MenuItem onClick={logout} danger><LogOut size={16} aria-hidden /> خروج</MenuItem>
             </Menu>
           </div>
+          {home && <>
+            <button type="button" onClick={toggleRail} aria-label="نمایش یا جمع کردن پنل کناری" title="منوی کناری" className={cn(pill, "max-lg:hidden")}><MenuIcon size={18} aria-hidden /></button>
+            <button type="button" onClick={() => location.reload()} aria-label="تازه‌سازی" title="تازه‌سازی" className={pill}><RotateCw size={18} aria-hidden /></button>
+          </>}
         </header>
         <div className="flex flex-col lg:flex-row">
         {panel.shown && <SettingsNav />}
         <main id="main" tabIndex={-1} className={cn("mx-auto w-full min-w-0 flex-1 p-4 outline-none md:px-6 md:py-5", railKey(path) !== "faraz-rail-work" && "max-w-[1760px]")}><HubTabs permissions={me.data?.permissions} />{children}</main>
         </div>
       </div>
-      <WelcomeScreen name={me.data?.full_name} />
       <CallPopup />
       <MenuCustomizer open={customize} onClose={() => setCustomize(false)} prefs={me.data?.settings?.menu} />
 

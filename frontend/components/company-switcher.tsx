@@ -9,7 +9,7 @@ const LOGO = "url(/logo-faraz.png) center / contain no-repeat";
 
 /** The sidebar logo, doubling as a switcher when the signed-in email has an account in more than one
    company (SPEC «تغییر شرکت»): one click re-issues tokens scoped to that company and reloads. */
-export default function CompanySwitcher({ collapsed }: { collapsed?: boolean }) {
+export default function CompanySwitcher({ collapsed, subtitle }: { collapsed?: boolean; subtitle?: string }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -40,13 +40,18 @@ export default function CompanySwitcher({ collapsed }: { collapsed?: boolean }) 
   return (
     <div className={cn("relative", collapsed && "flex justify-center")} ref={ref}>
       <button onClick={() => multi && setOpen(!open)} title={multi ? "تغییر شرکت" : undefined}
-        className={cn("flex h-[57px] w-full items-center gap-3 border-b border-rail-hover px-5 text-right transition",
+        className={cn("flex h-[64px] w-full items-center gap-3 border-b border-rail-hover px-5 text-right transition",
           collapsed && "justify-center px-0", multi && "hover:bg-rail-hover/60")}>
         {isFaraz ? (
           <>
             {/* the logo is one dark green; as a mask it takes the rail's light colour and stays readable */}
             <span role="img" aria-label={name} className="h-12 w-9 shrink-0 bg-rail-fg" style={{ mask: LOGO, WebkitMask: LOGO }} />
-            {!collapsed && <span className="flex-1" />}
+            {!collapsed && (
+              <div className="min-w-0 flex-1 leading-tight">
+                <div className="truncate text-base font-extrabold text-rail-fg">{name}</div>
+                {subtitle && <div className="truncate text-xs">{subtitle}</div>}
+              </div>
+            )}
           </>
         ) : (
           <>
@@ -54,6 +59,7 @@ export default function CompanySwitcher({ collapsed }: { collapsed?: boolean }) 
             {!collapsed && (
               <div className="min-w-0 flex-1 leading-tight">
                 <div className="truncate text-base font-extrabold text-rail-fg">{name}</div>
+                {subtitle && <div className="truncate text-xs">{subtitle}</div>}
               </div>
             )}
           </>

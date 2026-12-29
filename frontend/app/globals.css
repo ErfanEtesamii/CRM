@@ -60,14 +60,3 @@ input[type=date] { color-scheme: inherit; }
 
 /* prototype: every native control shows its edge, also where a page set border-transparent by hand */
 main select, main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), main textarea { border: 1px solid var(--border-strong) !important; }
-
-/* welcome screen clock: a new number rises into place, the colon beats once a second */
-@keyframes welcome-tick { from { opacity: 0; transform: translateY(0.25em); } }
-@keyframes welcome-colon { 50% { opacity: 0.25; } }
-@media (prefers-reduced-motion: no-preference) {
-  .welcome-tick { animation: welcome-tick 0.5s ease-out; }
-  .welcome-colon { animation: welcome-colon 1s ease-in-out infinite; }
-}
-
-/* login form on the welcome artwork: keep it light in the dark theme too (these override the theme tokens) */
-.welcome-form { --field: #fffdf8; --text: #08463f; --hint: #4f6f69; --border-strong: #d8c393; --border: #e6d8b4; --accent: #a9842f; --focus: #08463f; --card: #fffdf8; color-scheme: light; }
