@@ -60,3 +60,11 @@ input[type=date] { color-scheme: inherit; }
 
 /* prototype: every native control shows its edge, also where a page set border-transparent by hand */
 main select, main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), main textarea { border: 1px solid var(--border-strong) !important; }
+
+/* welcome screen clock: a new number rises into place, the colon beats once a second */
+@keyframes welcome-tick { from { opacity: 0; transform: translateY(0.25em); } }
+@keyframes welcome-colon { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-tick { animation: welcome-tick 0.5s ease-out; }
+  .welcome-colon { animation: welcome-colon 1s ease-in-out infinite; }
+}

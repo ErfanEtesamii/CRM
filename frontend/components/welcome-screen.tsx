@@ -3,9 +3,13 @@
 // The artwork is light in both themes, so the colours here are fixed and do not follow the theme tokens.
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import localFont from "next/font/local";
 import dayjs from "dayjs";
-import { TZ } from "@/lib/jalali"; // also registers the dayjs timezone plugin
+import { MONTHS, TZ, WEEKDAYS } from "@/lib/jalali"; // also registers the jalali and timezone plugins
 import { faDigits } from "@/lib/fa";
+
+// bundled with the app (OFL licence next to the file), so the server needs no extra package or CDN
+const lalezar = localFont({ src: "./fonts/lalezar.woff2", weight: "400", display: "swap" });
 
 export const WELCOME_KEY = "faraz-welcome-seen";
 
@@ -44,6 +48,10 @@ export default function WelcomeScreen({ name }: { name?: string }) {
 
   if (!open) return null;
 
+  const jalali = now.calendar("jalali");
+  const today = `${WEEKDAYS[(now.day() + 1) % 7]}، ${faDigits(jalali.date())} ${MONTHS[jalali.month()]} ${faDigits(jalali.year())}`;
+  const [hours, minutes] = now.format("HH:mm").split(":");
+
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="welcome-greeting" className="fixed inset-0 z-[200] overflow-hidden bg-[#f3ece1] text-[#08463f] print:hidden">
       <picture>
@@ -53,10 +61,21 @@ export default function WelcomeScreen({ name }: { name?: string }) {
         <img src="/welcome/welcome-16x9.webp" alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover object-left-bottom" />
       </picture>
 
-      <div className="absolute right-[max(1.25rem,4vw)] top-[max(1.25rem,calc(env(safe-area-inset-top)+1rem),5vh)] text-right">
-        <p id="welcome-greeting" className="text-[clamp(1.5rem,3.2vmin+0.5rem,2.75rem)] font-extrabold leading-snug">{greetingFor(now.hour())}</p>
-        {name && <p className="max-w-[60vw] truncate text-[clamp(1rem,1.6vmin+0.4rem,1.5rem)] font-medium">{name}</p>}
-        <time dateTime={now.format()} dir="ltr" className="mt-1 block text-[clamp(2.5rem,7vmin,5.5rem)] font-light tabular-nums leading-tight">{faDigits(now.format("HH:mm"))}</time>
+      <div className="absolute inset-x-4 top-[max(1.25rem,calc(env(safe-area-inset-top)+1rem),5vh)] text-center [text-shadow:0_0_18px_#fff9ee,0_0_6px_#fff9ee] sm:left-auto sm:right-[max(1.25rem,4vw)]">
+        <p id="welcome-greeting" className={`${lalezar.className} text-[clamp(1.75rem,3.4vmin+0.6rem,3.25rem)] leading-snug`}>
+          {greetingFor(now.hour())}{name ? `، ${name}` : ""}
+        </p>
+        <p className={`${lalezar.className} text-[clamp(1.1rem,1.6vmin+0.6rem,1.6rem)] leading-normal`}>{today}</p>
+        <time dateTime={now.format()} aria-label={faDigits(`${hours}:${minutes}`)} dir="ltr"
+          className={`${lalezar.className} mt-2 flex items-center justify-center gap-[0.14em] text-[clamp(4rem,12vmin,8.5rem)] leading-none`}>
+          {/* the key makes a changed number mount again, which replays the entry animation */}
+          <span key={`h${hours}`} aria-hidden className="welcome-tick">{faDigits(hours)}</span>
+          <span aria-hidden className="welcome-colon flex flex-col gap-[0.2em] pb-[0.08em]">
+            <i className="h-[0.11em] w-[0.11em] rounded-full bg-[#c9a24b]" />
+            <i className="h-[0.11em] w-[0.11em] rounded-full bg-[#c9a24b]" />
+          </span>
+          <span key={`m${minutes}`} aria-hidden className="welcome-tick">{faDigits(minutes)}</span>
+        </time>
       </div>
 
       <button type="button" autoFocus onClick={close}
