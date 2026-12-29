@@ -22,6 +22,7 @@ test("owner logs in, manages a role, and sees the change in the audit log", asyn
   await page.getByRole("button", { name: "ذخیره" }).click();
   await expect(page.getByText("ذخیره شد")).toBeVisible();
 
+  await page.getByRole("navigation", { name: "بخش‌های تنظیمات" }).getByRole("button", { name: "امنیت و سوابق" }).click();
   await page.getByRole("navigation", { name: "بخش‌های تنظیمات" }).getByRole("link", { name: "سوابق", exact: true }).click();
   await expect(page.getByText("دسترسی‌های نقش «کاربر» را تغییر داد").first()).toBeVisible();
 });

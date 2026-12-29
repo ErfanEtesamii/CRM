@@ -15,8 +15,8 @@ import Shortcuts from "@/components/shortcuts";
 import { useTheme } from "@/components/providers";
 import { BOTTOM_TABS, NAV_GROUPS, applyMenu, isActive, type MenuPrefs } from "@/components/nav";
 import MenuCustomizer from "@/components/menu-customizer";
+import SettingsNav, { inSettings } from "@/components/shell/settings-nav";
 import HubTabs from "@/components/shell/hub-tabs";
-import { hubOf } from "@/components/shell/hubs";
 import CallPopup from "@/components/acquisition/call-popup";
 
 function ThemeToggle() {
@@ -96,7 +96,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   // settings pages bring their own side list, so the rail folds there too (two full menus took a third of the screen).
   // deals/cases/forecast are wide work screens: the rail defaults to the icon-only rail there, remembered
   // separately per page type ("work" vs everywhere else) so a user choice on one doesn't affect the other.
-  const railKey = (p: string) => (/^\/(deals|cases|forecast)(\/|$)/.test(p) ? "faraz-rail-work" : /^\/settings\/./.test(p) && !hubOf(p) ? "faraz-rail-settings" : "faraz-rail");
+  const railKey = (p: string) => (/^\/(deals|cases|forecast)(\/|$)/.test(p) ? "faraz-rail-work" : inSettings(p) ? "faraz-rail-settings" : "faraz-rail");
   const railDefault = (p: string) => (railKey(p) === "faraz-rail" ? "0" : "1");
   useEffect(() => {
     if (!hasToken()) router.replace("/login"); else setReady(true);
@@ -161,7 +161,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             </Menu>
           </div>
         </header>
-        <main id="main" tabIndex={-1} className={cn("mx-auto w-full p-4 outline-none md:px-6 md:py-5", railKey(path) !== "faraz-rail-work" && "max-w-[1760px]")}><HubTabs permissions={me.data?.permissions} />{children}</main>
+        <div className="flex flex-col lg:flex-row">
+        {inSettings(path) && <SettingsNav />}
+        <main id="main" tabIndex={-1} className={cn("mx-auto w-full min-w-0 flex-1 p-4 outline-none md:px-6 md:py-5", railKey(path) !== "faraz-rail-work" && "max-w-[1760px]")}><HubTabs permissions={me.data?.permissions} />{children}</main>
+        </div>
       </div>
       <CallPopup />
       <MenuCustomizer open={customize} onClose={() => setCustomize(false)} prefs={me.data?.settings?.menu} />

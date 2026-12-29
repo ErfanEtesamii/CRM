@@ -63,14 +63,14 @@ export function isActive(path: string, it: NavItem) {
 }
 
 // Settings sub-navigation (the /settings hub)
-export const SETTINGS_GROUPS: { label: string; items: { href: string; label: string; icon: LucideIcon; desc: string }[] }[] = [
-  { label: "کاربران و دسترسی", items: [
+export const SETTINGS_GROUPS: { label: string; icon: LucideIcon; items: { href: string; label: string; icon: LucideIcon; desc: string }[] }[] = [
+  { label: "کاربران و دسترسی", icon: Users, items: [
     { href: "/settings/users", label: "کاربران", icon: Users, desc: "دعوت، نقش و غیرفعال‌سازی کاربران" },
     { href: "/settings/roles", label: "دسترسی عملیاتی", icon: KeySquare, desc: "نقش‌ها و مجوزهای هر عملیات" },
     { href: "/settings/visibility", label: "مجوز مشاهده", icon: ShieldCheck, desc: "چه کسی چه مواردی را می‌بیند" },
     { href: "/settings/teams", label: "تیم‌ها", icon: Users2, desc: "گروه‌بندی کاربران زیر یک مدیر" },
   ] },
-  { label: "فروش و مالی", items: [
+  { label: "فروش و مالی", icon: Landmark, items: [
     { href: "/settings/products", label: "محصولات", icon: Package, desc: "کاتالوگ محصولات و موجودی" },
     { href: "/settings/billing", label: "تنظیمات مالی", icon: Landmark, desc: "فاکتور، پیش‌فاکتور و واحد نمایش مبالغ" },
     { href: "/pipelines/edit", label: "کاریزها", icon: Workflow, desc: "ویرایش مراحل کاریز معاملات و کارت‌ها" },
@@ -80,19 +80,19 @@ export const SETTINGS_GROUPS: { label: string; items: { href: string; label: str
     { href: "/settings/groups", label: "گروه‌بندی", icon: FileCog, desc: "دسته‌بندی محصولات و موارد" },
     { href: "/settings/assignment", label: "تخصیص خودکار", icon: Sparkles, desc: "قواعد تخصیص خودکار معاملات به کاربران" },
   ] },
-  { label: "خودکارسازی و پنل‌ها", items: [
+  { label: "خودکارسازی و پنل‌ها", icon: Workflow, items: [
     { href: "/settings/automation", label: "اتوماسیون", icon: Workflow, desc: "برنامه‌های پیگیری و اتوماسیون" },
     { href: "/settings/sms", label: "پنل پیامک", icon: MessageSquare, desc: "خط‌ها، قالب‌ها و پیامک سفارش‌ها" },
     { href: "/marketplace", label: "پنل اتصال‌ها", icon: PlugZap, desc: "فروشگاه‌ها، ربات‌ها، API و حسابداری" },
     { href: "/settings/club", label: "پنل باشگاه", icon: Gift, desc: "سطح‌ها، امتیاز و قواعد باشگاه مشتریان" },
   ] },
-  { label: "داده", items: [
+  { label: "داده", icon: FileSpreadsheet, items: [
     { href: "/settings/import", label: "ورود اطلاعات", icon: FileUp, desc: "ورود گروهی اشخاص، شرکت‌ها و معاملات" },
     { href: "/settings/export", label: "خروجی", icon: FileSpreadsheet, desc: "دانلود خروجی‌های آماده‌شده" },
     { href: "/settings/migration", label: "مهاجرت از دیدار", icon: FileUp, desc: "ورود داده از دیدار" },
     { href: "/settings/duplicates", label: "موارد تکراری", icon: Copy, desc: "یافتن و ادغام موارد تکراری" },
   ] },
-  { label: "امنیت و سوابق", items: [
+  { label: "امنیت و سوابق", icon: ShieldCheck, items: [
     { href: "/settings/security", label: "امنیت", icon: ShieldCheck, desc: "رمز عبور، ورود ناموفق و قفل حساب" },
     { href: "/settings/audit", label: "سوابق", icon: History, desc: "تاریخچه تغییرات و ورودها" },
   ] },
