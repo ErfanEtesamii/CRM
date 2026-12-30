@@ -18,6 +18,7 @@ import MenuCustomizer from "@/components/menu-customizer";
 import SettingsNav, { useSettingsPanel } from "@/components/shell/settings-nav";
 import HubTabs from "@/components/shell/hub-tabs";
 import CallPopup from "@/components/acquisition/call-popup";
+import PageLoader from "@/components/shell/page-loader";
 import dayjs from "dayjs";
 import { TZ, todayText } from "@/lib/jalali";
 
@@ -205,6 +206,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         </div>
       </div>
       <CallPopup />
+      <PageLoader path={path} />
       <MenuCustomizer open={customize} onClose={() => setCustomize(false)} prefs={me.data?.settings?.menu} />
 
       <nav aria-label="دسترسی سریع" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
