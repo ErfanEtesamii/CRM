@@ -73,12 +73,22 @@ class Didar:
         return payload.get("Response") if isinstance(payload, dict) and "Response" in payload else payload
 
 
+def as_count(v) -> int | None:
+    """TotalCount گاهی عدد، گاهی اعشاری و گاهی (در کارت‌ها) آرایه تک‌عضوی است."""
+    if isinstance(v, list):
+        v = v[0] if len(v) == 1 else None
+    try:
+        return None if v is None else int(float(v))
+    except (TypeError, ValueError):
+        return None
+
+
 def rows_of(resp) -> tuple[list, int | None]:
     """شکل پاسخ‌ها یکسان نیست: آرایه، {List, TotalCount}، {Products} ..."""
     if isinstance(resp, list):
         return resp, None
     if isinstance(resp, dict):
-        total = resp.get("TotalCount", resp.get("Total"))
+        total = as_count(resp.get("TotalCount", resp.get("Total")))
         for k in ("List", "Items", "Products", "Activities", "Result"):
             if isinstance(resp.get(k), list):
                 return resp[k], total

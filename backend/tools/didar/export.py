@@ -103,6 +103,8 @@ def main():
         for criteria in variants:
             try:
                 totals.append(fetch_all(api, path, criteria, args.page, found, name))
+                if totals[-1] is not None and len(found) >= totals[-1]:
+                    break  # همه گرفته شد؛ حالت‌های دیگر جست‌وجو لازم نیست
             except DidarError as e:
                 manifest["errors"].append(f"{name} {criteria.get('IsDone', '')}: {e}")
         print()
