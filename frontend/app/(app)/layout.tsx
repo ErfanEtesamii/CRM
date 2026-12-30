@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Ellipsis, Keyboard, BookOpen, LayoutList, LogOut, Menu as MenuIcon, Monitor, Moon, PanelRightClose, PanelRightOpen, Plus, RotateCw, Sun, UserRound, WifiOff } from "lucide-react";
 import { api, hasToken, logout } from "@/lib/api";
@@ -19,6 +19,7 @@ import SettingsNav, { useSettingsPanel } from "@/components/shell/settings-nav";
 import HubTabs from "@/components/shell/hub-tabs";
 import CallPopup from "@/components/acquisition/call-popup";
 import PageLoader from "@/components/shell/page-loader";
+import { MoreFlyout, useRailTip } from "@/components/shell/rail-flyout";
 import dayjs from "dayjs";
 import { TZ, todayText } from "@/lib/jalali";
 
@@ -35,26 +36,32 @@ function ThemeToggle() {
   );
 }
 
-function NavList({ path, collapsed, onNavigate, menu }: { path: string; collapsed?: boolean; onNavigate?: () => void; menu?: MenuPrefs | null }) {
+function NavList({ path, collapsed, onNavigate, menu, flyout, onCustomize }: { path: string; collapsed?: boolean; onNavigate?: () => void; menu?: MenuPrefs | null; flyout?: boolean; onCustomize?: () => void }) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   useEffect(() => { try { setOpen(JSON.parse(localStorage.getItem("faraz-nav") ?? "{}")); } catch { /* ignore */ } }, []);
   // a page that already shows as a tab under a main entry lights that entry up; «بیشتر» then stays folded
   const mainActive = NAV_GROUPS[0].items.some((it) => isActive(path, it));
+  // on the desktop rail «بیشتر» opens a panel beside the rail; in the phone drawer it unfolds in place
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLButtonElement>(null);
+  const { tip, bubble, hide } = useRailTip(!!collapsed);
+  useEffect(() => { setMoreOpen(false); hide(); }, [path]);
   const toggle = (k: string) => setOpen((o) => { const n = { ...o, [k]: !(o[k] ?? k !== "more") }; try { localStorage.setItem("faraz-nav", JSON.stringify(n)); } catch { /* ignore */ } return n; });
   return (
-    <nav className="rail-scroll flex-1 space-y-4 overflow-y-auto px-3 py-3" aria-label="منوی اصلی">
+    <nav className="rail-scroll flex-1 space-y-4 overflow-y-auto px-3 py-3" aria-label="منوی اصلی" onScroll={hide}>
       {applyMenu(NAV_GROUPS, menu).map((g) => {
         const hasActive = g.items.some((i) => isActive(path, i));
         const more = g.key === "more";
-        const expanded = more ? (hasActive && !mainActive) || (open[g.key] ?? false) : collapsed || hasActive || (open[g.key] ?? true);
+        const panelMore = more && flyout;
+        const expanded = panelMore ? false : more ? (hasActive && !mainActive) || (open[g.key] ?? false) : collapsed || hasActive || (open[g.key] ?? true);
         const single = g.items.length === 1;
         return (
           <div key={g.key}>
             {more && (
-              <button onClick={() => toggle(g.key)} aria-expanded={expanded} title={collapsed ? g.label : undefined}
-                className={cn("flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-sm text-rail-text transition hover:bg-rail-hover hover:text-rail-fg", collapsed && "justify-center")}>
+              <button ref={moreRef} onClick={() => { hide(); if (panelMore) setMoreOpen((o) => !o); else toggle(g.key); }} aria-expanded={panelMore ? moreOpen : expanded} aria-label={collapsed ? g.label : undefined} {...(moreOpen ? {} : tip("موارد بیشتر"))}
+                className={cn("flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-sm text-rail-text transition hover:bg-rail-hover hover:text-rail-fg", collapsed && "justify-center", panelMore && (moreOpen || (hasActive && !mainActive)) && "bg-rail-on font-bold text-rail-fg")}>
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center"><Ellipsis size={18} aria-hidden /></span>
-                {!collapsed && <><span className="flex-1 text-start">{g.label}</span><ChevronDown size={14} aria-hidden className={cn("transition", !expanded && "rotate-90")} /></>}
+                {!collapsed && <><span className="flex-1 text-start">{g.label}</span><ChevronDown size={14} aria-hidden className={cn("transition", !(panelMore ? moreOpen : expanded) && "rotate-90")} /></>}
               </button>
             )}
             {!more && !collapsed && !single && g.label && (
@@ -69,7 +76,7 @@ function NavList({ path, collapsed, onNavigate, menu }: { path: string; collapse
                   const on = isActive(path, it);
                   return (
                     <li key={it.href}>
-                      <Link href={it.href} onClick={onNavigate} aria-current={on ? "page" : undefined} title={collapsed ? it.label : undefined}
+                      <Link href={it.href} onClick={onNavigate} aria-current={on ? "page" : undefined} aria-label={collapsed ? it.label : undefined} {...tip(it.label)}
                         className={cn("group relative flex min-h-11 items-center gap-3 rounded-xl px-2 text-sm transition duration-200", collapsed && "justify-center",
                           on ? "bg-rail-on font-bold text-rail-fg" : "text-rail-text hover:bg-rail-hover hover:text-rail-fg")}>
                         
@@ -81,9 +88,11 @@ function NavList({ path, collapsed, onNavigate, menu }: { path: string; collapse
                 })}
               </ul>
             )}
+            {panelMore && moreOpen && <MoreFlyout title={g.label} items={g.items} path={path} anchor={moreRef} onClose={() => setMoreOpen(false)} onNavigate={onNavigate} onCustomize={onCustomize} />}
           </div>
         );
       })}
+      {bubble}
     </nav>
   );
 }
@@ -98,6 +107,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [online, setOnline] = useState(true);
   const [customize, setCustomize] = useState(false);
+  const railTip = useRailTip(collapsed);
   // the home page greets the user by name; the clock keeps it current while the page stays open
   const [now, setNow] = useState(() => dayjs().tz(TZ));
   useEffect(() => {
@@ -141,8 +151,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     <div className="isolate flex min-h-screen" style={{ "--rail-w": collapsed ? "100px" : "264px" } as CSSProperties}>
       <aside className={cn("fixed bottom-3 right-3 top-3 z-30 hidden flex-col rounded-3xl border border-rail-on text-rail-text shadow-lg backdrop-blur-md transition-[width] duration-300 ease-out lg:flex", collapsed ? "w-[76px]" : "w-[240px]")} style={{ background: "color-mix(in srgb, var(--rail) 90%, transparent)" }}>
         <CompanySwitcher collapsed={collapsed} subtitle={subtitle} />
-        <NavList path={path} collapsed={collapsed} menu={me.data?.settings?.menu} onNavigate={panel.leave} />
-        <button onClick={toggleRail} aria-label={collapsed ? "باز کردن منو" : "جمع کردن منو"} title={collapsed ? "باز کردن منو" : "جمع کردن منو"} className={cn("mx-3 flex min-h-11 items-center gap-3 border-t border-rail-on px-2 text-sm transition hover:text-rail-fg", collapsed && "justify-center")}>
+        <NavList path={path} collapsed={collapsed} menu={me.data?.settings?.menu} onNavigate={panel.leave} flyout onCustomize={() => setCustomize(true)} />
+        <button onClick={toggleRail} aria-label={collapsed ? "باز کردن منو" : "جمع کردن منو"} {...railTip.tip(collapsed ? "باز کردن منو" : "جمع کردن منو")} className={cn("mx-3 flex min-h-11 items-center gap-3 border-t border-rail-on px-2 text-sm transition hover:text-rail-fg", collapsed && "justify-center")}>
           <span className="flex h-8 w-8 shrink-0 items-center justify-center">{collapsed ? <PanelRightOpen size={18} aria-hidden /> : <PanelRightClose size={18} aria-hidden />}</span>
           {!collapsed && <span>جمع کردن منو</span>}
         </button>
@@ -154,9 +164,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
               <div className="truncate text-xs">{me.data?.role?.name}</div>
             </div>
           )}
-          <button onClick={logout} aria-label="خروج" title="خروج" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl hover:bg-rail-hover hover:text-rail-fg"><LogOut size={18} aria-hidden /></button>
+          <button onClick={logout} aria-label="خروج" {...railTip.tip("خروج")} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl hover:bg-rail-hover hover:text-rail-fg"><LogOut size={18} aria-hidden /></button>
         </div>
       </aside>
+      {railTip.bubble}
 
       <Drawer open={drawer} onClose={() => setDrawer(false)} title="منو">
         <CompanySwitcher subtitle={subtitle} />
