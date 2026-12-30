@@ -60,3 +60,6 @@ input[type=date] { color-scheme: inherit; }
 
 /* prototype: every native control shows its edge, also where a page set border-transparent by hand */
 main select, main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), main textarea { border: 1px solid var(--border-strong) !important; }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

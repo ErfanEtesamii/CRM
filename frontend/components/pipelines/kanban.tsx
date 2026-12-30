@@ -1,7 +1,7 @@
 "use client";
 // Kanban (SPEC 4.2.2): arrow-shaped stage headers with count and sum, 20 cards per column with lazy load,
 // drag and drop (dnd-kit: mouse, touch hold, keyboard) with optimistic move; on error the card snaps back and a toast explains why.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DndContext, DragOverlay, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
 import { useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
@@ -25,11 +25,19 @@ export default function Kanban({ kind, pipelineId, quick, todayOnly, q, filter, 
   const sensors = useBoardSensors();
   useEffect(() => { if (board.data) setCols(board.data.columns); }, [board.data]);
 
+  const loading = useRef(new Set<string>());
   async function more(i: number) {
     const c = cols[i];
-    if (c.items.length >= c.count) return;
-    const r = await api("/items/column", { method: "POST", json: { ...body, stage_id: c.stage.id, offset: c.items.length } });
-    setCols((cs) => cs.map((x, j) => (j === i ? { ...x, items: [...x.items, ...r.items] } : x)));
+    if (c.items.length >= c.count || loading.current.has(c.stage.id)) return;
+    loading.current.add(c.stage.id);
+    try {
+      const r = await api("/items/column", { method: "POST", json: { ...body, stage_id: c.stage.id, offset: c.items.length } });
+      setCols((cs) => cs.map((x, j) => (j === i ? { ...x, items: [...x.items, ...r.items] } : x)));
+    } catch (e) {
+      onToast((e as ApiError).message);
+    } finally {
+      loading.current.delete(c.stage.id);
+    }
   }
 
   function onStart(e: DragStartEvent) { setActive(e.active.data.current?.card ?? null); }
@@ -56,14 +64,16 @@ export default function Kanban({ kind, pipelineId, quick, todayOnly, q, filter, 
     }
   }
 
+  const hbar = useStickyScrollbar(cols);
+
   if (board.isLoading) return <div className="flex gap-3 overflow-hidden" role="status" aria-label="در حال بارگذاری">{Array.from({ length: 5 }, (_, i) => <div key={i} className="w-64 shrink-0 space-y-2 rounded-xl bg-card p-3"><div className="skeleton h-5 w-2/3" />{[0, 1, 2].map((k) => <div key={k} className="skeleton h-20" />)}</div>)}</div>;
   if (board.error) return <Empty title="خطا" hint={(board.error as Error).message} />;
   return (
     <DndContext sensors={sensors} onDragStart={onStart} onDragEnd={onEnd} onDragCancel={() => setActive(null)} accessibility={{ announcements: faAnnouncements, screenReaderInstructions: faInstructions }}>
-    <div className="flex h-[calc(100vh-13rem)] min-h-[22rem] gap-3 lg:h-[calc(100vh-15.5rem)] overflow-x-auto pb-2" role="list" aria-label="کاریز">
+    <div ref={hbar.ref} onScroll={hbar.onScroll} className="no-scrollbar flex min-h-[22rem] gap-3 overflow-x-auto" role="list" aria-label="کاریز">
       {cols.map((c, i) => (
         <DropZone key={c.stage.id} id={c.stage.id} label={c.stage.name} role="listitem" aria-label={c.stage.name} data-testid="stage-column" data-stage={c.stage.name}
-          className="flex h-full w-72 shrink-0 flex-col lg:w-auto lg:min-w-[16.5rem] lg:flex-1 overflow-hidden rounded-2xl border border-line bg-ov4 transition-colors duration-150"
+          className="flex w-72 shrink-0 flex-col lg:w-auto lg:min-w-[16.5rem] lg:flex-1 overflow-hidden rounded-2xl border border-line bg-ov4 transition-colors duration-150"
           overClassName="!border-accent border-dashed !bg-brand-soft">
           <header className="relative z-10 px-4 pb-2.5 pt-3.5" title={c.stage.description || undefined}>
             <div className="flex items-center gap-2">
@@ -72,15 +82,14 @@ export default function Kanban({ kind, pipelineId, quick, todayOnly, q, filter, 
             </div>
             {c.sum !== null && kind === "deal" && <p className="mt-0.5 text-xs text-hint"><Num>{money(c.sum)}</Num></p>}
           </header>
-          <div className="flex flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2 pt-2"
-            onScroll={(e) => { const t = e.currentTarget; if (t.scrollTop + t.clientHeight > t.scrollHeight - 40) more(i); }}>
+          <div className="flex flex-1 flex-col gap-2 px-2 pb-2 pt-2">
             {i === 0 && <QuickAdd kind={kind} pipelineId={pipelineId} onDone={() => board.refetch()} />}
             {c.items.map((card) => (
               <DraggableCard key={card.id ?? card.title} id={String(card.id ?? card.title)} disabled={card.masked} data={{ card, from: c.stage.id, label: card.title }}>
                 <ItemCard c={card} />
               </DraggableCard>
             ))}
-            {c.items.length < c.count && <button className="text-xs text-brand" onClick={() => more(i)}>نمایش بیشتر (<Num>{c.items.length}</Num> از <Num>{c.count}</Num>)</button>}
+            {c.items.length < c.count && <LoadMore key={c.items.length} onMore={() => more(i)}>نمایش بیشتر (<Num>{c.items.length}</Num> از <Num>{c.count}</Num>)</LoadMore>}
             {c.items.length === 0 && (
               <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-line p-4 text-center text-xs text-hint">
                 خالی
@@ -90,7 +99,47 @@ export default function Kanban({ kind, pipelineId, quick, todayOnly, q, filter, 
         </DropZone>
       ))}
     </div>
+    {hbar.width > 0 && (
+      <div ref={hbar.bar} onScroll={hbar.onBarScroll} aria-hidden tabIndex={-1} className="sticky bottom-14 z-10 overflow-x-auto bg-bg lg:bottom-0">
+        <div className="h-px" style={{ width: hbar.width }} />
+      </div>
+    )}
     <DragOverlay dropAnimation={{ duration: 180, easing: "ease-out" }}>{active ? <div className="w-[17rem]"><ItemCard c={active} overlay /></div> : null}</DragOverlay>
     </DndContext>
   );
+}
+
+/** Loads the next page when it scrolls into view (the columns no longer scroll on their own); a click works too. */
+function LoadMore({ onMore, children }: { onMore: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const cb = useRef(onMore);
+  cb.current = onMore;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); cb.current(); } }, { rootMargin: "200px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return <button ref={ref} className="py-1 text-xs text-brand" onClick={onMore}>{children}</button>;
+}
+
+/** The page scrolls vertically, so the board's own horizontal scrollbar would sit far below the fold:
+ *  a mirror scrollbar stuck to the bottom of the window stays in sync with it. */
+function useStickyScrollbar(dep: unknown) {
+  const [el, ref] = useState<HTMLDivElement | null>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    if (!el) return;
+    const measure = () => setWidth(el.scrollWidth > el.clientWidth + 1 ? el.scrollWidth : 0);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [el, dep]);
+  useEffect(() => { if (el && bar.current) bar.current.scrollLeft = el.scrollLeft; }, [el, width]);
+  // same direction (rtl) on both, so scrollLeft can be copied as is; equal values end the echo
+  const copy = (from: HTMLElement | null, to: HTMLElement | null) => { if (from && to && Math.abs(from.scrollLeft - to.scrollLeft) > 1) to.scrollLeft = from.scrollLeft; };
+  return { ref, bar, width, onScroll: () => copy(el, bar.current), onBarScroll: () => copy(bar.current, el) };
 }
