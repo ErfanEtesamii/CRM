@@ -65,7 +65,7 @@ main select, main input:not([type=checkbox]):not([type=radio]):not([type=range])
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
 /* page splash (components/shell/page-loader.tsx) */
-.page-loader { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 36px; background: rgb(0 0 0 / 0.66); color: #35c4a5; }
+.page-loader { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 36px; background: rgb(0 0 0 / 0.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #35c4a5; }
 .page-loader-logo { width: 90px; height: 116px; background: currentColor; mask: url(/logo-faraz.png) center / contain no-repeat; -webkit-mask: url(/logo-faraz.png) center / contain no-repeat; }
 .page-loader-bars { display: flex; align-items: center; gap: 8px; height: 56px; direction: ltr; }
 .page-loader-bars i { width: 6px; height: 100%; background: currentColor; animation: page-loader-bar 0.9s ease-in-out infinite; }
