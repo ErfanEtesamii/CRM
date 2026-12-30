@@ -1,4 +1,4 @@
-import { BookOpen, Hash, BarChart3, CalendarCheck, CalendarDays, Contact, Copy, FileCog, FileSpreadsheet, FileUp, Gift, Handshake, History, Home, KeySquare, Landmark, LifeBuoy, MessageSquare, Package, PlugZap, Settings, ShieldCheck, Tags, Users, Users2, Workflow, type LucideIcon } from "lucide-react";
+import { BookOpen, Hash, BarChart3, CalendarCheck, CalendarDays, Contact, Copy, FileCog, FileSpreadsheet, FileUp, Gift, Handshake, History, Home, KeySquare, Landmark, LifeBuoy, MessageSquare, Package, PlugZap, Settings, ShieldCheck, Tags, Users, Users2, Workflow, KanbanSquare, Receipt, type LucideIcon } from "lucide-react";
 
 import { hubPaths } from "@/components/shell/hubs";
 
@@ -8,17 +8,19 @@ export type NavGroup = { key: string; label: string; items: NavItem[] };
 // Every existing route is still reachable; settings pages live under the /settings hub.
 export const NAV_GROUPS: NavGroup[] = [
   { key: "main", label: "نمای کلی", items: [
-    { href: "/today", label: "امروز", icon: CalendarDays, match: hubPaths("today") },
-    { href: "/deals", label: "فروش", icon: Handshake, match: ["/forecast", ...hubPaths("sales")] },
+    { href: "/deals", label: "سفارشات", icon: Handshake, match: ["/deals", "/forecast"] },
+    { href: "/cases", label: "کارت‌ها", icon: KanbanSquare },
+    { href: "/finance", label: "صورت‌های مالی", icon: Receipt },
     { href: "/people", label: "مشتریان", icon: Contact, match: ["/companies", ...hubPaths("customers")] },
-    { href: "/order-automation", label: "اتوماسیون", icon: Workflow, match: hubPaths("automation") },
-    { href: "/sms", label: "پیامک", icon: MessageSquare, match: ["/sms", "/settings/sms"] },
-    { href: "/tickets", label: "پشتیبانی", icon: LifeBuoy, match: hubPaths("support") },
     { href: "/analytics", label: "گزارش‌ها", icon: BarChart3, match: ["/analytics"] },
     { href: "/settings", label: "تنظیمات", icon: Settings, match: ["/settings", "/pipelines"] },
   ] },
-  // only what the main entries do not already reach: their tabs are not repeated here
+  // everything else is one tap away under «بیشتر»; a section's own tabs are not repeated here
   { key: "more", label: "بیشتر", items: [
+    { href: "/today", label: "امروز", icon: CalendarDays, match: hubPaths("today") },
+    { href: "/order-automation", label: "اتوماسیون", icon: Workflow, match: hubPaths("automation") },
+    { href: "/sms", label: "پیامک", icon: MessageSquare, match: ["/sms", "/settings/sms"] },
+    { href: "/tickets", label: "پشتیبانی", icon: LifeBuoy, match: hubPaths("support") },
     { href: "/api-panel", label: "اتصال‌ها", icon: PlugZap, match: hubPaths("connections") },
     { href: "/help", label: "آموزش", icon: BookOpen },
   ] },

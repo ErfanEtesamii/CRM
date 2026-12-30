@@ -19,7 +19,7 @@ async function choosePipeline(page: Page, name: string) {
 test("quick-add a deal, drag it through three stages, mark it won", async ({ page }) => {
   const title = `سفارش آزمایشی ${Date.now() % 100000}`;
   await login(page);
-  await page.getByRole("navigation", { name: "منوی اصلی" }).getByRole("link", { name: "فروش", exact: true }).click();
+  await page.getByRole("navigation", { name: "منوی اصلی" }).getByRole("link", { name: "سفارشات", exact: true }).click();
   await choosePipeline(page, "تیم فروش");
   await expect(column(page, "سرنخ واجد شرایط")).toBeVisible();
   await page.getByRole("button", { name: "+ افزودن سریع معامله" }).click();
