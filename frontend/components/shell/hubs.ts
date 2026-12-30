@@ -1,5 +1,5 @@
 // «پنل‌ها»: related pages that used to be scattered, shown under one menu entry with a shared tab bar.
-import { Blocks, Bot, CalendarCheck, Calculator, ClipboardList, Contact, Gift, Handshake, Home, Inbox, KanbanSquare, KeyRound, LifeBuoy, Link2, Magnet, MessageCircle, MessageSquareText, Package, PlugZap, Receipt, Send, Settings2, ShieldCheck, StickyNote, Store, Target, type LucideIcon } from "lucide-react";
+import { Blocks, Bot, CalendarCheck, Calculator, ClipboardList, Contact, Gift, Handshake, Home, Inbox, KanbanSquare, KeyRound, LifeBuoy, Link2, Magnet, MessageCircle, MessageSquareText, Package, PackageCheck, PlugZap, Repeat, Sparkles, Workflow, Receipt, Send, Settings2, ShieldCheck, StickyNote, Store, Target, type LucideIcon } from "lucide-react";
 
 /** `admin` tabs are only offered to users who can change settings. */
 export type HubTab = { href: string; label: string; icon: LucideIcon; admin?: boolean };
@@ -28,6 +28,12 @@ export const HUBS: Hub[] = [
   { key: "support", title: "پشتیبانی", icon: LifeBuoy, tabs: [
     { href: "/tickets", label: "تیکت‌ها", icon: LifeBuoy },
     { href: "/surveys", label: "نظرسنجی‌ها", icon: Target },
+  ] },
+  { key: "automation", title: "اتوماسیون", icon: Workflow, tabs: [
+    { href: "/order-automation", label: "سفارش‌ها", icon: PackageCheck },
+    { href: "/automation", label: "قوانین CRM", icon: Workflow },
+    { href: "/automation/cadences", label: "کادنس‌ها", icon: Repeat },
+    { href: "/automation/assignment", label: "تخصیص خودکار", icon: Sparkles },
   ] },
   { key: "connections", title: "اتصال‌ها", icon: PlugZap, tabs: [
     { href: "/api-panel", label: "فروشگاه‌ها و کلیدها", icon: KeyRound, admin: true },

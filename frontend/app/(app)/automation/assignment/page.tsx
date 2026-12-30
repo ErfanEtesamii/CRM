@@ -1,5 +1,5 @@
 "use client";
-// Settings → Auto-assignment (SPEC 9.5): ordered rules, method, caps, fallback, preview of the next picks, log.
+// Automation → Auto-assignment (SPEC 9.5): ordered rules, method, caps, fallback, preview of the next picks, log.
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Eye, History, Pencil, Plus, Trash2, Users2 } from "lucide-react";

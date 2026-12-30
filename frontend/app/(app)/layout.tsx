@@ -104,7 +104,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const path = usePathname();
   const [ready, setReady] = useState(false);
   const [drawer, setDrawer] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  // the rail starts folded on every load; opening it lasts until the next refresh
+  const [collapsed, setCollapsed] = useState(true);
   const [online, setOnline] = useState(true);
   const [customize, setCustomize] = useState(false);
   const railTip = useRailTip(collapsed);
@@ -114,16 +115,12 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     const timer = setInterval(() => setNow(dayjs().tz(TZ)), 60_000);
     return () => clearInterval(timer);
   }, []);
-  // settings pages bring their own side list, so the rail folds there too (two full menus took a third of the screen).
-  // deals/cases/forecast are wide work screens: the rail defaults to the icon-only rail there, remembered
-  // separately per page type ("work" vs everywhere else) so a user choice on one doesn't affect the other.
   const panel = useSettingsPanel(path);
-  const railKey = (p: string) => (/^\/(deals|cases|forecast)(\/|$)/.test(p) ? "faraz-rail-work" : panel.shown ? "faraz-rail-settings" : "faraz-rail");
-  const railDefault = (p: string) => (railKey(p) === "faraz-rail" ? "0" : "1");
+  // deals/cases/forecast are wide work screens: no width cap on the page
+  const wide = /^\/(deals|cases|forecast)(\/|$)/.test(path);
   useEffect(() => {
     if (!hasToken()) router.replace("/login"); else setReady(true);
   }, [router]);
-  useEffect(() => { try { setCollapsed((localStorage.getItem(railKey(path)) ?? railDefault(path)) === "1"); } catch { /* ignore */ } }, [path, panel.shown]);
   useEffect(() => { setDrawer(false); }, [path]);
   useEffect(() => {
     // navigator.onLine alone is unreliable (Windows reports "no internet" on restricted networks while the CRM on
@@ -133,10 +130,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     check();
     const on = () => setOnline(true), off = () => { reachable().then(setOnline); };
     window.addEventListener("online", on); window.addEventListener("offline", off);
-    const k = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if (e.key === "[" && !["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) setCollapsed((c) => { try { localStorage.setItem(railKey(path), c ? "0" : "1"); } catch { /* ignore */ } return !c; }); };
+    const k = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if (e.key === "[" && !["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) setCollapsed((c) => !c); };
     window.addEventListener("keydown", k);
     return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); window.removeEventListener("keydown", k); };
-  }, [path]);
+  }, []);
   const me = useQuery({ queryKey: ["me"], queryFn: () => api("/auth/me"), enabled: ready });
   const billing = useBillingSettings();
   useEffect(() => { if (billing.data?.display_currency) setDisplayCurrency(billing.data.display_currency); }, [billing.data?.display_currency]);
@@ -145,7 +142,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const home = path === "/";
   const subtitle = me.data?.role?.name ? `پنل ${me.data.role.name}` : undefined;
   const pill = "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-card text-text shadow-md hover:bg-card2";
-  const toggleRail = () => setCollapsed((c) => { try { localStorage.setItem(railKey(path), c ? "0" : "1"); } catch { /* ignore */ } return !c; });
+  const toggleRail = () => setCollapsed((c) => !c);
 
   return (
     <div className="isolate flex min-h-screen" style={{ "--rail-w": collapsed ? "100px" : "264px" } as CSSProperties}>
@@ -213,7 +210,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         </header>
         <div className="flex flex-col lg:flex-row">
         {panel.shown && <SettingsNav />}
-        <main id="main" tabIndex={-1} className={cn("mx-auto w-full min-w-0 flex-1 p-4 outline-none md:px-6 md:py-5", railKey(path) !== "faraz-rail-work" && "max-w-[1760px]")}><HubTabs permissions={me.data?.permissions} />{children}</main>
+        <main id="main" tabIndex={-1} className={cn("mx-auto w-full min-w-0 flex-1 p-4 outline-none md:px-6 md:py-5", !wide && "max-w-[1760px]")}><HubTabs permissions={me.data?.permissions} />{children}</main>
         </div>
       </div>
       <CallPopup />

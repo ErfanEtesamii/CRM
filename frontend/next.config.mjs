@@ -11,6 +11,14 @@ export default {
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${backend}/api/:path*` }];
   },
+  // the automation pages moved out of settings; old links and bookmarks keep working
+  async redirects() {
+    return [
+      { source: "/settings/automation", has: [{ type: "query", key: "tab", value: "cadences" }], destination: "/automation/cadences", permanent: false },
+      { source: "/settings/automation/:path*", destination: "/automation", permanent: false },
+      { source: "/settings/assignment", destination: "/automation/assignment", permanent: false },
+    ];
+  },
   async headers() {
     return [
       // the public web form is meant to be embedded in the company site (SPEC 12.1); everything else must not be framed

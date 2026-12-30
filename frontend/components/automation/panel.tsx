@@ -1,33 +1,33 @@
 "use client";
-// Settings → Automation (SPEC 9): rules list, builder (trigger / conditions / actions), dry-run test, run log, cadences.
+// Automation (SPEC 9): CRM rules (builder, dry-run test, run log) and cadences, each a tab of the «اتوماسیون» hub.
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { Badge, Button, Input, Label, Num, Select } from "@/components/ui";
 import { PageHeader } from "@/components/ui/page-header";
 import { SegTabs } from "@/components/ui/seg-tabs";
-import { History, Repeat, Workflow, type LucideIcon } from "lucide-react";
+import { History, Workflow, type LucideIcon } from "lucide-react";
 
-const ICONS: Record<string, LucideIcon> = { rules: Workflow, runs: History, cadences: Repeat };
-const TABS = [["rules", "قوانین"], ["runs", "گزارش اجرا"], ["cadences", "کادنس‌ها"]] as const;
+const ICONS: Record<string, LucideIcon> = { rules: Workflow, runs: History };
+const TABS = [["rules", "قوانین"], ["runs", "گزارش اجرا"]] as const;
 const TONE: Record<string, "stone" | "green" | "red" | "amber" | "brand"> = {
   done: "green", failed: "red", waiting: "amber", running: "brand", queued: "amber", skipped: "stone", cancelled: "stone",
 };
 const pretty = (v: unknown) => JSON.stringify(v, null, 2);
 
-export default function AutomationSettings() {
+export default function AutomationPanel({ section }: { section: "rules" | "cadences" }) {
   const [tab, setTab] = useState<string>("rules");
   const [msg, setMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
   const ok = (text: string) => setMsg({ tone: "ok", text });
   const bad = (e: unknown) => setMsg({ tone: "err", text: e instanceof ApiError ? e.message : "خطا" });
   return (
     <div className="space-y-4">
-      <PageHeader title="اتوماسیون" description="قوانین «اگر این اتفاق افتاد، آن کار را انجام بده»، گزارش اجرای آن‌ها و برنامه‌های پیگیری (کادنس)." />
-      <SegTabs value={tab} onChange={(k) => { setTab(k); setMsg(null); }} items={TABS.map(([k, l]) => ({ key: k, label: l, icon: ICONS[k] }))} />
+      <PageHeader title={section === "rules" ? "اتوماسیون CRM" : "کادنس‌ها"} description={section === "rules" ? "قوانین «اگر این اتفاق افتاد، آن کار را انجام بده» و گزارش اجرای آن‌ها." : "برنامه‌های پیگیری مرحله‌های کاریز."} />
+      {section === "rules" && <SegTabs value={tab} onChange={(k) => { setTab(k); setMsg(null); }} items={TABS.map(([k, l]) => ({ key: k, label: l, icon: ICONS[k] }))} />}
       {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={`rounded-xl px-4 py-3 text-sm ${msg.tone === "err" ? "bg-danger-soft text-danger" : "bg-success-soft text-success"}`}>{msg.text}</p>}
-      {tab === "rules" && <Rules ok={ok} bad={bad} />}
-      {tab === "runs" && <Runs ok={ok} bad={bad} />}
-      {tab === "cadences" && <Cadences ok={ok} bad={bad} />}
+      {section === "rules" && tab === "rules" && <Rules ok={ok} bad={bad} />}
+      {section === "rules" && tab === "runs" && <Runs ok={ok} bad={bad} />}
+      {section === "cadences" && <Cadences ok={ok} bad={bad} />}
     </div>
   );
 }

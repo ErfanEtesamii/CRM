@@ -140,7 +140,7 @@ function Editor() {
                   </Select>
                 </label>
               ) : null}
-              <a href="/settings/automation?tab=cadences" className="text-xs text-brand">ویرایش برنامه‌ها</a>
+              <a href="/automation/cadences" className="text-xs text-brand">ویرایش برنامه‌ها</a>
               {s.id && counts.data?.[s.id] ? <p className="text-xs text-hint">{faDigits(counts.data[s.id])} مورد در این مرحله</p> : null}
               <Button variant="ghost" className="w-full text-danger" disabled={stages.length === 1} onClick={() => removeStage(i)}><Trash2 size={14} /> حذف مرحله</Button>
             </Card>
