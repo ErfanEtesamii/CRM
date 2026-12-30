@@ -73,6 +73,21 @@ async def tiers(session, program=None) -> list[ClubTier]:
     return list((await session.execute(select(ClubTier).where(ClubTier.program_id == program.id).order_by(ClubTier.order))).scalars())
 
 
+def family(ts: list[ClubTier], segment: str | None) -> list[ClubTier]:
+    """The tier ladder of a segment. Organizational members have their own one once it is defined."""
+    own = [t for t in ts if segment == "b2b" and t.segment == "b2b"]
+    return own or [t for t in ts if t.segment is None]
+
+
+def _setting(program, key, default=None):
+    v = (program.settings or {}).get(key)
+    return default if v is None else v
+
+
+def _fill(text: str, m: ClubMember, person) -> str:
+    return text.replace("{{first_name}}", person_name(person)).replace("{{member_no}}", m.member_no)
+
+
 async def rules_for(session, trigger: str) -> list[EarnRule]:
     return list((await session.execute(select(EarnRule).where(EarnRule.trigger == trigger, EarnRule.active.is_(True)).order_by(EarnRule.priority))).scalars())
 
@@ -158,20 +173,21 @@ def profile_complete(p) -> bool:
     return bool(p.first_name and p.last_name and p.birthday)
 
 
-async def ensure_member(session, person, via: str = "auto", *, referral_code: str | None = None) -> ClubMember | None:
+async def ensure_member(session, person, via: str = "auto", *, referral_code: str | None = None, segment: str | None = None) -> ClubMember | None:
     m = (await session.execute(select(ClubMember).where(ClubMember.person_id == person.id))).scalar_one_or_none()
     if m is not None:
         return m
     if not await _primary_mobile(session, person.id):
         return None                                           # masked marketplace buyers cannot join automatically
     program = await get_program(session)
-    low = (await tiers(session, program))[0]
+    segment = segment or ("in_person" if via == "staff" else "online")
+    low = family(await tiers(session, program), segment)[0]
     for _ in range(5):
         code = _code(6)
         if (await session.execute(select(ClubMember.id).where(ClubMember.referral_code == code))).first() is None:
             break
     m = ClubMember(person_id=person.id, member_no=await next_code(session, "club_member"), program_id=program.id, tier_id=low.id,
-                   joined_via=via, referral_code=code)
+                   joined_via=via, referral_code=code, segment=segment)
     session.add(m)
     await session.flush()
     person.club_member_id = m.id
@@ -181,7 +197,8 @@ async def ensure_member(session, person, via: str = "auto", *, referral_code: st
     if profile_complete(person):
         await award(session, m, "profile_complete", "profile_complete")
     await recompute(session, m)
-    await notify(session, m, f"به باشگاه مشتریان فرازهنر خوش آمدید! شماره عضویت شما {m.member_no} است.")
+    welcome = _setting(program, "welcome_messages", {}).get(segment)
+    await notify(session, m, _fill(welcome, m, person) if welcome else f"به باشگاه مشتریان فرازهنر خوش آمدید! شماره عضویت شما {m.member_no} است.")
     emit(session, "club.joined", "people", person.id, {"member_id": str(m.id), "via": via})
     return m
 
@@ -244,6 +261,10 @@ def channel_of(item, pipeline_name: str | None) -> str:
     return "website"
 
 
+def segment_of_channel(channel: str) -> str:
+    return channel if channel in ("b2b", "in_person") else "online"
+
+
 async def net_amount(session, item) -> tuple[int, list[str]]:
     """Lines net of discounts (no shipping, no tax); falls back to the deal amount. Also returns the product-group ids."""
     from app.modules.billing.models import Product
@@ -293,7 +314,7 @@ async def on_deal_won(session, item) -> PointsLedger | None:
     paid = await paid_total(session, item.id)
     if net <= 0 or paid < net * 0.99:                     # unpaid deals earn when the payment event arrives
         return None
-    m = await ensure_member(session, person, via="auto")
+    m = await ensure_member(session, person, via="auto", segment=segment_of_channel(channel))
     if m is None or m.status != "active":
         return None
     m = await lock_member(session, m.id)
@@ -315,6 +336,8 @@ async def on_deal_won(session, item) -> PointsLedger | None:
     if prior == 0:
         fp = next(iter(await rules_for(session, "first_purchase")), None)
         mult *= float(fp.multiplier) if fp and fp.multiplier else 2
+    elif prior == 1 and m.segment == "online":
+        mult *= float(_setting(program, "second_purchase_multiplier", 1))
     total = int(pts * mult) + extra
     if total <= 0:
         return None
@@ -328,8 +351,41 @@ async def on_deal_won(session, item) -> PointsLedger | None:
     await recompute(session, m)
     await qualify_referral_if_any(session, m, item)
     await update_spend_and_tier(session, m)
+    await after_purchase(session, m, item, channel)
     emit(session, "club.points_earned", "people", m.person_id, {"points": total, "deal_id": str(item.id)})
     return row
+
+
+async def won_in_person(session, person_id) -> int:
+    from app.modules.pipelines.models import Pipeline, PipelineItem
+    return int((await session.execute(select(func.count()).select_from(PipelineItem).join(Pipeline, Pipeline.id == PipelineItem.pipeline_id).where(
+        PipelineItem.person_id == person_id, PipelineItem.kind == "deal", PipelineItem.status == "won", PipelineItem.deleted_at.is_(None),
+        Pipeline.name.contains("حضوری")))).scalar_one())
+
+
+async def after_purchase(session, m: ClubMember, item, channel: str):
+    """Per-segment follow-up of a booked purchase (runs once: only when the ledger row is new)."""
+    program = await get_program(session)
+    if channel == "website" and m.segment == "online" and _setting(program, "online_next_percent", 0):
+        days = int(_setting(program, "online_next_days", 7))
+        c = await issue_coupon(session, kind="percent", value=int(program.settings["online_next_percent"]), member=m, valid_days=days,
+                               created_from="online_thanks", channels=["website"])
+        await notify(session, m, f"از خرید شما سپاسگزاریم! کد تخفیف خرید بعدی: {c.code} ({days} روز اعتبار)")
+    if channel == "in_person" and _setting(program, "milestones"):
+        n = await won_in_person(session, m.person_id)
+        hit = next((x for x in program.settings["milestones"] if x["orders"] == n), None)
+        if hit:
+            await notify(session, m, f"تبریک! با خرید {n}‌ام حضوری، {hit['reward']} هدیه‌ی شماست.")
+            emit(session, "club.milestone", "people", m.person_id, {"orders": n, "reward": hit["reward"]})
+    if channel == "b2b" and _setting(program, "b2b_follow_up_days") is not None and item.owner_id:
+        from app.modules.activities import service as acts
+        from app.modules.activities.models import ActivityType
+        types = (await session.execute(select(ActivityType))).scalars().all()
+        t = next((x for x in types if "تماس" in x.name), types[0] if types else None)
+        if t is not None:
+            await acts.create_activity(session, type_id=t.id, owner_id=item.owner_id, person_id=m.person_id, item_id=item.id, source="club",
+                                       due_date=jalali.tehran_today() + timedelta(days=int(program.settings["b2b_follow_up_days"])),
+                                       title="تماس رضایت سازمانی", description=_setting(program, "b2b_call_script"))
 
 
 async def preview_earn(session, item) -> dict | None:
@@ -352,7 +408,7 @@ async def preview_earn(session, item) -> dict | None:
     if net <= 0:
         return None
     m = (await session.execute(select(ClubMember).where(ClubMember.person_id == person.id))).scalar_one_or_none()
-    tier = await session.get(ClubTier, m.tier_id) if m else next((t for t in await tiers(session, program) if t.order == 0), None)
+    tier = await session.get(ClubTier, m.tier_id) if m else next(iter(family(await tiers(session, program), segment_of_channel(channel))), None)
     if tier is None:
         return None
     cap = (program.settings or {}).get("b2b_cap_rials") if channel == "b2b" else None
@@ -372,6 +428,8 @@ async def preview_earn(session, item) -> dict | None:
     if first_purchase:
         fp = next(iter(await rules_for(session, "first_purchase")), None)
         mult *= float(fp.multiplier) if fp and fp.multiplier else 2
+    elif prior == 1 and (m.segment if m else segment_of_channel(channel)) == "online":
+        mult *= float(_setting(program, "second_purchase_multiplier", 1))
     pts = base // program.earn_rate
     total = int(pts * mult) + extra
     return {"is_member": m is not None, "tier_name": tier.name, "tier_color": tier.color, "points": max(total, 0),
@@ -595,25 +653,37 @@ async def wallet_spend(session, member_id, amount: int, ref: str | None = None) 
 
 # ================================================================ tiers (8.8)
 
-async def update_spend_and_tier(session, m: ClubMember, today: date | None = None):
-    from app.modules.pipelines.models import PipelineItem
+async def update_spend_and_tier(session, m: ClubMember, today: date | None = None, *, quiet: bool = False):
+    """Refreshes 12-month spend and order count, the segment (unless set by hand) and the tier."""
+    from app.modules.pipelines.models import Pipeline, PipelineItem
     today = today or jalali.tehran_today()
     since = datetime.combine(today - timedelta(days=365), datetime.min.time(), tzinfo=timezone.utc)
-    deals = (await session.execute(select(PipelineItem).where(PipelineItem.person_id == m.person_id, PipelineItem.kind == "deal", PipelineItem.status == "won",
-                                                              PipelineItem.won_at >= since, PipelineItem.deleted_at.is_(None)))).scalars().all()
-    m.spend_12m = sum([(await net_amount(session, d))[0] for d in deals])
-    ts = await tiers(session)
-    target = max((t for t in ts if t.min_spend_rials <= m.spend_12m), key=lambda t: t.order)
-    cur = next(t for t in ts if t.id == m.tier_id)
-    if target.order > cur.order:
+    won = (await session.execute(select(PipelineItem, Pipeline.name).join(Pipeline, Pipeline.id == PipelineItem.pipeline_id).where(
+        PipelineItem.person_id == m.person_id, PipelineItem.kind == "deal", PipelineItem.status == "won", PipelineItem.deleted_at.is_(None))
+        .order_by(PipelineItem.won_at.desc()))).all()
+    recent = [d for d, _ in won if d.won_at and d.won_at >= since]
+    m.spend_12m = sum([(await net_amount(session, d))[0] for d in recent])
+    m.orders_12m = len(recent)
+    if not m.segment_manual and won:
+        segs = [segment_of_channel(channel_of(d, name)) for d, name in won]
+        m.segment = "b2b" if "b2b" in segs else segs[0]
+    every = await tiers(session)
+    ts = family(every, m.segment)
+    target = max((t for t in ts if t.min_spend_rials <= m.spend_12m and t.min_orders <= m.orders_12m), key=lambda t: t.order, default=ts[0])
+    cur = next(t for t in every if t.id == m.tier_id)
+    if cur not in ts:                                       # moved between ladders: no lock, no "you dropped" message
+        m.tier_id, m.tier_locked_until = target.id, None
+    elif target.order > cur.order:
         m.tier_id, m.tier_locked_until = target.id, today + timedelta(days=365)
-        await notify(session, m, f"تبریک! سطح شما در باشگاه به «{target.name}» ارتقا یافت.")
-        emit(session, "club.tier_changed", "people", m.person_id, {"tier": target.name, "direction": "up"})
+        if not quiet:
+            await notify(session, m, f"تبریک! سطح شما در باشگاه به «{target.name}» ارتقا یافت.")
+            emit(session, "club.tier_changed", "people", m.person_id, {"tier": target.name, "direction": "up"})
     elif target.order < cur.order and (m.tier_locked_until is None or today >= m.tier_locked_until):
         lower = next(t for t in reversed(ts) if t.order < cur.order)
         m.tier_id, m.tier_locked_until = lower.id, today + timedelta(days=90)
-        await notify(session, m, f"سطح شما در باشگاه به «{lower.name}» تغییر کرد.")
-        emit(session, "club.tier_changed", "people", m.person_id, {"tier": lower.name, "direction": "down"})
+        if not quiet:
+            await notify(session, m, f"سطح شما در باشگاه به «{lower.name}» تغییر کرد.")
+            emit(session, "club.tier_changed", "people", m.person_id, {"tier": lower.name, "direction": "down"})
     await session.flush()
 
 
@@ -837,7 +907,7 @@ def _jalali_md(d: date):
 async def birthday_job(session, today: date | None = None) -> int:
     from app.modules.people.models import Person
     today = today or jalali.tehran_today()
-    target = today + timedelta(days=7)
+    target = today + timedelta(days=int(_setting(await get_program(session), "birthday_days_before", 7)))
     tm = _jalali_md(target)
     n = 0
     members = (await session.execute(select(ClubMember, Person).join(Person, Person.id == ClubMember.person_id)
@@ -861,6 +931,12 @@ def _render(text: str, m: ClubMember, person, tier: ClubTier, coupon: Coupon | N
             .replace("{{club.tier}}", tier.name).replace("{{coupon.code}}", coupon.code if coupon else ""))
 
 
+def recent_buyers(days: int):
+    from app.modules.pipelines.models import PipelineItem
+    return select(PipelineItem.person_id).where(PipelineItem.kind == "deal", PipelineItem.status == "won", PipelineItem.deleted_at.is_(None),
+                                                PipelineItem.person_id.is_not(None), PipelineItem.won_at >= utcnow() - timedelta(days=days))
+
+
 async def campaign_audience(session, c: ClubCampaign) -> list[tuple[ClubMember, object]]:
     from app.modules.people.models import Person
     from app.shared import filter_engine as fe
@@ -870,6 +946,14 @@ async def campaign_audience(session, c: ClubCampaign) -> list[tuple[ClubMember, 
         stmt = stmt.where(ClubMember.tier_id.in_(a["tier_ids"]))
     if a.get("rfm_segments"):
         stmt = stmt.where(Person.rfm_segment.in_(a["rfm_segments"]))
+    if a.get("segments"):
+        stmt = stmt.where(ClubMember.segment.in_(a["segments"]))
+    if a.get("min_orders"):
+        stmt = stmt.where(ClubMember.orders_12m >= int(a["min_orders"]))
+    if a.get("min_points"):
+        stmt = stmt.where(ClubMember.points_available >= int(a["min_points"]))
+    if a.get("inactive_days"):
+        stmt = stmt.where(ClubMember.person_id.not_in(recent_buyers(int(a["inactive_days"]))))
     rows = (await session.execute(stmt)).all()
     if a.get("filter"):
         ids = {x for x in (await session.execute(fe.apply_filter(select(Person.id), a["filter"], "person"))).scalars()}
@@ -878,7 +962,8 @@ async def campaign_audience(session, c: ClubCampaign) -> list[tuple[ClubMember, 
         ts = await tiers(session)
         keep = []
         for m, p in rows:
-            nxt = next((t for t in ts if t.order == next(x.order for x in ts if x.id == m.tier_id) + 1), None)
+            ladder = family(ts, m.segment)
+            nxt = next((t for t in ladder if t.order == next(x.order for x in ts if x.id == m.tier_id) + 1), None)
             if nxt and nxt.min_spend_rials and m.spend_12m >= nxt.min_spend_rials * (1 - a["near_next_tier_percent"] / 100):
                 keep.append((m, p))
         rows = keep
@@ -975,7 +1060,7 @@ async def in_person_purchase(session, *, mobile: str, first_name: str | None, la
     person, _, _ = await ps.create_person(session, first_name=first_name, last_name=last_name, phones=[ps.PhoneIn(mob, "mobile", True, False)], source="in_person")
     if birthday and not person.birthday:
         person.birthday = birthday
-    m = await ensure_member(session, person, via="staff", referral_code=referral_code)
+    m = await ensure_member(session, person, via="staff", referral_code=referral_code, segment="in_person")
     total = sum(int(float(l.get("qty", 1))) * int(l["unit_price"]) - int(l.get("discount_value") or 0) for l in lines) if lines else int(amount or 0)
     if total <= 0:
         raise Conflict("مبلغ خرید را وارد کنید")
@@ -1021,8 +1106,11 @@ async def in_person_purchase(session, *, mobile: str, first_name: str | None, la
                                    created_from="in_person_thanks", channels=["in_person", "website"])
         await notify(session, m, f"از خرید شما سپاسگزاریم! کد تخفیف {s.get('thank_you_percent', 5)}٪ برای خرید بعدی: {thank.code} ({s.get('thank_you_days', 10)} روز اعتبار)")
         await recompute(session, m)
+    milestones = _setting(await get_program(session), "milestones", [])
+    visits = await won_in_person(session, person.id)
     return {"deal_id": str(item.id), "payable": payable, "discount": discount, "points_discount": pts_value, "member_id": str(m.id) if m else None,
-            "thank_you_coupon": thank.code if thank else None}
+            "thank_you_coupon": thank.code if thank else None,
+            "milestone": next((x["reward"] for x in milestones if x["orders"] == visits), None)}
 
 
 # ================================================================ merge (8.12)
@@ -1041,7 +1129,7 @@ async def merge_hook(session, entity: str, survivor, loser):
     sm = await lock_member(session, sm.id)
     lm = await lock_member(session, lm.id)
     ts = {t.id: t for t in await tiers(session)}
-    if ts[lm.tier_id].order > ts[sm.tier_id].order:
+    if ts[lm.tier_id].segment == ts[sm.tier_id].segment and ts[lm.tier_id].order > ts[sm.tier_id].order:
         sm.tier_id, sm.tier_locked_until = lm.tier_id, lm.tier_locked_until
     import uuid
     for row in (await session.execute(select(PointsLedger).where(PointsLedger.member_id == lm.id, PointsLedger.status.in_(("pending", "available"))))).scalars().all():

@@ -586,3 +586,25 @@ async def test_profile_photo(client, make_user):
     assert r.status_code == 403
     assert (await client.delete(f"/api/v1/users/{other.id}/avatar", headers=h)).status_code == 200
     assert (await client.get(url)).status_code == 404
+
+
+async def test_playbook_segments_tiers_and_filters(sm):
+    from app.modules.club import playbook
+    async with sm() as s:
+        pl, st = await base(s)
+        p = await person(s, mobile="09121234001")
+        first = await won(s, pl, st, p, 2_000_000)
+        await club.on_deal_won(s, first)
+        assert (await playbook.apply(s))["applied"] is True
+        assert (await playbook.apply(s))["applied"] is False
+        m = await club.ensure_member(s, p)
+        assert m.segment == "online" and m.orders_12m == 1
+        org = await pv.save_pipeline(s, kind="deal", name="فروش سازمانی", stages_in=[pv.StageIn(name="s", default_probability=100)])
+        ost = await pv.first_stage(s, org.id)
+        buyer = await person(s, mobile="09121234002")
+        for _ in range(2):
+            await club.on_deal_won(s, await won(s, org, ost, buyer, 300_000_000))
+        b = await club.ensure_member(s, buyer)
+        names = {t.id: t.name for t in await club.tiers(s)}
+        assert b.segment == "b2b" and b.orders_12m == 2 and names[b.tier_id] == "همکار"
+        assert b.points_pending > 0

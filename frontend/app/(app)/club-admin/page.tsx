@@ -13,7 +13,8 @@ import { Avatar, Badge, Button, Card, CardSkeleton, Empty, ErrorState, Glance, I
 
 const pct = (v: number) => `${faDigits(Math.round(v * 100))}٪`;
 const RANGES = [7, 30, 90, 365];
-const NO_FILTER = { tier: "", from: "", to: "", min: "", max: "" };
+const NO_FILTER = { segment: "", tier: "", from: "", to: "", min: "", max: "", omin: "", omax: "", idle: "", month: "" };
+const MONTHS = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
 /** amount typed in Toman (Persian or Latin digits, with separators) -> digits only */
 const digits = (v: string) => toAsciiDigits(v).replace(/\D/g, "");
 const grouped = (v: string) => (v ? faDigits(Number(v).toLocaleString("en-US").replace(/,/g, "٬")) : "");
@@ -34,12 +35,18 @@ export default function ClubDashboard() {
   if (f.to) params.set("date_to", f.to);
   if (f.min) params.set("min_amount", String(Number(f.min) * 10));   // API speaks Rials
   if (f.max) params.set("max_amount", String(Number(f.max) * 10));
+  if (f.segment) params.set("segment", f.segment);
+  if (f.omin) params.set("min_orders", f.omin);
+  if (f.omax) params.set("max_orders", f.omax);
+  if (Number(f.idle) > 0) params.set("inactive_days", f.idle);
+  if (f.month) params.set("birth_month", f.month);
   const ms = useQuery<any>({ queryKey: ["club-members", params.toString()], queryFn: () => api(`/club/members?${params}`), placeholderData: keepPreviousData });
   const total: number = ms.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / (ms.data?.page_size ?? 50)));
   const tierList: any[] = ms.data?.tiers ?? [];
   const ranged = !!(f.from || f.to);
-  const filtered = !!(f.tier || f.from || f.to || f.min || f.max);
+  const filtered = Object.values(f).some(Boolean);
+  const segments: any[] = ms.data?.segments ?? [];
   const x = d.data;
   const tierTotal = (x?.members_by_tier ?? []).reduce((a: number, t: any) => a + (t.count || 0), 0);
   const colors = resolveColors(CHART_COLORS);
@@ -117,9 +124,13 @@ export default function ClubDashboard() {
         <div className="flex flex-wrap items-center gap-3"><h2 className="text-lg font-bold">فهرست اعضا</h2>
           <SearchInput placeholder="جستجوی نام یا شماره عضویت" value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ("")} className="w-full max-w-xs" />
           {ms.data && <span className="text-sm text-hint">{faDigits(total)} عضو</span>}</div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="فیلتر گروه مشتری">
+          {[{ key: "", label: "همه‌ی گروه‌ها", count: segments.reduce((a, s) => a + s.count, 0) }, ...segments].map((s) => <Button key={s.key} size="sm" variant={f.segment === s.key ? "primary" : "outline"} aria-pressed={f.segment === s.key}
+            onClick={() => setF((old) => ({ ...old, segment: s.key, tier: "" }))}>{s.label} ({faDigits(s.count)})</Button>)}
+        </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="فیلتر سطح">
           <Button size="sm" variant={f.tier ? "outline" : "primary"} aria-pressed={!f.tier} onClick={() => set("tier", "")}>همه ({faDigits(tierList.reduce((a, t) => a + t.count, 0))})</Button>
-          {tierList.map((t) => <Button key={t.id} size="sm" variant={f.tier === t.id ? "primary" : "outline"} aria-pressed={f.tier === t.id} onClick={() => set("tier", t.id)}>{t.name} ({faDigits(t.count)})</Button>)}
+          {tierList.filter((t) => !f.segment || (f.segment === "b2b") === (t.segment === "b2b")).map((t) => <Button key={t.id} size="sm" variant={f.tier === t.id ? "primary" : "outline"} aria-pressed={f.tier === t.id} onClick={() => set("tier", t.id)}>{t.name} ({faDigits(t.count)})</Button>)}
         </div>
         <Panel>
         <Toolbar className="items-end gap-3">
@@ -127,14 +138,18 @@ export default function ClubDashboard() {
             <JalaliDateInput ariaLabel={l} value={f[k]} onChange={(v) => set(k, v)} clearable /></div>)}
           {([["min", "مبلغ خرید از (تومان)"], ["max", "مبلغ خرید تا (تومان)"]] as const).map(([k, l]) => <label key={k} className="w-44"><span className="mb-1 block text-xs text-hint">{l}</span>
             <Input inputMode="numeric" dir="ltr" value={grouped(f[k])} onChange={(e) => set(k, digits(e.target.value))} /></label>)}
+          {([["omin", "تعداد خرید از"], ["omax", "تعداد خرید تا"], ["idle", "بدون خرید (روز)"]] as const).map(([k, l]) => <label key={k} className="w-32"><span className="mb-1 block text-xs text-hint">{l}</span>
+            <Input inputMode="numeric" dir="ltr" value={faDigits(f[k])} onChange={(e) => set(k, digits(e.target.value))} /></label>)}
+          <label className="w-36"><span className="mb-1 block text-xs text-hint">ماه تولد</span>
+            <Select aria-label="ماه تولد" value={f.month} onChange={(e) => set("month", e.target.value)}><option value="">همه</option>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</Select></label>
           {filtered && <Button variant="outline" onClick={() => setF(NO_FILTER)}>حذف فیلترها</Button>}
         </Toolbar>
         {ms.isLoading ? <div className="p-4"><ListSkeleton rows={4} /></div> : members.length === 0 ? <div><Empty title={q || filtered ? "عضوی با این مشخصات پیدا نشد" : "فهرست اعضا خالی است"} tip={filtered ? "فیلترها را تغییر دهید یا حذف کنید." : q ? "نام یا شماره عضویت را دقیق‌تر بنویسید." : undefined} /></div> :
           <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-card2 text-right text-xs text-hint"><tr>
-            {["نام", "شماره عضویت", "سطح", "امتیاز", "کیف پول", ranged ? "خرید در بازه" : "خرید ۱۲ ماه", ranged ? "آخرین خرید در بازه" : "آخرین خرید"].map((h) => <th key={h} className="whitespace-nowrap p-3 font-bold">{h}</th>)}</tr></thead>
+            {["نام", "شماره عضویت", "گروه", "سطح", "امتیاز", "کیف پول", ranged ? "خرید در بازه" : "خرید ۱۲ ماه", ranged ? "آخرین خرید در بازه" : "آخرین خرید"].map((h) => <th key={h} className="whitespace-nowrap p-3 font-bold">{h}</th>)}</tr></thead>
             <tbody>{members.map((m: any) => <tr key={m.id} className="border-t border-line hover:bg-ov">
               <td className="p-3"><Link className="flex items-center gap-2.5 font-bold hover:text-brand" href={`/club-admin/members/${m.id}`}><Avatar name={m.name} id={m.id} size={30} />{m.name}</Link></td>
-              <td className="p-3"><Num>{m.member_no}</Num></td><td className="p-3">{m.tier ? <Badge tone="brand">{m.tier}</Badge> : "—"}</td>
+              <td className="p-3"><Num>{m.member_no}</Num></td><td className="whitespace-nowrap p-3">{m.segment_label}</td><td className="p-3">{m.tier ? <Badge tone="brand">{m.tier}</Badge> : "—"}</td>
               <td className="p-3"><Num>{faDigits(m.points_available)}</Num>{m.points_pending ? <span className="text-xs text-hint"> (+{faDigits(m.points_pending)} در انتظار)</span> : null}</td>
               <td className="p-3"><Num>{money(m.wallet_balance)}</Num></td><td className="p-3"><Num>{money(m.spend)}</Num></td>
               <td className="p-3 text-hint">{m.last_purchase_at ? jDate(m.last_purchase_at) : "—"}</td></tr>)}</tbody></table></div>}

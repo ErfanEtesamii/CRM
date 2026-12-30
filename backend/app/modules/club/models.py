@@ -16,6 +16,9 @@ RULE_TRIGGERS = ("purchase", "join", "profile_complete", "birthday", "review", "
 COUPON_KINDS = {"percent": "درصدی", "amount": "مبلغی", "free_shipping": "ارسال رایگان", "gift_product": "هدیه"}
 
 
+SEGMENTS = {"b2b": "سازمانی", "online": "اینترنتی", "in_person": "حضوری"}
+
+
 class ClubProgram(IdMixin, TenantMixin, TimestampMixin, Base):
     __tablename__ = "club_programs"
     __audited__ = True
@@ -42,6 +45,8 @@ class ClubTier(IdMixin, TenantMixin, TimestampMixin, Base):
     order: Mapped[int] = mapped_column(Integer, default=0)
     min_spend_rials: Mapped[int] = mapped_column(BigInteger, default=0)
     multiplier: Mapped[float] = mapped_column(Numeric(5, 2), default=1)
+    segment: Mapped[str | None] = mapped_column(String(10))           # "b2b"; None = internet and in-person members
+    min_orders: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     benefits: Mapped[dict | None] = mapped_column(JSONB)
     color: Mapped[str | None] = mapped_column(String(20))
     icon: Mapped[str | None] = mapped_column(String(30))
@@ -63,6 +68,9 @@ class ClubMember(IdMixin, TenantMixin, TimestampMixin, Base):
     referral_code: Mapped[str] = mapped_column(String(12))
     referred_by_member_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     spend_12m: Mapped[int] = mapped_column(BigInteger, default=0)
+    orders_12m: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    segment: Mapped[str] = mapped_column(String(10), default="online", server_default="online", index=True)
+    segment_manual: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     points_available: Mapped[int] = mapped_column(Integer, default=0)
     points_pending: Mapped[int] = mapped_column(Integer, default=0)
     wallet_balance: Mapped[int] = mapped_column(BigInteger, default=0)

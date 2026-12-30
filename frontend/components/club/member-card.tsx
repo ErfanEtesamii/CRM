@@ -28,7 +28,7 @@ export default function MemberCard({ personId }: { personId: string }) {
       <Button variant="outline" size="sm" onClick={enroll}>عضویت</Button>{err && <p role="alert" className="text-danger">{err}</p>}</Card>);
   return (
     <Card className="space-y-2 text-sm">
-      <div className="flex items-center gap-2"><h2 className="font-medium">باشگاه مشتریان</h2><Badge tone="brand">{m.tier.name}</Badge>{m.status !== "active" && <Badge tone="red">غیرفعال</Badge>}</div>
+      <div className="flex items-center gap-2"><h2 className="font-medium">باشگاه مشتریان</h2><Badge tone="brand">{m.tier.name}</Badge><Badge tone="info">{m.segment_label}</Badge>{m.status !== "active" && <Badge tone="red">غیرفعال</Badge>}</div>
       <div className="text-xs text-hint">{m.member_no} · عضویت: {jDate(m.joined_at)}</div>
       <dl className="grid grid-cols-2 gap-x-2 gap-y-1">
         <dt className="text-hint">امتیاز قابل استفاده</dt><dd className="font-bold">{faDigits(m.points_available)}</dd>
@@ -37,6 +37,7 @@ export default function MemberCard({ personId }: { personId: string }) {
         <dt className="text-hint">کیف پول</dt><dd>{money(m.wallet_balance)}</dd>
         <dt className="text-hint">خرید ۱۲ ماه</dt><dd>{money(m.spend_12m)}</dd>
       </dl>
+      {m.offers?.length > 0 && <details className="text-xs"><summary className="cursor-pointer text-hint">مزایای قابل ارائه به این گروه</summary><ul className="mt-1 list-disc ps-4">{m.offers.map((o: string) => <li key={o}>{o}</li>)}</ul></details>}
       {m.next_tier && <p className="text-xs text-hint">تا سطح «{m.next_tier.name}»: {money(m.next_tier.remaining_rials)}</p>}
       {m.coupons.length > 0 && <p className="text-xs">کدهای فعال: {m.coupons.map((c: any) => c.code).join("، ")}</p>}
       <div className="flex gap-2"><Button variant="ghost" onClick={() => setOpen(!open)}>{open ? "بستن ریز امتیازها" : "ریز امتیازها"}</Button><Link className="self-center text-xs text-brand" href={`/club-admin/members/${m.id}`}>صفحه عضو</Link></div>

@@ -5,7 +5,7 @@ import uuid
 from datetime import date, datetime, timedelta
 
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
@@ -18,7 +18,7 @@ from app.core.db import sessionmaker
 from app.core.deps import db, require
 from app.modules.club import backfill
 from app.modules.club import service as svc
-from app.modules.club.models import (CHANNELS, ClubCampaign, ClubMember, ClubProgram, ClubTier, Coupon, CouponRedemption, EarnRule, PointsLedger,
+from app.modules.club.models import (CHANNELS, SEGMENTS, ClubCampaign, ClubMember, ClubProgram, ClubTier, Coupon, CouponRedemption, EarnRule, PointsLedger,
                                      Referral, WalletLedger, LEDGER_TYPES)
 from app.modules.identity.service import Conflict
 from app.shared import jalali
@@ -47,8 +47,9 @@ async def _member(session, mid) -> ClubMember:
 async def card(session, m: ClubMember) -> dict:
     from app.modules.people.models import Person
     p = await session.get(Person, m.person_id)
-    ts = await svc.tiers(session)
-    cur = next(t for t in ts if t.id == m.tier_id)
+    every = await svc.tiers(session)
+    cur = next(t for t in every if t.id == m.tier_id)
+    ts = svc.family(every, m.segment)
     nxt = next((t for t in ts if t.order == cur.order + 1), None)
     soon = int((await session.execute(select(func.coalesce(func.sum(PointsLedger.remaining), 0)).where(
         PointsLedger.member_id == m.id, PointsLedger.status == "available", PointsLedger.expires_at <= utcnow() + timedelta(days=30)))).scalar_one())
@@ -56,7 +57,8 @@ async def card(session, m: ClubMember) -> dict:
     return {"id": str(m.id), "person_id": str(m.person_id), "name": p.display_name if p else None, "member_no": m.member_no, "status": m.status,
             "tier": {"id": str(cur.id), "name": cur.name, "color": cur.color, "benefits": cur.benefits, "multiplier": float(cur.multiplier)},
             "next_tier": {"name": nxt.name, "remaining_rials": max(nxt.min_spend_rials - m.spend_12m, 0)} if nxt else None,
-            "spend_12m": m.spend_12m, "points_available": m.points_available, "points_pending": m.points_pending, "points_expiring_30d": soon,
+            "spend_12m": m.spend_12m, "orders_12m": m.orders_12m, "segment": m.segment, "segment_label": SEGMENTS.get(m.segment),
+            "offers": ((await svc.get_program(session)).settings or {}).get("offers", {}).get(m.segment, []), "points_available": m.points_available, "points_pending": m.points_pending, "points_expiring_30d": soon,
             "wallet_balance": m.wallet_balance, "referral_code": m.referral_code, "joined_via": m.joined_via, "joined_at": m.joined_at,
             "marketing_opt_in": m.marketing_opt_in, "tier_locked_until": m.tier_locked_until,
             "coupons": [{"code": c.code, "kind": c.kind, "value": c.value, "expires_at": c.expires_at, "min_order": c.min_order_rials} for c in coupons]}
@@ -102,7 +104,8 @@ async def enroll(pid: uuid.UUID, user=Depends(USE), session: AsyncSession = Depe
 
 @router.get("/members")
 async def members(q: str | None = None, tier_id: uuid.UUID | None = None, date_from: date | None = None, date_to: date | None = None,
-                  min_amount: int | None = None, max_amount: int | None = None, page: int = 1, user=Depends(USE), session: AsyncSession = Depends(db)):
+                  min_amount: int | None = None, max_amount: int | None = None, segment: str | None = None, min_orders: int | None = None,
+                  max_orders: int | None = None, inactive_days: int | None = Query(None, ge=1, le=3650), birth_month: int | None = Query(None, ge=1, le=12), page: int = 1, user=Depends(USE), session: AsyncSession = Depends(db)):
     """Member list. A purchase-date range keeps members with a won deal inside it (Tehran days, both ends included), and the
     amount filter then applies to the purchases of that range; without a range it applies to the 12-month spend."""
     from app.modules.people.models import Person
@@ -113,7 +116,7 @@ async def members(q: str | None = None, tier_id: uuid.UUID | None = None, date_f
     if date_to:
         won.append(PipelineItem.won_at < jalali.local_day_start_utc(date_to + timedelta(days=1)))
     buys = (select(PipelineItem.person_id.label("person_id"), func.max(PipelineItem.won_at).label("last_at"),
-                   func.sum(PipelineItem.amount).label("total")).where(*won).group_by(PipelineItem.person_id).subquery())
+                   func.sum(PipelineItem.amount).label("total"), func.count().label("n")).where(*won).group_by(PipelineItem.person_id).subquery())
     ranged = bool(date_from or date_to)
     spend = buys.c.total if ranged else ClubMember.spend_12m
     conds = [Person.deleted_at.is_(None)]
@@ -125,11 +128,25 @@ async def members(q: str | None = None, tier_id: uuid.UUID | None = None, date_f
         conds.append(spend >= min_amount)
     if max_amount is not None:
         conds.append(spend <= max_amount)
+    orders = buys.c.n if ranged else ClubMember.orders_12m
+    if min_orders is not None:
+        conds.append(orders >= min_orders)
+    if max_orders is not None:
+        conds.append(orders <= max_orders)
+    if inactive_days:
+        conds.append(Person.id.not_in(svc.recent_buyers(inactive_days)))
+    if birth_month:                                        # Jalali month: not expressible in SQL
+        born = (await session.execute(select(Person.id, Person.birthday).join(ClubMember, ClubMember.person_id == Person.id).where(Person.birthday.is_not(None)))).all()
+        conds.append(Person.id.in_([i for i, b in born if jalali.to_jalali(b).month == birth_month]))
 
     def query(*cols):
         return (select(*cols).select_from(ClubMember).join(Person, Person.id == ClubMember.person_id)
                 .outerjoin(buys, buys.c.person_id == Person.id).where(*conds))
 
+    # segment counts ignore the segment and tier filters
+    seg_counts = dict((await session.execute(query(ClubMember.segment, func.count()).group_by(ClubMember.segment))).all())
+    if segment:
+        conds.append(ClubMember.segment == segment)
     # per-tier counts ignore the tier filter itself, so every tier button shows what it would list
     counts = dict((await session.execute(query(ClubMember.tier_id, func.count()).group_by(ClubMember.tier_id))).all())
     ts = await svc.tiers(session)
@@ -141,8 +158,9 @@ async def members(q: str | None = None, tier_id: uuid.UUID | None = None, date_f
     names = {t.id: t.name for t in ts}
     out = [{"id": str(m.id), "person_id": str(p.id), "name": p.display_name, "member_no": m.member_no, "tier": names[m.tier_id],
             "points_available": m.points_available, "points_pending": m.points_pending, "wallet_balance": m.wallet_balance,
-            "spend_12m": m.spend_12m, "spend": int(sp or 0), "last_purchase_at": last, "joined_via": m.joined_via} for m, p, sp, last in rows]
-    return {"total": total, "page_size": 50, "tiers": [{"id": str(t.id), "name": t.name, "count": counts.get(t.id, 0)} for t in ts], "items": out}
+            "spend_12m": m.spend_12m, "spend": int(sp or 0), "segment": m.segment, "segment_label": SEGMENTS.get(m.segment), "orders_12m": m.orders_12m, "last_purchase_at": last, "joined_via": m.joined_via} for m, p, sp, last in rows]
+    return {"total": total, "page_size": 50, "segments": [{"key": k, "label": v, "count": seg_counts.get(k, 0)} for k, v in SEGMENTS.items()],
+            "tiers": [{"id": str(t.id), "name": t.name, "segment": t.segment, "count": counts.get(t.id, 0)} for t in ts], "items": out}
 
 
 @router.get("/members/{mid}")
@@ -165,6 +183,21 @@ async def adjust(mid: uuid.UUID, body: AdjustIn, user=Depends(require("club.adju
         raise bad(e)
     await session.commit()
     return await card(session, await _member(session, mid))
+
+
+class SegmentIn(BaseModel):
+    segment: str | None = Field(default=None, pattern="^(b2b|online|in_person)$")     # None = back to automatic
+
+
+@router.put("/members/{mid}/segment")
+async def set_segment(mid: uuid.UUID, body: SegmentIn, user=Depends(MANAGE), session: AsyncSession = Depends(db)):
+    m = await _member(session, mid)
+    m.segment_manual = body.segment is not None
+    if body.segment:
+        m.segment = body.segment
+    await svc.update_spend_and_tier(session, m, quiet=True)
+    await session.commit()
+    return await card(session, m)
 
 
 @router.post("/members/{mid}/otp")
@@ -322,7 +355,7 @@ async def get_program(user=Depends(USE), session: AsyncSession = Depends(db)):
     return {"id": str(p.id), "name": p.name, "active": p.active, "earn_rate": p.earn_rate, "pending_days": p.pending_days, "expiry_months": p.expiry_months,
             "point_value_rials": p.point_value_rials, "min_redeem_points": p.min_redeem_points, "max_redeem_percent": p.max_redeem_percent,
             "channels_enabled": p.channels_enabled, "channels": CHANNELS, "settings": p.settings,
-            "tiers": [{"id": str(t.id), "name": t.name, "order": t.order, "min_spend_rials": t.min_spend_rials, "multiplier": float(t.multiplier), "benefits": t.benefits, "color": t.color} for t in ts],
+            "tiers": [{"id": str(t.id), "name": t.name, "order": t.order, "min_spend_rials": t.min_spend_rials, "multiplier": float(t.multiplier), "benefits": t.benefits, "color": t.color, "segment": t.segment, "min_orders": t.min_orders} for t in ts],
             "rules": [{"id": str(r.id), "name": r.name, "trigger": r.trigger, "conditions": r.conditions, "points_fixed": r.points_fixed,
                        "multiplier": float(r.multiplier) if r.multiplier else None, "max_per_member": r.max_per_member, "active": r.active, "priority": r.priority} for r in rules]}
 
@@ -360,12 +393,14 @@ class TierIn(BaseModel):
     multiplier: float = Field(ge=1, le=10)
     benefits: dict | None = None
     color: str | None = None
+    segment: str | None = Field(default=None, pattern="^b2b$")
+    min_orders: int = Field(default=0, ge=0)
 
 
 @router.post("/tiers", status_code=201)
 async def add_tier(body: TierIn, user=Depends(MANAGE), session: AsyncSession = Depends(db)):
     p = await svc.get_program(session)
-    n = len(await svc.tiers(session, p))
+    n = len([t for t in await svc.tiers(session, p) if t.segment == body.segment])
     t = ClubTier(program_id=p.id, order=n, **body.model_dump())
     session.add(t)
     await session.commit()
@@ -377,7 +412,7 @@ async def put_tier(tid: uuid.UUID, body: TierIn, user=Depends(MANAGE), session: 
     t = await session.get(ClubTier, tid)
     if t is None:
         raise nf()
-    for k, v in body.model_dump().items():
+    for k, v in body.model_dump(exclude_unset=True).items():
         setattr(t, k, v)
     await session.commit()
     return {"ok": True}
@@ -572,7 +607,7 @@ async def portal_me(request: Request):
         p = await session.get(Person, m.person_id)
         return {**{k: v for k, v in base.items() if k not in ("person_id", "id")}, "first_name": p.first_name, "last_name": p.last_name, "birthday": p.birthday,
                 "referral_link": f"https://farazhonar.com/?ref={m.referral_code}", "ledger": await ledger_view(session, m, 50),
-                "tiers": [{"name": t.name, "min_spend_rials": t.min_spend_rials, "benefits": t.benefits} for t in ts],
+                "tiers": [{"name": t.name, "min_spend_rials": t.min_spend_rials, "benefits": t.benefits} for t in svc.family(ts, m.segment)],
                 "rules": {"earn_rate": program.earn_rate, "point_value_rials": program.point_value_rials, "min_redeem_points": program.min_redeem_points,
                           "max_redeem_percent": program.max_redeem_percent, "pending_days": program.pending_days, "expiry_months": program.expiry_months,
                           "terms": (program.settings or {}).get("terms")}}
