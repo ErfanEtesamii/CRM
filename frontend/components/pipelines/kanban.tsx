@@ -139,7 +139,15 @@ function useStickyScrollbar(dep: unknown) {
     return () => ro.disconnect();
   }, [el, dep]);
   useEffect(() => { if (el && bar.current) bar.current.scrollLeft = el.scrollLeft; }, [el, width]);
-  // same direction (rtl) on both, so scrollLeft can be copied as is; equal values end the echo
-  const copy = (from: HTMLElement | null, to: HTMLElement | null) => { if (from && to && Math.abs(from.scrollLeft - to.scrollLeft) > 1) to.scrollLeft = from.scrollLeft; };
+  // Same direction (rtl) on both, so scrollLeft is copied as is. The scroll event caused by that copy must not be
+  // copied back: it arrives a frame late, so it would pull the scrolled side backwards and cut its momentum.
+  const echo = useRef<HTMLElement | null>(null);
+  const copy = (from: HTMLElement | null, to: HTMLElement | null) => {
+    if (!from || !to) return;
+    if (echo.current === from) { echo.current = null; return; }
+    if (Math.abs(from.scrollLeft - to.scrollLeft) < 1) return;
+    echo.current = to;
+    to.scrollLeft = from.scrollLeft;
+  };
   return { ref, bar, width, onScroll: () => copy(el, bar.current), onBarScroll: () => copy(bar.current, el) };
 }
