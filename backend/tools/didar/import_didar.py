@@ -9,6 +9,7 @@
 import argparse
 import asyncio
 import json
+import re
 import secrets
 import uuid
 from collections import Counter
@@ -28,7 +29,8 @@ from app.modules.billing.service import product_search_text
 from app.modules.identity.models import Role, User
 from app.modules.migration.service import REF_RE
 from app.modules.people import service as ps
-from app.modules.people.models import Address, Company, ContactEmail, ContactPhone, Person, PersonCompany
+from app.modules.people.models import (Address, Company, ContactEmail, ContactGroup, ContactGroupMember, ContactPhone,
+                                       Person, PersonCompany)
 from app.modules.pipelines import service as pv
 from app.modules.pipelines.models import DealLine, LostReason, Pipeline, PipelineItem, Source, Stage, StageHistory, Tag
 from app.shared import jalali
@@ -40,6 +42,7 @@ ZERO = "00000000-0000-0000-0000-000000000000"
 NS = uuid.UUID("6f3c1f0a-9d1e-4c55-9a55-1d1dadadada1")
 stats, problems = Counter(), []
 MONEY = 1.0
+CREATE_PRODUCTS = False
 
 
 # ---------------------------------------------------------------- خواندن فایل‌ها
@@ -48,7 +51,7 @@ def load(folder: Path, name: str) -> list[dict]:
     f = folder / f"{name}.jsonl"
     if not f.exists():
         return []
-    return [json.loads(x) for x in f.read_text(encoding="utf-8").splitlines() if x.strip()]
+    return [json.loads(x) for x in f.read_text(encoding="utf-8").split("\n") if x.strip()]
 
 
 def merged(folder: Path, name: str) -> list[dict]:
@@ -57,7 +60,7 @@ def merged(folder: Path, name: str) -> list[dict]:
     out = []
     for r in load(folder, name):
         d = details.get(r.get("Id")) or {}
-        if isinstance(d, dict):
+        if isinstance(d, dict) and not d.get("Id"):
             inner = next((d[k] for k in ("Deal", "Case", "Contact") if isinstance(d.get(k), dict)), None)
             if inner:
                 d = {**d, **inner}
@@ -90,7 +93,7 @@ def when(v) -> datetime | None:
 
 def money(v) -> int:
     try:
-        return int(round(float(v or 0) * MONEY))
+        return int(round(float(str(v or 0).replace(",", "")) * MONEY))
     except (TypeError, ValueError):
         return 0
 
@@ -129,6 +132,7 @@ class Ctx:
         self.pipes, self.stages, self.groups, self.fields = {}, {}, {}, {}
         self.companies, self.people, self.products, self.items = {}, {}, {}, {}
         self.fallback = None
+        self.contact_groups, self.product_codes = {}, {}
 
 
 async def config(s, folder, c: Ctx):
@@ -178,7 +182,8 @@ async def config(s, folder, c: Ctx):
             for j, st in enumerate(p.get("Stages") or []):
                 o = await by_name(s, Stage, text_of(st, "Title", "Name", n=150), Stage.pipeline_id == pl.id,
                                   pipeline_id=pl.id, order=int(st.get("Index") or j),
-                                  default_probability=int(st.get("Probability") or 0))
+                                  default_probability=int(st.get("Probability") or 0),
+                                  stagnant_days=int(st.get("IdleDay") or 0) or None if st.get("IdleIsActive") else None)
                 c.stages[st["Id"]] = o
 
     # فیلدهای سفارشی: کلید Field_<key> در رکوردها
@@ -239,14 +244,30 @@ async def contact_children(s, row, kind: str, obj_id):
             s.add(ContactEmail(owner_type=kind, owner_id=obj_id, email=e[:200], is_primary=i == 0))
     if not (await has(Address)).first():
         addrs = pairs(row, "Addresses") or ([("", str(get(row, "Address")))] if get(row, "Address") else [])
-        if not addrs and get(row, "City.Title", "CityName", "City"):
+        if not addrs and get(row, "CityTitle", "ProvinceTitle"):
             addrs = [("", "")]
         for i, (title, line) in enumerate(addrs):
             s.add(Address(owner_type=kind, owner_id=obj_id, title=cut(title, 100), address_line=line or None,
-                          province=cut(get(row, "Province.Title", "ProvinceName", "Province"), 100),
-                          city=cut(get(row, "City.Title", "CityName", "City"), 100),
+                          province=cut(get(row, "ProvinceTitle"), 100),
+                          city=cut(get(row, "CityTitle"), 100),
                           postal_code=cut(get(row, "ZipCode"), 20), is_default=i == 0))
     await s.flush()
+
+
+async def segments(s, c: Ctx, row, entity: str, member_id):
+    """دسته‌بندی‌های دیدار -> گروه‌های مخاطب."""
+    for g in row.get("Segments") or []:
+        name = text_of(g, "FullTitle", "Title", n=150)
+        if not name:
+            continue
+        gid = c.contact_groups.get((entity, name))
+        if gid is None:
+            gid = (await by_name(s, ContactGroup, name, ContactGroup.entity == entity, entity=entity)).id
+            c.contact_groups[(entity, name)] = gid
+        if not await s.get(ContactGroupMember, (gid, member_id)):
+            s.add(ContactGroupMember(group_id=gid, member_id=member_id))
+            await s.flush()
+            stats["group_members: اضافه شد"] += 1
 
 
 async def companies(s, folder, c: Ctx):
@@ -270,6 +291,7 @@ async def companies(s, folder, c: Ctx):
         else:
             stats["companies: از قبل بود"] += 1
         await contact_children(s, r, "company", o.id)
+        await segments(s, c, r, "company", o.id)
         await ps.refresh_search(s, o)
         c.companies[rid] = o.id
 
@@ -301,7 +323,7 @@ async def people(s, folder, c: Ctx):
                 ps.apply_names(o, cut(first, 100), cut(last, 150))
                 if not o.display_name:
                     o.display_name = text_of(r, "DisplayName") or str(get(r, "MobilePhone") or "بدون نام")
-                born = when(get(r, "BirthDate"))
+                born = when(get(r, "BirthDate")) if r.get("BirthDateisValid") else None
                 o.birthday = born.date() if born else None
                 stamp(o, r)
                 s.add(o)
@@ -310,6 +332,7 @@ async def people(s, folder, c: Ctx):
         else:
             stats["persons: از قبل بود"] += 1
         await contact_children(s, r, "person", o.id)
+        await segments(s, c, r, "person", o.id)
         company = c.companies.get(get(r, "CompanyId", "Company.Id"))
         if company and not (await s.execute(select(PersonCompany.id).where(
                 PersonCompany.person_id == o.id, PersonCompany.company_id == company))).first():
@@ -321,32 +344,50 @@ async def people(s, folder, c: Ctx):
             print(f"persons {n}/{len(rows)}", flush=True)
 
 
+def title_key(v) -> str:
+    """نام بدون ارتفاع «(h=13)» و نیم‌فاصله."""
+    t = " ".join(normalize_fa(str(v or "")).replace("\u200c", " ").split())
+    return " ".join(re.sub(r"\(\s*h\s*=\s*[\d.]+\s*\)", "", t, flags=re.I).split()).lower()
+
+
 async def products(s, folder, c: Ctx):
+    existing = list((await s.execute(select(Product))).scalars())
+    by_legacy = {p.legacy_didar_id: p.id for p in existing if p.legacy_didar_id}
+    titles = {}
+    for p in existing:
+        titles.setdefault(title_key(p.title), p.id)
+    c.product_codes = {p.code: p.id for p in existing}
     for r in load(folder, "products"):
         rid = r.get("Id")
-        title = text_of(r, "Title", "Name")
+        title = text_of(r, "Title", "TitleForInvoice", "Name")
+        code = cut(get(r, "Code"), 300)
         if not rid or not title:
             problem("products", rid, "بدون عنوان")
             continue
-        code = cut(get(r, "Code"), 300) or rid
-        o = (await s.execute(select(Product).where(Product.legacy_didar_id == rid))).scalars().first()
-        if o is None:
-            o = (await s.execute(select(Product).where(Product.code == code, Product.legacy_didar_id.is_(None)))).scalars().first()
-            if o:
+        pid = by_legacy.get(rid) or titles.get(title_key(title)) or c.product_codes.get(code)
+        if pid:
+            o = await s.get(Product, pid)
+            if not o.legacy_didar_id:
                 o.legacy_didar_id = rid
-                stats["products: با محصول موجود یکی شد (کد)"] += 1
-        if o is None:
-            if (await s.execute(select(Product.id).where(Product.code == code))).first():
+            stats["products: به محصول موجود وصل شد"] += 1
+        elif CREATE_PRODUCTS:
+            code = code or rid
+            if code in c.product_codes:
                 code = f"{code[:250]}-{rid[:8]}"
-            o = Product(legacy_didar_id=rid, code=code, title=title, price=money(get(r, "UnitPrice", "Price")),
-                        description=get(r, "Description"), group_id=c.groups.get(get(r, "ProductCategoryId", "Category.Id")),
+            o = Product(legacy_didar_id=rid, code=code, title=title, price=money(get(r, "UnitPrice")),
+                        group_id=c.groups.get(get(r, "ProductCategoryId", "Category.Id")),
                         active=r.get("IsActive", True) is not False)
             o.search_text = product_search_text(o)
-            stamp(o, r)
             s.add(o)
             await s.flush()
+            c.product_codes[code] = o.id
+            titles.setdefault(title_key(title), o.id)
             stats["products: ساخته شد"] += 1
+        else:
+            stats["products: در CRM نبود (ساخته نشد)"] += 1
+            continue
         c.products[rid] = o.id
+    await s.flush()
 
 
 # ---------------------------------------------------------------- معامله و کارت
@@ -360,7 +401,7 @@ async def items(s, folder, c: Ctx, kind: str):
         await set_floor(s, kind, max(codes) + 1)
     for n, r in enumerate(rows, 1):
         rid = r.get("Id")
-        if not rid:
+        if not rid or r.get("IsDeleted"):
             continue
         o = (await s.execute(select(PipelineItem).where(PipelineItem.legacy_didar_id == rid))).scalars().first()
         if o:
@@ -386,19 +427,21 @@ async def items(s, folder, c: Ctx, kind: str):
         if not number or number in used:
             number = await next_number(s, kind)
         used.add(number)
-        status = str(get(r, "Status") or "").lower()
-        status = {"won": "won", "lost": "lost", "closed": "closed"}.get(status, "open")
-        if kind == "case" and status in ("won", "lost"):
-            status = "closed"
-        created = when(get(r, "RegisterDate", "RegisterTime")) or datetime.now(timezone.utc)
-        closed = when(get(r, "WonDate", "LostDate", "CloseDate", "StatusChangeTime")) or created
-        expected = when(get(r, "EstimateCloseDate", "ExpectedCloseDate"))
+        raw = str(get(r, "Status") or "")
+        stats[f"{name} وضعیت دیدار «{raw}»"] += 1
+        if kind == "deal":
+            status = {"won": "won", "lost": "lost"}.get(raw.lower(), "open")
+        else:
+            status = "open" if raw.lower() in ("", "pending", "inprogress", "open", "todo", "new") else "closed"
+        created = when(get(r, "RegisterTime", "CreateTime")) or datetime.now(timezone.utc)
+        closed = when(get(r, {"won": "ChangeToWonTime", "lost": "ChangeToLossTime"}.get(status, "DoneTime"))) or created
+        expected = when(get(r, "ExpectedCloseDate", "DueDate" if kind == "case" else "ExpectedCloseDate"))
         o = PipelineItem(
             kind=kind, number=number, legacy_didar_id=rid, external_ref=cut(ref, 150),
             title=text_of(r, "Title") or f"بدون عنوان {number}", pipeline_id=stage.pipeline_id, stage_id=stage.id,
             status=status, owner_id=c.users.get(get(r, "OwnerId", "Owner.Id")),
             person_id=c.people.get(get(r, "PersonId", "Person.Id", "ContactId")),
-            company_id=c.companies.get(get(r, "CompanyId", "Company.Id")),
+            company_id=c.companies.get(get(r, "CompanyId", "Company.Id")) or c.companies.get(get(r, "ContactId")),
             source_id=c.sources.get(get(r, "SourceId", "Source.Id")),
             tags=[c.tags[x] for x in (get(r, "LabelIds") or []) if x in c.tags],
             description=desc, custom=await custom_of(s, c, kind, r),
@@ -408,7 +451,7 @@ async def items(s, folder, c: Ctx, kind: str):
             stage_entered_at=when(get(r, "StageChangeTime")) or created,
             closed_at=closed if status != "open" else None,
             won_at=closed if status == "won" else None, lost_at=closed if status == "lost" else None,
-            lost_reason_id=c.reasons.get(get(r, "LostReasonId", "LostReason.Id")), lost_note=get(r, "LostReasonNote"),
+            lost_reason_id=c.reasons.get(get(r, "LostReasonId", "LostReason.Id")), lost_note=get(r, "LostReasonNote", "LostReasonOther"),
             created_by=c.users.get(get(r, "CreatorId", "RegisterUserId")))
         stamp(o, r)
         pv.refresh_search(o)
@@ -416,16 +459,24 @@ async def items(s, folder, c: Ctx, kind: str):
         await s.flush()
         s.add(StageHistory(item_id=o.id, to_stage_id=stage.id, to_pipeline_id=stage.pipeline_id,
                            moved_at=o.stage_entered_at, actor_type="system"))
-        lines = get(r, "DealItems", "Items") if kind == "deal" else None
+        lines = get(r, "Items") if kind == "deal" else None
+        total = 0
         for i, x in enumerate(lines or []):
             qty = float(x.get("Quantity") or 1)
             unit = money(x.get("UnitPrice"))
-            discount = money(x.get("Discount"))
-            s.add(DealLine(item_id=o.id, product_id=c.products.get(get(x, "ProductId", "Product.Id")),
-                           title_snapshot=text_of(x, "Title", "ProductTitle", "Product.Title", "Description") or "محصول",
-                           qty=qty, unit_price=unit, discount_value=discount,
-                           line_total=max(int(qty * unit) - discount, 0), order=i))
+            # تخفیف دیدار مبلغِ هر واحد است
+            discount = min(int(money(x.get("Discount")) * qty), int(qty * unit))
+            tax = float(x.get("TaxPercent") or 0)
+            amount = pv.line_total(qty, unit, "amount", discount, tax)
+            total += amount
+            product = c.products.get(x.get("ProductId")) or c.product_codes.get(str(x.get("ProductCode") or ""))
+            s.add(DealLine(item_id=o.id, product_id=product, title_snapshot=text_of(x, "Title", "TitleForInvoice") or "محصول",
+                           qty=qty, unit_price=unit, discount_value=discount, tax_percent=tax, line_total=amount, order=i))
             stats["deal_lines: ساخته شد"] += 1
+            if not product:
+                stats["deal_lines: بدون اتصال به محصول (فقط عنوان)"] += 1
+        if lines and o.amount and abs(total - o.amount) > 10:
+            stats["deals: مبلغ با جمع اقلام فرق دارد (مبلغ دیدار حفظ شد)"] += 1
         c.items[rid] = o
         stats[f"{name}: ساخته شد"] += 1
         if n % 500 == 0:
@@ -444,7 +495,7 @@ async def activities(s, folder, c: Ctx):
             continue
         item = c.items.get(get(r, "DealId", "Deal.Id") or get(r, "CaseId", "Case.Id"))
         contacts = get(r, "ContactIds", "Contacts") or []
-        contacts = [x.get("Id") if isinstance(x, dict) else x for x in contacts]
+        contacts = [x.get("ContactId") or get(x, "Contact.Id") if isinstance(x, dict) else x for x in contacts]
         contacts.append(get(r, "ContactId", "Contact.Id", "PersonId"))
         person = next((c.people[x] for x in contacts if x in c.people), None) or (item.person_id if item else None)
         company = next((c.companies[x] for x in contacts if x in c.companies), None) or (item.company_id if item else None)
@@ -453,6 +504,7 @@ async def activities(s, folder, c: Ctx):
         done = bool(r.get("IsDone"))
         due = when(get(r, "DueDate", "DoneDate", "RegisterDate", "RegisterTime"))
 
+        stats[f"activities گروه دیدار «{r.get('ActivityGroupType')}»"] += 1
         if not type_id:  # در دیدار یادداشت = فعالیت بدون نوع
             body = get(r, "ResultNote", "Note", "Title")
             if not body:
@@ -474,7 +526,7 @@ async def activities(s, folder, c: Ctx):
                 problem("activities", rid, "بدون تاریخ")
                 continue
             local = due.astimezone(jalali.TEHRAN)
-            due_time = local.time().replace(second=0, microsecond=0) if r.get("DueDateType") == "HasTime" else None
+            due_time = local.time().replace(second=0, microsecond=0) if "no" not in str(r.get("DueDateType") or "").lower() and (local.hour or local.minute) else None
             done_at = (when(get(r, "DoneDate")) or due) if done else None
             o = Activity(legacy_didar_id=rid, type_id=c.types.get(type_id, default_type.id),
                          title=text_of(r, "Title") or "فعالیت", description=get(r, "Note"), due_date=local.date(),
@@ -493,7 +545,8 @@ async def activities(s, folder, c: Ctx):
 
 
 async def run(args):
-    global MONEY
+    global MONEY, CREATE_PRODUCTS
+    CREATE_PRODUCTS = args.create_products
     MONEY = args.money_multiplier
     folder = Path(args.folder)
     if not (folder / "manifest.json").exists():
@@ -532,7 +585,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
     ap.add_argument("--apply", action="store_true")
-    ap.add_argument("--money-multiplier", type=float, default=1.0, help="اگر مبلغ دیدار تومان است: 10")
+    ap.add_argument("--money-multiplier", type=float, default=1.0, help="دیدار ریال است؛ پیش‌فرض 1")
+    ap.add_argument("--create-products", action="store_true", help="محصولاتی از دیدار که در CRM نیستند هم ساخته شوند")
     ap.add_argument("--report", default="didar_import_report.json")
     asyncio.run(run(ap.parse_args()))
 
