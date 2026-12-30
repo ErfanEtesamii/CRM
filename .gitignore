@@ -13,3 +13,9 @@ playwright-report/
 Thumbs.db
 dist/
 *.tsbuildinfo
+
+# داده مشتریان: هرگز commit نشود
+didar_export*/
+backend/didar_export*/
+didar_discovery.md
+didar_import_report.json
