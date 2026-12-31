@@ -1203,7 +1203,7 @@ async def dashboard(session, since: datetime | None = None, until: datetime | No
     expired = -int((await ledger(PointsLedger.type == "expire")).scalar_one())
     issued_c = (await cnt(select(func.count()).select_from(Coupon).where(Coupon.created_at >= since, Coupon.created_at <= now))).scalar_one()
     used_c = (await cnt(select(func.count()).select_from(CouponRedemption).where(CouponRedemption.at >= since, CouponRedemption.at <= now))).scalar_one()
-    by_tier = [{"tier": t.name, "count": (await cnt(select(func.count()).select_from(ClubMember).where(ClubMember.tier_id == t.id, ClubMember.status == "active"))).scalar_one()}
+    by_tier = [{"id": str(t.id), "segment": t.segment, "color": t.color, "tier": t.name, "count": (await cnt(select(func.count()).select_from(ClubMember).where(ClubMember.tier_id == t.id, ClubMember.status == "active"))).scalar_one()}
                for t in await tiers(session)]
     top = (await cnt(select(ClubMember, Person).join(Person, Person.id == ClubMember.person_id).order_by(ClubMember.spend_12m.desc()).limit(10))).all()
     camps = [{"id": str(c.id), "name": c.name, **await campaign_stats(session, c)} for c in (await cnt(select(ClubCampaign).order_by(ClubCampaign.created_at.desc()).limit(10))).scalars()]

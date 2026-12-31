@@ -105,7 +105,8 @@ async def enroll(pid: uuid.UUID, user=Depends(USE), session: AsyncSession = Depe
 @router.get("/members")
 async def members(q: str | None = None, tier_id: uuid.UUID | None = None, date_from: date | None = None, date_to: date | None = None,
                   min_amount: int | None = None, max_amount: int | None = None, segment: str | None = None, min_orders: int | None = None,
-                  max_orders: int | None = None, inactive_days: int | None = Query(None, ge=1, le=3650), birth_month: int | None = Query(None, ge=1, le=12), page: int = 1, user=Depends(USE), session: AsyncSession = Depends(db)):
+                  max_orders: int | None = None, inactive_days: int | None = Query(None, ge=1, le=3650), birth_month: int | None = Query(None, ge=1, le=12),
+                  joined_days: int | None = Query(None, ge=1, le=400), page: int = 1, user=Depends(USE), session: AsyncSession = Depends(db)):
     """Member list. A purchase-date range keeps members with a won deal inside it (Tehran days, both ends included), and the
     amount filter then applies to the purchases of that range; without a range it applies to the 12-month spend."""
     from app.modules.people.models import Person
@@ -135,6 +136,8 @@ async def members(q: str | None = None, tier_id: uuid.UUID | None = None, date_f
         conds.append(orders <= max_orders)
     if inactive_days:
         conds.append(Person.id.not_in(svc.recent_buyers(inactive_days)))
+    if joined_days:
+        conds.append(ClubMember.joined_at >= utcnow() - timedelta(days=joined_days))
     if birth_month:                                        # Jalali month: not expressible in SQL
         born = (await session.execute(select(Person.id, Person.birthday).join(ClubMember, ClubMember.person_id == Person.id).where(Person.birthday.is_not(None)))).all()
         conds.append(Person.id.in_([i for i, b in born if jalali.to_jalali(b).month == birth_month]))
@@ -156,11 +159,11 @@ async def members(q: str | None = None, tier_id: uuid.UUID | None = None, date_f
     total = counts.get(tier_id, 0) if tier_id else sum(counts.values())
     rows = (await session.execute(stmt.order_by(spend.desc(), ClubMember.member_no).limit(50).offset((max(page, 1) - 1) * 50))).all()
     names = {t.id: t.name for t in ts}
-    out = [{"id": str(m.id), "person_id": str(p.id), "name": p.display_name, "member_no": m.member_no, "tier": names[m.tier_id],
+    out = [{"id": str(m.id), "person_id": str(p.id), "name": p.display_name, "member_no": m.member_no, "tier": names[m.tier_id], "tier_id": str(m.tier_id),
             "points_available": m.points_available, "points_pending": m.points_pending, "wallet_balance": m.wallet_balance,
             "spend_12m": m.spend_12m, "spend": int(sp or 0), "segment": m.segment, "segment_label": SEGMENTS.get(m.segment), "orders_12m": m.orders_12m, "last_purchase_at": last, "joined_via": m.joined_via} for m, p, sp, last in rows]
     return {"total": total, "page_size": 50, "segments": [{"key": k, "label": v, "count": seg_counts.get(k, 0)} for k, v in SEGMENTS.items()],
-            "tiers": [{"id": str(t.id), "name": t.name, "segment": t.segment, "count": counts.get(t.id, 0)} for t in ts], "items": out}
+            "tiers": [{"id": str(t.id), "name": t.name, "segment": t.segment, "color": t.color, "count": counts.get(t.id, 0)} for t in ts], "items": out}
 
 
 @router.get("/members/{mid}")

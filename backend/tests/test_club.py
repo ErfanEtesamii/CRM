@@ -608,3 +608,21 @@ async def test_playbook_segments_tiers_and_filters(sm):
         names = {t.id: t.name for t in await club.tiers(s)}
         assert b.segment == "b2b" and b.orders_12m == 2 and names[b.tier_id] == "همکار"
         assert b.points_pending > 0
+
+
+async def test_members_joined_days_and_tier_ids(sm, client, make_user):
+    """The dashboard drills into new members, and tiers carry what the screen needs to filter and colour them."""
+    async with sm() as s:
+        await base(s)
+        old = await club.ensure_member(s, await person(s), via="staff")
+        await club.ensure_member(s, await person(s, mobile="09121110001", first="مینا"), via="staff")
+        old.joined_at = utcnow() - timedelta(days=100)
+        await s.commit()
+    await make_user("own@x.com", role="owner")
+    tok = (await client.post("/api/v1/auth/login", json={"email": "own@x.com", "password": PASSWORD})).json()["access_token"]
+    h = {"Authorization": f"Bearer {tok}"}
+    assert (await client.get("/api/v1/club/members", headers=h)).json()["total"] == 2
+    recent = (await client.get("/api/v1/club/members?joined_days=30", headers=h)).json()
+    assert recent["total"] == 1 and recent["items"][0]["tier_id"] in {t["id"] for t in recent["tiers"]}
+    by_tier = (await client.get("/api/v1/club/dashboard", headers=h)).json()["members_by_tier"]
+    assert all(t["id"] and "color" in t and "segment" in t for t in by_tier)
