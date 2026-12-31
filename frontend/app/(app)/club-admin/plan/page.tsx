@@ -152,7 +152,8 @@ export default function ClubPlan() {
         </ol>
       </Block>
 
-      <div className="grid items-start gap-4 xl:grid-cols-2">
+      {/* two columns that fill themselves: a short card never leaves a hole beside a long one */}
+      <div className="gap-4 xl:columns-2 [&>*]:mb-4 [&>*]:break-inside-avoid">
         <Block icon={Gift} title="آفرها و مزایا" aside={editButton("offers", "آفرها")}>
           {offers.length === 0 ? <Empty title="آفری برای این گروه ثبت نشده است" /> :
             <ul className="flex flex-wrap gap-2">{offers.map((o) => <li key={o} className="rounded-full border border-line bg-card2 px-3 py-1 text-[13px]">{o}</li>)}</ul>}
@@ -181,9 +182,6 @@ export default function ClubPlan() {
             <ul className="space-y-2">{camps.map((c) => { const [label, tone] = STATUS[c.status] ?? [c.status, "neutral"]; return (
               <li key={c.id} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-card2 px-3 py-2 text-sm"><span>{c.name}</span><Badge tone={tone} dot>{label}</Badge></li>); })}</ul>}
         </Block>
-      </div>
-
-      <div className="grid items-start gap-4 xl:grid-cols-2">
         <Block icon={Ban} title="کارهایی که نباید انجام دهیم" aside={open(listForm("کارهایی که نباید انجام دهیم", "avoid", plan.avoid, false), "نبایدها")}>
           <Lines items={plan.avoid} />
         </Block>
