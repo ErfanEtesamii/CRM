@@ -11,19 +11,20 @@ import { Block, count, pct, pressable, tierColor, tint, type Filter } from "./sh
 type Pick = (patch: Partial<Filter>) => void;
 
 function Kpi({ icon: I, label, value, hint, tone, onClick }: { icon: LucideIcon; label: string; value: ReactNode; hint: string; tone: string; onClick?: () => void }) {
+  const color = `var(--${tone})`;
   const body = <>
-    <span className="flex items-center justify-between gap-2">
-      <span className="flex h-10 w-10 items-center justify-center rounded-lg" style={{ color: `var(--${tone})`, background: tint(`var(--${tone})`, 14) }}><I size={19} aria-hidden /></span>
-      {onClick && <ArrowLeft size={16} aria-hidden className="text-hint transition group-hover:-translate-x-1 group-hover:text-brand" />}
-    </span>
-    <span className="mt-3 block text-xs text-hint">{label}</span>
-    <span className="num block text-[22px] font-bold leading-9">{value}</span>
+    {onClick && <ArrowLeft size={13} aria-hidden className="absolute end-2 top-2 text-hint transition group-hover:-translate-x-0.5 group-hover:text-brand" />}
+    <span className="flex h-8 w-8 items-center justify-center rounded-full" style={{ color, background: tint(color, 16) }}><I size={16} aria-hidden /></span>
+    <span className="num mt-1.5 block text-lg font-bold leading-7">{value}</span>
+    <span className="block max-w-full truncate text-xs text-hint">{label}</span>
+    <span aria-hidden className="absolute inset-x-4 bottom-0 h-[3px] rounded-t-full" style={{ background: color }} />
   </>;
-  const cls = "group relative block w-full overflow-hidden rounded-xl border border-line bg-card p-4 text-start";
+  const cls = "group relative flex h-full w-full flex-col items-center overflow-hidden rounded-xl border border-line px-2 pb-3 pt-3 text-center shadow-sm";
+  const style = { background: `linear-gradient(180deg, ${tint(color, 7)}, transparent 70%), var(--card)` };
   return (
     <div className="h-full [&>span]:block [&>span]:h-full">
       <Tip passive text={hint}>
-        {onClick ? <button type="button" onClick={onClick} className={cn(cls, pressable, "h-full")}>{body}</button> : <div className={cn(cls, "h-full")}>{body}</div>}
+        {onClick ? <button type="button" onClick={onClick} className={cn(cls, pressable)} style={style}>{body}</button> : <div className={cls} style={style}>{body}</div>}
       </Tip>
     </div>
   );
@@ -32,7 +33,7 @@ function Kpi({ icon: I, label, value, hint, tone, onClick }: { icon: LucideIcon;
 export function Kpis({ x, days, pick }: { x: any; days: number; pick: Pick }) {
   const range = `${faDigits(days)} روز اخیر`;
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
       <Kpi icon={Users} tone="chart-1" label="اعضای فعال" value={count(x.active_members)} hint="دیدن همه‌ی اعضا در فهرست" onClick={() => pick({})} />
       <Kpi icon={UserPlus} tone="chart-3" label="عضو جدید" value={count(x.new_members)} hint={`دیدن عضوهای ${range} در فهرست`} onClick={() => pick({ joined: String(days) })} />
       <Kpi icon={Repeat} tone="chart-5" label="خرید مجدد اعضا" value={pct(x.repeat_rate_members)} hint={`غیرعضوها: ${pct(x.repeat_rate_non_members)}. با کلیک، اعضایی که در ۱۲ ماه دست‌کم دو خرید داشته‌اند دیده می‌شوند.`} onClick={() => pick({ omin: "2" })} />

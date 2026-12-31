@@ -16,7 +16,7 @@ export default function HubTabs({ permissions }: { permissions?: string[] }) {
   const tabs = hub.tabs.filter((t) => !t.admin || admin || t.href === path);
   if (tabs.length < 2) return null;
   return (
-    <nav aria-label={`بخش‌های ${hub.title}`} className="-mt-2 mb-5 flex items-center gap-1 overflow-x-auto border-b border-line">
+    <nav aria-label={`بخش‌های ${hub.title}`} className="-mt-2 mb-5 flex items-center gap-1 overflow-x-auto overflow-y-hidden border-b border-line">
       {tabs.map((t) => {
         const on = t.href === path;
         return (
