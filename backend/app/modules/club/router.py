@@ -463,6 +463,15 @@ async def del_rule(rid: uuid.UUID, user=Depends(MANAGE), session: AsyncSession =
     await session.commit()
 
 
+@router.post("/plan/apply")
+async def apply_plan(user=Depends(MANAGE), session: AsyncSession = Depends(db)):
+    """Loads the club plan document into the programme (once; later edits are never overwritten)."""
+    from app.modules.club import playbook
+    out = await playbook.apply(session)
+    await session.commit()
+    return out
+
+
 # ---------------- campaigns and referrals
 
 class CampaignIn(BaseModel):

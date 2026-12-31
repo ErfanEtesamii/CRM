@@ -626,3 +626,26 @@ async def test_members_joined_days_and_tier_ids(sm, client, make_user):
     assert recent["total"] == 1 and recent["items"][0]["tier_id"] in {t["id"] for t in recent["tiers"]}
     by_tier = (await client.get("/api/v1/club/dashboard", headers=h)).json()["members_by_tier"]
     assert all(t["id"] and "color" in t and "segment" in t for t in by_tier)
+
+
+async def test_plan_document_applies_from_the_api_and_keeps_ui_edits(sm, client, make_user):
+    async with sm() as s:
+        await base(s)
+        await s.commit()
+    await make_user("own@x.com", role="owner")
+    await make_user("plain@x.com", perms=[])
+    async def login(e):
+        return {"Authorization": "Bearer " + (await client.post("/api/v1/auth/login", json={"email": e, "password": PASSWORD})).json()["access_token"]}
+    h, h2 = await login("own@x.com"), await login("plain@x.com")
+    mine = {"offers": {"b2b": ["آفر خودم"], "online": []}, "thank_you_percent": 7}
+    assert (await client.put("/api/v1/club/program", headers=h, json={"settings": mine})).status_code == 200
+    assert (await client.post("/api/v1/club/plan/apply", headers=h2)).status_code == 403
+    assert (await client.post("/api/v1/club/plan/apply", headers=h)).json()["applied"] is True
+    got = (await client.get("/api/v1/club/program", headers=h)).json()["settings"]
+    assert got["offers"]["b2b"][0] == "آفر خودم" and "هدیه از محصولات خودمان" in got["offers"]["b2b"]
+    assert len(got["offers"]["online"]) > 1 and got["thank_you_percent"] == 7 and got["plan"]["goals"]
+    got["plan"]["goals"] = ["هدف تازه"]
+    await client.put("/api/v1/club/program", headers=h, json={"settings": {"plan": got["plan"]}})
+    assert (await client.post("/api/v1/club/plan/apply", headers=h)).json()["applied"] is False
+    after = (await client.get("/api/v1/club/program", headers=h)).json()["settings"]
+    assert after["plan"]["goals"] == ["هدف تازه"]
