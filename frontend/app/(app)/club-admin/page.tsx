@@ -1,6 +1,6 @@
 "use client";
 // Club dashboard + member list (SPEC 8.x). The blocks live in components/club/dashboard.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Gift } from "lucide-react";
@@ -26,6 +26,21 @@ export default function ClubDashboard() {
     setF({ ...NO_FILTER, ...patch }); search("");
     document.getElementById("club-members")?.scrollIntoView({ behavior: "smooth" });
   };
+
+  // «طرح باشگاه» links here with a group and a tier already chosen
+  useEffect(() => {
+    const url = new URLSearchParams(window.location.search);
+    const segment = url.get("segment") ?? "", tier = url.get("tier") ?? "";
+    if (!segment && !tier) return;
+    setF({ ...NO_FILTER, segment, tier });
+  }, []);
+  const linked = !!d.data && (f.segment !== "" || f.tier !== "");
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    if (scrolled || !linked || !window.location.search) return;
+    setScrolled(true);
+    document.getElementById("club-members")?.scrollIntoView();
+  }, [linked, scrolled]);
 
   const params = new URLSearchParams({ q, page: String(page) });
   if (f.tier) params.set("tier_id", f.tier);

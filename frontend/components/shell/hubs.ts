@@ -1,5 +1,5 @@
 // «پنل‌ها»: related pages that used to be scattered, shown under one menu entry with a shared tab bar.
-import { Blocks, Bot, CalendarCheck, Calculator, ClipboardList, Contact, Gift, Home, Inbox, KeyRound, LifeBuoy, Link2, Magnet, MessageCircle, MessageSquareText, Package, PackageCheck, PlugZap, Repeat, Sparkles, Workflow, Send, Settings2, ShieldCheck, StickyNote, Store, Target, type LucideIcon } from "lucide-react";
+import { Blocks, Bot, CalendarCheck, Calculator, ClipboardList, Contact, Gift, Home, Inbox, KeyRound, LifeBuoy, Link2, Magnet, MessageCircle, MessageSquareText, Package, PackageCheck, PlugZap, Repeat, ScrollText, Sparkles, Workflow, Send, Settings2, ShieldCheck, StickyNote, Store, Target, type LucideIcon } from "lucide-react";
 
 /** `admin` tabs are only offered to users who can change settings. */
 export type HubTab = { href: string; label: string; icon: LucideIcon; admin?: boolean };
@@ -14,6 +14,7 @@ export const HUBS: Hub[] = [
   { key: "customers", title: "مشتریان", icon: Contact, tabs: [
     { href: "/people", label: "اشخاص و شرکت‌ها", icon: Contact },
     { href: "/club-admin", label: "باشگاه", icon: Gift },
+    { href: "/club-admin/plan", label: "طرح باشگاه", icon: ScrollText },
     { href: "/club-admin/in-person", label: "فروش حضوری", icon: Store },
     { href: "/acquisition", label: "جذب مشتری", icon: Magnet },
     { href: "/forms", label: "فرم‌های وب", icon: ClipboardList },
