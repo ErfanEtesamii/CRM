@@ -1,7 +1,7 @@
 "use client";
 // Public member portal (OTP login): card + QR, tier progress, points, wallet, coupons, purchases, referral, profile, rules.
 // Uses its own token (never the staff session).
-import { JalaliDateInput, ListSkeleton, Num } from "@/components/ui";
+import { Button, Input, JalaliDateInput, ListSkeleton, Num } from "@/components/ui";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { faDigits, money } from "@/lib/fa";
@@ -17,13 +17,15 @@ async function call(path: string, init: { method?: string; json?: unknown } = {}
   if (!r.ok) throw Object.assign(new Error(j?.detail?.message || "خطا در ارتباط"), { status: r.status });
   return j;
 }
-const box = "rounded-2xl border bg-card p-4 shadow-sm";
+const box = "rounded-2xl border border-line bg-card p-4 md:p-6";
+const row = "flex flex-wrap justify-between gap-x-4 gap-y-1 border-t border-line py-2";
+const brandCard = { background: "linear-gradient(120deg, var(--hero-a), var(--hero-b) 55%, var(--hero-c))" };
 
 export default function Portal() {
   const [authed, setAuthed] = useState<boolean | null>(null);
   useEffect(() => { setAuthed(!!get()); }, []);
   if (authed === null) return null;
-  return <main className="mx-auto max-w-md space-y-4 p-4">{authed ? <Home out={() => { put(null); setAuthed(false); }} /> : <Login done={() => setAuthed(true)} />}</main>;
+  return <main className={`club mx-auto space-y-4 p-4 md:py-8 ${authed ? "max-w-md md:max-w-2xl lg:max-w-6xl lg:px-8" : "max-w-md"}`}>{authed ? <Home out={() => { put(null); setAuthed(false); }} /> : <Login done={() => setAuthed(true)} />}</main>;
 }
 
 function Login({ done }: { done: () => void }) {
@@ -31,11 +33,11 @@ function Login({ done }: { done: () => void }) {
   async function send() { setErr(""); try { await call("/otp", { method: "POST", json: { mobile } }); setSent(true); } catch (e: any) { setErr(e.message); } }
   async function login() { setErr(""); try { const r = await call("/login", { method: "POST", json: { mobile, code } }); put(r.token); done(); } catch (e: any) { setErr(e.message); } }
   return (
-    <div className={`${box} space-y-3`}><h1 className="text-lg font-bold">باشگاه مشتریان فرازهنر</h1>
-      <input aria-label="شماره موبایل" dir="ltr" inputMode="tel" placeholder="09…" className="w-full rounded border p-2" value={mobile} onChange={(e) => setMobile(e.target.value)} />
-      {sent && <input aria-label="کد تأیید" dir="ltr" inputMode="numeric" placeholder="کد پیامک‌شده" className="w-full rounded border p-2" value={code} onChange={(e) => setCode(e.target.value)} />}
+    <div className={`${box} space-y-4`}><h1 className="font-bold">باشگاه مشتریان فرازهنر</h1>
+      <Input aria-label="شماره موبایل" dir="ltr" inputMode="tel" placeholder="09…" className="w-full" value={mobile} onChange={(e) => setMobile(e.target.value)} />
+      {sent && <Input aria-label="کد تأیید" dir="ltr" inputMode="numeric" placeholder="کد پیامک‌شده" className="w-full" value={code} onChange={(e) => setCode(e.target.value)} />}
       {err && <p role="alert" className="text-sm text-danger">{err}</p>}
-      {sent ? <button className="w-full rounded bg-accent p-2 text-on-accent" onClick={login}>ورود</button> : <button className="w-full rounded bg-accent p-2 text-on-accent" disabled={!mobile} onClick={send}>دریافت کد</button>}
+      {sent ? <Button size="lg" className="w-full" onClick={login}>ورود</Button> : <Button size="lg" className="w-full" disabled={!mobile} onClick={send}>دریافت کد</Button>}
       {sent && <p className="text-xs text-hint">اگر عضو باشگاه باشید کد برایتان پیامک می‌شود.</p>}</div>);
 }
 
@@ -50,28 +52,38 @@ function Home({ out }: { out: () => void }) {
   async function save() { try { await call("/profile", { method: "PUT", json: { first_name: prof.first_name || null, last_name: prof.last_name || null, birthday: prof.birthday || null } }); setMsg("ذخیره شد"); load(); } catch (e: any) { setMsg(e.message); } }
   if (!m) return <ListSkeleton rows={5} />;
   const nt = m.next_tier;
-  return (<>
-    <section className={`${box} flex items-center gap-4`} style={{ borderColor: m.tier.color ?? undefined }}>
-      <div className="flex-1"><div className="text-xs text-hint">{m.first_name} {m.last_name}</div><div className="text-xl font-bold">{m.tier.name}</div><div dir="ltr" className="text-right text-sm">{m.member_no}</div></div>
-      {qr && <img src={qr} alt="QR شماره عضویت" width={96} height={96} />}</section>
-    {nt && <section className={box}><p className="text-sm">تا سطح «{nt.name}» {money(nt.remaining_rials)} مانده است.</p></section>}
-    <section className={`${box} grid grid-cols-2 gap-2 text-sm`}>
-      <div>امتیاز قابل استفاده<br /><b className="text-lg">{faDigits(m.points_available)}</b></div><div>در انتظار تأیید<br /><b className="text-lg">{faDigits(m.points_pending)}</b></div>
-      <div>انقضا تا ۳۰ روز<br /><b>{faDigits(m.points_expiring_30d)}</b></div><div>کیف پول<br /><b>{money(m.wallet_balance)}</b></div></section>
-    <section className={box}><h2 className="mb-1 font-medium">کدهای تخفیف من</h2>{m.coupons.length === 0 ? <p className="text-sm text-hint">کد فعالی ندارید.</p> :
-      m.coupons.map((c: any) => <div key={c.code} className="flex justify-between border-t py-1 text-sm"><b dir="ltr">{c.code}</b><span>{c.kind === "percent" ? `${faDigits(c.value)}٪` : money(c.value)} · تا {jDate(c.expires_at)}</span></div>)}</section>
-    <section className={box}><h2 className="mb-1 font-medium">ریز امتیازها</h2>{m.ledger.slice(0, 15).map((r: any, i: number) => <div key={i} className="flex justify-between border-t py-1 text-xs"><span>{r.label} · {jDate(r.at)}</span><span dir="ltr">{r.points > 0 ? "+" : ""}{r.points}</span></div>)}</section>
-    <section className={box}><h2 className="mb-1 font-medium">خریدهای من</h2>{buys.length === 0 ? <p className="text-sm text-hint">خریدی ثبت نشده است.</p> :
-      buys.map((b, i) => <div key={i} className="flex justify-between border-t py-1 text-xs"><span>{b.title} · {b.channel}</span><span><Num>{money(b.amount)}</Num> · {jDate(b.at)}</span></div>)}</section>
-    <section className={box}><h2 className="mb-1 font-medium">دعوت دوستان</h2><p className="text-xs text-hint">با لینک زیر هر دوستی که اولین خریدش را انجام دهد، هر دو امتیاز می‌گیرید.</p><p dir="ltr" className="break-all text-xs">{m.referral_link}</p>
-      <button className="mt-1 text-sm text-brand" onClick={() => { try { navigator.clipboard.writeText(m.referral_link); setMsg("کپی شد"); } catch {} }}>کپی لینک</button></section>
-    <section className={`${box} space-y-2`}><h2 className="font-medium">پروفایل</h2>
-      <input aria-label="نام" className="w-full rounded border p-2 text-sm" placeholder="نام" value={prof.first_name} onChange={(e) => setProf({ ...prof, first_name: e.target.value })} />
-      <input aria-label="نام خانوادگی" className="w-full rounded border p-2 text-sm" placeholder="نام خانوادگی" value={prof.last_name} onChange={(e) => setProf({ ...prof, last_name: e.target.value })} />
-      <JalaliDateInput ariaLabel="تاریخ تولد" placeholder="تاریخ تولد" clearable value={prof.birthday ?? ""} onChange={(v) => setProf({ ...prof, birthday: v })} />
-      <button className="rounded bg-accent px-3 py-1 text-sm text-on-accent" onClick={save}>ذخیره</button>{msg && <p role="status" className="text-xs text-success">{msg}</p>}</section>
-    <section className={`${box} text-xs text-hint`}><h2 className="mb-1 text-sm font-medium">قوانین باشگاه</h2>
-      <p>هر <Num>{money(m.rules.earn_rate)}</Num> خرید = ۱ امتیاز · ارزش هر امتیاز <Num>{money(m.rules.point_value_rials)}</Num> · حداقل مصرف <Num>{faDigits(m.rules.min_redeem_points)}</Num> امتیاز · سقف <Num>{faDigits(m.rules.max_redeem_percent)}٪</Num> سفارش · فعال‌شدن پس از <Num>{faDigits(m.rules.pending_days)}</Num> روز · انقضا <Num>{faDigits(m.rules.expiry_months)}</Num> ماه.</p>
-      {m.rules.terms && <p className="mt-1 whitespace-pre-line">{m.rules.terms}</p>}</section>
-    <button className="text-sm text-hint" onClick={out}>خروج</button></>);
+  return (<div className="grid grid-cols-12 items-start gap-4 lg:gap-6">
+    {/* the membership card leads the page */}
+    <section className="col-span-12 flex items-center gap-4 rounded-2xl p-6 text-rail-fg md:p-8" style={{ ...brandCard, boxShadow: "var(--ds-elev-3)", borderBottom: `4px solid ${m.tier.color ?? "var(--hero-alert)"}` }}>
+      <div className="min-w-0 flex-1 space-y-2"><div className="text-sm">{m.first_name} {m.last_name}</div><h1>{m.tier.name}</h1><div dir="ltr" className="text-right font-bold tracking-widest">{m.member_no}</div>
+        {nt && <p className="text-sm">تا سطح «{nt.name}» {money(nt.remaining_rials)} مانده است.</p>}</div>
+      {qr && <img src={qr} alt="QR شماره عضویت" width={112} height={112} className="h-24 w-24 shrink-0 rounded-lg md:h-28 md:w-28" />}</section>
+
+    <dl className="col-span-12 grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
+      {[["امتیاز قابل استفاده", faDigits(m.points_available)], ["در انتظار تأیید", faDigits(m.points_pending)], ["انقضا تا ۳۰ روز", faDigits(m.points_expiring_30d)], ["کیف پول", money(m.wallet_balance)]].map(([l, v], i) => (
+        <div key={l} className={box}><dt className="text-xs text-hint">{l}</dt><dd className={`mt-2 text-xl font-bold ${i === 0 ? "text-brand" : ""}`}>{v}</dd></div>))}
+    </dl>
+
+    <div className="col-span-12 space-y-4 lg:col-span-7 lg:space-y-6">
+      <section className={box}><h2 className="mb-2">کدهای تخفیف من</h2>{m.coupons.length === 0 ? <p className="text-sm text-hint">کد فعالی ندارید.</p> :
+        m.coupons.map((c: any) => <div key={c.code} className={`${row} items-center text-sm`}><b dir="ltr" className="rounded-md border border-dashed border-accent bg-brand-soft px-3 py-1 text-brand">{c.code}</b><span>{c.kind === "percent" ? `${faDigits(c.value)}٪` : money(c.value)} · تا {jDate(c.expires_at)}</span></div>)}</section>
+      <section className={box}><h2 className="mb-2">ریز امتیازها</h2>{m.ledger.slice(0, 15).map((r: any, i: number) => <div key={i} className={`${row} text-sm`}><span>{r.label} · {jDate(r.at)}</span><b dir="ltr" className={r.points > 0 ? "text-success" : "text-danger"}>{r.points > 0 ? "+" : ""}{r.points}</b></div>)}</section>
+      <section className={box}><h2 className="mb-2">خریدهای من</h2>{buys.length === 0 ? <p className="text-sm text-hint">خریدی ثبت نشده است.</p> :
+        buys.map((b, i) => <div key={i} className={`${row} text-sm`}><span>{b.title} · {b.channel}</span><span><Num>{money(b.amount)}</Num> · {jDate(b.at)}</span></div>)}</section>
+    </div>
+
+    <div className="col-span-12 space-y-4 lg:col-span-5 lg:space-y-6">
+      <section className={`${box} space-y-2`}><h2>دعوت دوستان</h2><p className="text-sm text-hint">با لینک زیر هر دوستی که اولین خریدش را انجام دهد، هر دو امتیاز می‌گیرید.</p><p dir="ltr" className="break-all rounded-lg bg-card2 p-2 text-xs">{m.referral_link}</p>
+        <Button variant="secondary" onClick={() => { try { navigator.clipboard.writeText(m.referral_link); setMsg("کپی شد"); } catch {} }}>کپی لینک</Button></section>
+      <section className={`${box} space-y-4`}><h2>پروفایل</h2>
+        <Input aria-label="نام" className="w-full" placeholder="نام" value={prof.first_name} onChange={(e) => setProf({ ...prof, first_name: e.target.value })} />
+        <Input aria-label="نام خانوادگی" className="w-full" placeholder="نام خانوادگی" value={prof.last_name} onChange={(e) => setProf({ ...prof, last_name: e.target.value })} />
+        <JalaliDateInput ariaLabel="تاریخ تولد" placeholder="تاریخ تولد" clearable value={prof.birthday ?? ""} onChange={(v) => setProf({ ...prof, birthday: v })} />
+        <Button onClick={save}>ذخیره</Button>{msg && <p role="status" className="text-xs text-success">{msg}</p>}</section>
+      <section className={`${box} text-sm text-hint`}><h2 className="mb-2 text-text">قوانین باشگاه</h2>
+        <p>هر <Num>{money(m.rules.earn_rate)}</Num> خرید = ۱ امتیاز · ارزش هر امتیاز <Num>{money(m.rules.point_value_rials)}</Num> · حداقل مصرف <Num>{faDigits(m.rules.min_redeem_points)}</Num> امتیاز · سقف <Num>{faDigits(m.rules.max_redeem_percent)}٪</Num> سفارش · فعال‌شدن پس از <Num>{faDigits(m.rules.pending_days)}</Num> روز · انقضا <Num>{faDigits(m.rules.expiry_months)}</Num> ماه.</p>
+        {m.rules.terms && <p className="mt-2 whitespace-pre-line">{m.rules.terms}</p>}</section>
+      <Button variant="ghost" onClick={out}>خروج</Button>
+    </div>
+  </div>);
 }

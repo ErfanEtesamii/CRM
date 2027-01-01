@@ -33,7 +33,7 @@ function ClubCard({ m, tiers }: { m: any; tiers: any[] }) {
   const next = at >= 0 ? tiers[at + 1] : undefined;
   const step = next ? Math.min(1, Math.max(0, (m.spend_12m - tiers[at].min_spend_rials) / (next.min_spend_rials - tiers[at].min_spend_rials))) : 0;
   return (
-    <section className="rounded-xl bg-rail p-5 text-rail-fg shadow-md md:p-7">
+    <section className="rounded-2xl bg-rail p-6 text-rail-fg shadow-md md:p-8">
       <div className="grid gap-6 lg:grid-cols-2 lg:items-center">
         <div>
           <div className="flex flex-wrap items-center gap-3">
@@ -45,14 +45,14 @@ function ClubCard({ m, tiers }: { m: any; tiers: any[] }) {
             <div><dt className="opacity-70">کد معرفی</dt><dd className="font-bold tracking-widest" dir="ltr">{m.referral_code}</dd></div>
             <div><dt className="opacity-70">عضویت از</dt><dd className="font-bold">{jDate(m.joined_at)}</dd></div>
           </dl>
-          <Link className="mt-4 inline-block text-sm text-accent underline-offset-4 hover:underline" href={`/people/${m.person_id}`}>پروفایل کامل شخص</Link>
+          <Link className="mt-4 inline-block text-sm text-rail-fg underline underline-offset-4" href={`/people/${m.person_id}`}>پروفایل کامل شخص</Link>
         </div>
         {tiers.length > 0 && <div>
           <ol className="flex gap-1.5" aria-label="سطح‌های باشگاه">
             {tiers.map((t, i) => (
               <li key={t.id} className="flex-1" aria-current={i === at ? "step" : undefined}>
                 <div className="relative h-2 overflow-hidden rounded-full bg-rail-on">
-                  <div className="absolute inset-y-0 start-0 bg-accent" style={{ width: i <= at ? "100%" : i === at + 1 ? `${step * 100}%` : 0 }} />
+                  <div className="absolute inset-y-0 start-0 bg-[var(--hero-alert)]" style={{ width: i <= at ? "100%" : i === at + 1 ? `${step * 100}%` : 0 }} />
                 </div>
                 <div className={cn("mt-2 text-center text-xs", i === at ? "font-extrabold" : "opacity-60")}>{t.name}</div>
               </li>
@@ -107,10 +107,10 @@ export default function MemberPage({ params }: { params: Promise<{ id: string }>
   const acts: any[] = full.data?.activities ?? [];
   const won = deals.filter((d) => d.status === "won");
   return (
-    <div className="space-y-4">
+    <div className="club space-y-4 xl:space-y-6">
       <ClubCard m={m} tiers={program.data?.tiers ?? []} />
 
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line shadow-sm md:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line shadow-sm md:grid-cols-3 xl:grid-cols-6">
         <Stat label="امتیاز قابل استفاده"><span className="text-accent">{faDigits(m.points_available)}</span>{m.points_pending > 0 && <span className="ms-2 text-xs font-medium text-hint">{faDigits(m.points_pending)} در انتظار</span>}</Stat>
         <Stat label="کیف پول"><Num>{money(m.wallet_balance)}</Num></Stat>
         <Stat label="خرید ۱۲ ماه اخیر"><Num>{money(m.spend_12m)}</Num></Stat>
@@ -119,8 +119,8 @@ export default function MemberPage({ params }: { params: Promise<{ id: string }>
         <Stat label="آخرین خرید">{!full.data ? "…" : won[0] ? <Num>{jDate(won[0].at)}</Num> : "ندارد"}</Stat>
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="space-y-3">
+      <div className="grid grid-cols-12 items-start gap-4 xl:gap-6">
+        <div className="col-span-12 space-y-4 lg:col-span-8">
           <SegTabs value={tab} onChange={setTab} items={[{ key: "orders", label: `سفارش‌ها (${faDigits(deals.length)})`, icon: ShoppingBag }, { key: "points", label: "ریز امتیازها", icon: Sparkles }, { key: "acts", label: "فعالیت‌ها", icon: CalendarDays }]} />
           <Card>
             {full.isError && tab !== "points" && <p role="alert" className="text-sm text-danger">اطلاعات مشتری بارگیری نشد. صفحه را دوباره باز کنید.</p>}
@@ -146,7 +146,7 @@ export default function MemberPage({ params }: { params: Promise<{ id: string }>
           </Card>
         </div>
 
-        <aside className="space-y-4">
+        <aside className="col-span-12 space-y-4 lg:col-span-4 xl:space-y-6">
           {p && <Card title="اطلاعات مشتری"><div className="space-y-3">
             <Info icon={Phone} label="تلفن">{p.phones?.length ? p.phones.map((x: any) => <a key={x.id} href={`tel:${x.number_norm}`} className="block hover:text-brand"><bdi dir="ltr">{x.number}</bdi></a>) : null}</Info>
             <Info icon={Mail} label="ایمیل">{p.emails?.join("، ")}</Info>

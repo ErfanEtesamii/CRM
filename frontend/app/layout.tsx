@@ -1,6 +1,7 @@
 import "@fontsource-variable/vazirmatn";
 import "./tokens.css";
 import "./globals.css";
+import "./club.css";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Providers from "@/components/providers";

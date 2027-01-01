@@ -24,7 +24,7 @@ export default function ClubSettings() {
   const bad = (e: unknown) => setMsg({ tone: "err", text: e instanceof ApiError ? e.message : "خطا" });
   const p = q.data;
   return (
-    <div className="space-y-4">
+    <div className="club space-y-4 xl:space-y-6">
       <PageHeader title="تنظیمات باشگاه مشتریان" description="قواعد امتیاز، سطح‌ها، کمپین‌ها و متن قوانینی که اعضا در پورتال می‌بینند." />
       <SegTabs value={tab} onChange={(k) => { setTab(k); setMsg(null); }} items={TABS.map(([k, l]) => ({ key: k, label: l, icon: ICONS[k] }))} />
       {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={`rounded-xl px-4 py-3 text-sm ${msg.tone === "err" ? "bg-danger-soft text-danger" : "bg-success-soft text-success"}`}>{msg.text}</p>}

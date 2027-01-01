@@ -1,0 +1,29 @@
+/* Customer club design layer. Semantic tokens, scoped to .club so the rest of the CRM keeps its look.
+   Spacing is on an 8px rhythm, type on a 1.25 scale (12, 16, 20, 25, 31), three depths of soft shadow. */
+.club {
+  --ds-space-1: 8px; --ds-space-2: 16px; --ds-space-3: 24px; --ds-space-4: 32px;
+  --ds-text-xs: 12px; --ds-text-md: 16px; --ds-text-lg: 20px; --ds-text-xl: 25px; --ds-text-2xl: 31px;
+  --ds-radius-control: 8px; --ds-radius-surface: 16px; --ds-control: 40px;
+  --ds-shade: 16 40 37;
+  --ds-elev-1: 0 1px 2px rgb(var(--ds-shade) / .05), 0 8px 24px -16px rgb(var(--ds-shade) / .18);
+  --ds-elev-2: 0 2px 4px rgb(var(--ds-shade) / .06), 0 16px 32px -16px rgb(var(--ds-shade) / .24);
+  --ds-elev-3: 0 4px 8px rgb(var(--ds-shade) / .08), 0 24px 48px -16px rgb(var(--ds-shade) / .32);
+  --ds-motion: 180ms cubic-bezier(.2,.8,.2,1);
+}
+:root[data-theme="dark"] .club { --ds-shade: 0 0 0; --border-strong: #5f7571; }
+/* WCAG AA: 3:1 for control edges and meaningful graphics */
+:root[data-theme="light"] .club { --border-strong: #7d8e8a; --chart-2: #a8701c; --chart-6: #6f807c; }
+
+/* type hierarchy */
+main .club h1, .club h1 { font-size: var(--ds-text-xl) !important; line-height: 1.6 !important; }
+.club h2 { font-size: var(--ds-text-md); line-height: 1.75; font-weight: 700; }
+
+/* one surface for every card */
+.club .bg-card.border:is(.rounded-xl, .rounded-2xl) { border-radius: var(--ds-radius-surface); box-shadow: var(--ds-elev-1); }
+.club :is(button, a).bg-card.border:hover, .club a.border:hover, .club button.border.rounded-xl:hover { box-shadow: var(--ds-elev-2); }
+
+/* one size and shape for controls */
+.club :is(select, textarea, input:not([type=checkbox]):not([type=radio])) { min-height: var(--ds-control); border-radius: var(--ds-radius-control); transition: border-color var(--ds-motion), outline-color var(--ds-motion); }
+.club :is(select, input:not([type=checkbox]):not([type=radio])) { height: var(--ds-control); }
+.club :is(select, input, textarea):hover:not(:disabled) { border-color: var(--accent) !important; }
+.club summary { border-radius: var(--ds-radius-control); }

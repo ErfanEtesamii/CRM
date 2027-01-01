@@ -92,7 +92,7 @@ export default function ClubPlan() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="club space-y-4 xl:space-y-6">
       <PageHeader className="mb-0" title="طرح باشگاه" description="قواعدی که همین حالا روی باشگاه اعمال می‌شود."
         actions={<Button variant="outline" onClick={() => window.print()}><Printer size={16} aria-hidden /> چاپ</Button>} />
 
@@ -136,7 +136,7 @@ export default function ClubPlan() {
       <Block icon={Filter} title={`فیلتر گروه و سطح‌های ${current.label}`}
         aside={<Link href={`/club-admin?segment=${seg}`} className="inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline">اعضای گروه<ArrowLeft size={14} aria-hidden /></Link>}>
         <p className="mb-3 rounded-lg bg-brand-soft px-3 py-2 text-sm"><b>عضو این گروه: </b>{current.rule}</p>
-        <ol className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <ol className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-4">
           {tiers.map((t, i) => { const c = tierColor(t, i); return (
             <li key={t.id} className="flex flex-col gap-2">
               <Link href={`/club-admin?segment=${seg}&tier=${t.id}`} className={cn("group flex flex-1 flex-col rounded-xl border border-line bg-card2 p-4", pressable)} style={{ borderTop: `3px solid ${c}` }}>
@@ -153,7 +153,7 @@ export default function ClubPlan() {
       </Block>
 
       {/* two columns that fill themselves: a short card never leaves a hole beside a long one */}
-      <div className="gap-4 xl:columns-2 [&>*]:mb-4 [&>*]:break-inside-avoid">
+      <div className="gap-6 xl:columns-2 [&>*]:mb-4 xl:[&>*]:mb-6 [&>*]:break-inside-avoid">
         <Block icon={Gift} title="آفرها و مزایا" aside={editButton("offers", "آفرها")}>
           {offers.length === 0 ? <Empty title="آفری برای این گروه ثبت نشده است" /> :
             <ul className="flex flex-wrap gap-2">{offers.map((o) => <li key={o} className="rounded-full border border-line bg-card2 px-3 py-1 text-[13px]">{o}</li>)}</ul>}

@@ -67,7 +67,7 @@ export default function InPerson() {
   const reset = () => { setDone(null); setInfo(null); setCoupon(null); setMsg(null); setF(EMPTY); };
 
   if (done) return (
-    <div className="mx-auto max-w-lg space-y-4">
+    <div className="club mx-auto max-w-lg space-y-4">
       <Card className="space-y-4 text-center">
         <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-success-soft text-success" aria-hidden><CheckCircle2 size={30} /></span>
         <h1 className="text-xl font-bold">فروش ثبت شد</h1>
@@ -82,11 +82,11 @@ export default function InPerson() {
     </div>);
 
   return (
-    <div className="space-y-4">
+    <div className="club space-y-4 xl:space-y-6">
       <PageHeader title="فروش حضوری باشگاه" description="خرید حضوری مشتری را ثبت کنید تا عضو باشگاه شود، امتیاز بگیرد یا با کد تخفیف و امتیازش پرداخت کند." />
       {msg && <p role={msg.tone === "err" ? "alert" : "status"} className={`rounded-lg px-4 py-3 text-sm ${msg.tone === "err" ? "bg-danger-soft text-danger" : "bg-success-soft text-success"}`}>{msg.text}</p>}
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <Card className="space-y-6">
+      <div className="grid grid-cols-12 items-start gap-4 xl:gap-6">
+        <Card className="col-span-12 space-y-8 lg:col-span-8">
           <Step n={1} title="مشتری" hint="اگر مشتری عضو نباشد، همین‌جا عضو می‌شود.">
             <Field label="موبایل مشتری" error={f.mobile && !mobileOk ? "شماره باید ۱۱ رقم و با ۰۹ شروع شود" : undefined}>{(a) => <Input {...a} dir="ltr" inputMode="numeric" placeholder="09123456789" maxLength={11} value={f.mobile} onChange={set("mobile", digits)} />}</Field>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -109,7 +109,7 @@ export default function InPerson() {
           </Step>
         </Card>
 
-        <aside className="space-y-3 lg:sticky lg:top-20">
+        <aside className="col-span-12 space-y-3 lg:sticky lg:top-20 lg:col-span-4">
           <Card title={<span className="flex items-center gap-2"><ReceiptText size={16} aria-hidden /> خلاصه‌ی فروش</span>}>
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between"><dt className="text-hint">مبلغ خرید</dt><dd><Num>{amount ? money(amount) : "—"}</Num></dd></div>

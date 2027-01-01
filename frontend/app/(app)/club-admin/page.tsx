@@ -5,7 +5,7 @@ import Link from "next/link";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Gift } from "lucide-react";
 import { api } from "@/lib/api";
-import { Button, Card, CardSkeleton, Empty, ErrorState } from "@/components/ui";
+import { Button, Card, CardSkeleton, Empty, ErrorState, cn } from "@/components/ui";
 import { Hero } from "@/components/club/dashboard/hero";
 import { Members } from "@/components/club/dashboard/members";
 import { Campaigns, Kpis, Liability, Tiers, TopMembers } from "@/components/club/dashboard/overview";
@@ -60,7 +60,7 @@ export default function ClubDashboard() {
   const noMembers = !!x && x.active_members === 0;
 
   return (
-    <div className="space-y-4">
+    <div className="club space-y-4 xl:space-y-6">
       <Hero days={days} onDays={setDays} data={x} />
 
       {d.isLoading && <CardSkeleton n={6} />}
@@ -71,15 +71,12 @@ export default function ClubDashboard() {
 
       {x && !noMembers && <>
         <Kpis x={x} days={days} pick={pick} />
-        <div className="grid items-start gap-4 xl:grid-cols-2">
-          <div className="space-y-4">
-            <Tiers rows={x.members_by_tier ?? []} selected={f.tier} pick={pick} />
-            <Liability l={x.liability} />
-          </div>
-          <div className="space-y-4">
-            {x.top_members?.length > 0 && <TopMembers rows={x.top_members} />}
-            {x.campaigns?.length > 0 && <Campaigns rows={x.campaigns} />}
-          </div>
+        {/* 12-column grid; a block without a neighbour takes the whole row, so there is never an empty half */}
+        <div className="grid grid-cols-12 gap-4 xl:gap-6">
+          <div className={cn("col-span-12 *:h-full", x.top_members?.length > 0 && "xl:col-span-7")}><Tiers rows={x.members_by_tier ?? []} selected={f.tier} pick={pick} /></div>
+          {x.top_members?.length > 0 && <div className="col-span-12 *:h-full xl:col-span-5"><TopMembers rows={x.top_members} /></div>}
+          <div className={cn("col-span-12 *:h-full", x.campaigns?.length > 0 && "xl:col-span-7")}><Liability l={x.liability} /></div>
+          {x.campaigns?.length > 0 && <div className="col-span-12 *:h-full xl:col-span-5"><Campaigns rows={x.campaigns} /></div>}
         </div>
       </>}
 

@@ -24,10 +24,10 @@ export const pressable = "cursor-pointer transition duration-200 ease-out hover:
 
 export function Block({ icon: I, title, aside, children, className }: { icon: LucideIcon; title: ReactNode; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cn("rounded-xl border border-line bg-card p-4 md:p-5", className)}>
+    <section className={cn("rounded-2xl border border-line bg-card p-4 md:p-6", className)}>
       <header className="mb-4 flex items-center gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand"><I size={18} aria-hidden /></span>
-        <h2 className="min-w-0 flex-1 text-sm font-extrabold">{title}</h2>
+        <h2 className="min-w-0 flex-1">{title}</h2>
         {aside}
       </header>
       {children}
