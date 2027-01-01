@@ -6,6 +6,7 @@ import dayjs from "dayjs";
 import jalaliday from "jalaliday";
 import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { faDigits, toAsciiDigits } from "@/lib/fa";
+import { holidayName } from "@/lib/holidays";
 import { MONTHS } from "@/lib/jalali";
 import { cn } from "./cn";
 
@@ -72,8 +73,8 @@ export function JalaliDateInput({ value, onChange, placeholder = "۱۴۰۵/۰۱/
               const sel = j && j.year() === view.y && j.month() + 1 === view.m && j.date() === d;
               const isToday = today.year() === view.y && today.month() + 1 === view.m && today.date() === d;
               return (
-                <button key={d} type="button" onClick={() => { onChange(toIso(view.y, view.m, d)); setOpen(false); }}
-                  className={cn("h-8 rounded-md transition", sel ? "bg-accent font-bold text-on-accent" : isToday ? "ring-1 ring-accent" : "hover:bg-ov", i % 7 === 6 && !sel && "text-danger")}>
+                <button key={d} type="button" title={holidayName(view.y, view.m, d)} onClick={() => { onChange(toIso(view.y, view.m, d)); setOpen(false); }}
+                  className={cn("h-8 rounded-md transition", sel ? "bg-accent font-bold text-on-accent" : isToday ? "ring-1 ring-accent" : "hover:bg-ov", (i % 7 === 6 || !!holidayName(view.y, view.m, d)) && !sel && "text-danger")}>
                   {faDigits(d)}
                 </button>
               );

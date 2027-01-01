@@ -2,16 +2,18 @@
 // Activity form (SPEC 5.2.1): type icons, title, done / needs result, Jalali date, time or «ساعت مشخص نیست»,
 // duration, reminders, owner, related person / company / deal / case, recurrence, description with canned
 // notes and @mention. Beside it, the selected owner's day so clashes are visible (the draft shows as a block).
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, CalendarClock, CheckCircle2, ChevronLeft, ChevronRight, Link2, MessageSquareText, Plus, Repeat, X } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, toAsciiDigits } from "@/lib/fa";
 import { jalaliToIso } from "@/lib/jalali";
-import { addDays, DAY_CODES, dayLabel, isoToJ, todayIso, useActivityTypes, useCanned, type Activity } from "@/lib/activities";
+import { addDays, DAY_CODES, dayLabel, jParts, isoToJ, todayIso, useActivityTypes, useCanned, type Activity } from "@/lib/activities";
 import { useUsers } from "@/lib/pipelines";
 import { Button, cn, Input, Label, Select } from "@/components/ui";
 import TypeIcon from "./type-icon";
+import ScheduleCalendar from "./schedule-calendar";
+import { holidayName } from "@/lib/holidays";
 import { ToggleChip } from "@/components/ui/toggle-chip";
 
 export type Links = { person?: Ref | null; company?: Ref | null; item?: Ref | null };
@@ -225,11 +227,13 @@ export default function ActivityForm({ activity, links, onSaved, onCancel, compa
 
         <section className={box}>
           <h3 className={heading}><CalendarClock size={15} aria-hidden /> زمان‌بندی</h3>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
+          <div className="grid items-start gap-3 sm:grid-cols-2">
+            <div className="space-y-2">
               <Label>تاریخ</Label>
               <DateField value={date} onChange={setDate} block />
+              <ScheduleCalendar value={date} onChange={setDate} />
             </div>
+            <div className="space-y-3">
             <div>
               <Label htmlFor="act-time">ساعت</Label>
               <Input id="act-time" type="time" value={noTime ? "" : time} disabled={noTime} onChange={(e) => setTime(e.target.value)} className="ltr text-center" />
@@ -245,6 +249,7 @@ export default function ActivityForm({ activity, links, onSaved, onCancel, compa
               <Select id="act-owner" className="w-full" value={owner} onChange={(e) => setOwner(e.target.value)}>
                 {(users.data ?? []).filter((u) => u.is_active).map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
               </Select>
+            </div>
             </div>
           </div>
 
@@ -317,7 +322,8 @@ export default function ActivityForm({ activity, links, onSaved, onCancel, compa
           <Button type="submit" className="rounded-full bg-success-solid px-8 text-on-solid hover:brightness-110" disabled={busy || !typeId}>ذخیره</Button>
         </div>
       </div>
-      {!compact && <OwnerDay owner={owner} date={date} setDate={setDate} draft={draft} skipId={activity?.id} />}
+      {!compact && <OwnerDay owner={owner} date={date} setDate={setDate} draft={draft} skipId={activity?.id}
+        onTime={(v) => { setTime(v); setNoTime(false); }} onDuration={setDuration} />}
     </form>
   );
 }
@@ -356,7 +362,10 @@ function layoutColumns<T extends { due_time: string; duration_min: number }>(blo
 }
 
 /** Day calendar of the selected owner beside the form. */
-function OwnerDay({ owner, date, setDate, draft, skipId }: { owner: string; date: string; setDate: (d: string) => void; draft: { title: string; time: string | null; duration: number }; skipId?: string }) {
+function OwnerDay({ owner, date, setDate, draft, skipId, onTime, onDuration }: {
+  owner: string; date: string; setDate: (d: string) => void; draft: { title: string; time: string | null; duration: number }; skipId?: string;
+  onTime: (time: string) => void; onDuration: (minutes: number) => void;
+}) {
   const q = useQuery<{ rows: Activity[] }>({
     queryKey: ["act-cal", owner, date, date], enabled: !!owner,
     queryFn: () => api(`/activities-calendar?start=${date}&end=${date}&owner_id=${owner}`),
@@ -369,14 +378,37 @@ function OwnerDay({ owner, date, setDate, draft, skipId }: { owner: string; date
     ...(draft.time ? [{ id: "draft", title: draft.title, due_time: draft.time, duration_min: draft.duration, draft: true }] : [])], [rows, draft]);
   const layout = useMemo(() => layoutColumns(blocks as any, mins), [blocks]);
   const dayHeight = hours.length * PX_PER_HOUR;
+  // the draft block is set by hand: click an empty slot, drag the block, or drag its lower edge (15-minute steps)
+  const drag = useRef<{ mode: "move" | "resize"; y: number; start: number; dur: number } | null>(null);
+  const FIRST = hours[0] * 60, LAST = (hours[hours.length - 1] + 1) * 60;
+  const snap = (n: number) => Math.round(n / 15) * 15;
+  const hhmm = (n: number) => `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
+  const clampStart = (n: number) => Math.min(LAST - 15, Math.max(FIRST, n));
+  function grab(e: React.PointerEvent, mode: "move" | "resize") {
+    e.preventDefault(); e.stopPropagation();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    drag.current = { mode, y: e.clientY, start: mins(draft.time!), dur: Math.max(draft.duration, 15) };
+  }
+  function moving(e: React.PointerEvent) {
+    const d = drag.current;
+    if (!d) return;
+    const delta = snap(((e.clientY - d.y) / PX_PER_HOUR) * 60);
+    if (d.mode === "move") onTime(hhmm(clampStart(d.start + delta)));
+    else onDuration(Math.max(15, snap(d.dur + delta)));
+  }
+  const drop = () => { drag.current = null; };
+  const day = jParts(date);
+  const holiday = holidayName(day.y, day.m, day.d) ?? (new Date(`${date}T12:00:00`).getDay() === 5 ? "جمعه" : undefined);
 
   return (
     <aside className="self-start rounded-xl border border-line bg-card2 p-3 text-xs" aria-label="تقویم روز مسئول">
       <div className="mb-3 flex items-center justify-between">
         <button type="button" aria-label="روز قبل" className="rounded-full p-1 hover:bg-ov" onClick={() => setDate(addDays(date, -1))}><ChevronRight size={14} /></button>
-        <span className="text-[13px] font-extrabold">{dayLabel(date)}</span>
+        <span className={cn("text-[13px] font-extrabold", holiday && "text-danger")}>{dayLabel(date)}</span>
         <button type="button" aria-label="روز بعد" className="rounded-full p-1 hover:bg-ov" onClick={() => setDate(addDays(date, 1))}><ChevronLeft size={14} /></button>
       </div>
+      {holiday && <p className="mb-2 rounded-md bg-danger-soft px-2 py-1 text-center text-danger">تعطیل{holiday !== "جمعه" && `: ${holiday}`}</p>}
+      <p className="mb-3 text-center text-hint">برای تعیین ساعت کلیک کنید یا کادر را بکشید</p>
       {rows.filter((r) => !r.due_time).length > 0 && (
         <div className="mb-2 space-y-1">
           {rows.filter((r) => !r.due_time).map((r) => (
@@ -389,11 +421,12 @@ function OwnerDay({ owner, date, setDate, draft, skipId }: { owner: string; date
         const maxCols = Math.max(1, ...blocks.map((b: any) => layout.get(b)?.cols ?? 1));
         const trackWidth = maxCols * MIN_COL;
         return (
-          <div className="overflow-x-auto overflow-y-hidden rounded-lg">
-            <div className="relative mr-10" style={{ height: dayHeight, width: trackWidth, minWidth: "100%" }}>
+          <div className="overflow-x-auto overflow-y-hidden rounded-lg pt-2">
+            <div className="relative mr-10 cursor-pointer select-none" data-testid="day-track" style={{ height: dayHeight, width: trackWidth, minWidth: "calc(100% - 2.5rem)" }}
+              onClick={(e) => { if (e.target === e.currentTarget) onTime(hhmm(clampStart(Math.floor((((e.clientY - e.currentTarget.getBoundingClientRect().top) / PX_PER_HOUR) * 60) / 15) * 15 + FIRST))); }}>
               <div className="pointer-events-none absolute inset-y-0 right-0 border-r border-line" />
               {hours.map((h, i) => (
-                <div key={h} className="absolute inset-x-0 border-t border-line/60" style={{ top: i * PX_PER_HOUR }}>
+                <div key={h} className="pointer-events-none absolute inset-x-0 border-t border-line/60" style={{ top: i * PX_PER_HOUR }}>
                   <span className="absolute -top-2 -right-10 w-9 text-left text-[10px] text-hint">{faDigits(h)}:۰۰</span>
                 </div>
               ))}
@@ -405,12 +438,15 @@ function OwnerDay({ owner, date, setDate, draft, skipId }: { owner: string; date
                 const isClash = !b.draft && clash(b);
                 return (
                   <div key={b.id} data-testid={b.draft ? "draft-block" : undefined} title={`${b.due_time} ${b.title}`}
-                    className={cn("absolute overflow-hidden rounded-lg px-1.5 py-0.5 shadow-sm ring-1 ring-inset transition",
-                      b.draft ? "z-10 border-2 border-dashed border-brand bg-brand-soft text-brand ring-0" :
+                    {...(b.draft ? { onPointerDown: (e: React.PointerEvent) => grab(e, "move"), onPointerMove: moving, onPointerUp: drop, onPointerCancel: drop } : {})}
+                    className={cn("absolute overflow-hidden rounded-lg px-1.5 py-0.5 shadow-sm ring-1 ring-inset",
+                      b.draft ? "z-10 cursor-grab touch-none border-2 border-dashed border-brand bg-brand-soft text-brand ring-0 active:cursor-grabbing" :
                       isClash ? "bg-danger-soft text-danger ring-danger-solid/20" : "bg-info-soft text-info ring-info/20")}
                     style={{ top, height: Math.max((b.duration_min / 60) * PX_PER_HOUR, 18), right: col * colWidth + (col ? 2 : 0), width: colWidth - 2 }}>
                     <p className="truncate text-[10.5px] font-bold leading-tight"><bdi dir="ltr">{faDigits(b.due_time)}</bdi></p>
                     <p className="truncate text-[10.5px] leading-tight">{b.title}</p>
+                    {b.draft && <span data-testid="draft-resize" aria-hidden className="absolute inset-x-0 bottom-0 h-1.5 cursor-ns-resize bg-brand/40"
+                      onPointerDown={(e) => grab(e, "resize")} />}
                   </div>
                 );
               })}
