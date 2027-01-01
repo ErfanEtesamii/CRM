@@ -91,12 +91,12 @@ export function Tiers({ rows, selected, pick }: { rows: any[]; selected: string;
   );
 }
 
-export function Liability({ l }: { l: any }) {
+export function Liability({ l, stack }: { l: any; stack?: boolean }) {
   return (
-    <Block icon={PiggyBank} title={<>تعهد باشگاه <Info text="مجموع چیزی که باشگاه هنوز به اعضا بدهکار است: امتیازهای مصرف‌نشده و موجودی کیف پول." /></>}>
-      <dl className="grid gap-3 sm:grid-cols-3">
+    <Block icon={PiggyBank} className={cn(stack && "flex flex-col")} title={<>تعهد باشگاه <Info text="مجموع چیزی که باشگاه هنوز به اعضا بدهکار است: امتیازهای مصرف‌نشده و موجودی کیف پول." /></>}>
+      <dl className={cn("grid gap-3 sm:grid-cols-3", stack && "xl:flex-1 xl:auto-rows-fr xl:grid-cols-1")}>
         {[["امتیاز مصرف‌نشده", count(l.points), false], ["کیف پول", money(l.wallet_rials), false], ["جمع تعهد", money(l.total_rials), true]].map(([label, v, main]) => (
-          <div key={label as string} className={cn("rounded-lg border p-3", main ? "border-accent bg-brand-soft" : "border-line bg-card2")}>
+          <div key={label as string} className={cn("flex flex-col justify-center rounded-lg border p-3", main ? "border-accent bg-brand-soft" : "border-line bg-card2")}>
             <dt className="text-xs text-hint">{label}</dt><dd className={cn("mt-1 text-base font-bold", !!main && "text-brand")}><Num>{v as string}</Num></dd>
           </div>))}
       </dl>
@@ -137,11 +137,11 @@ export function Campaigns({ rows }: { rows: any[] }) {
   const max = Math.max(1, ...rows.map((c) => c.revenue ?? 0));
   return (
     <Block icon={Megaphone} title="کمپین‌ها">
-      <ul className="space-y-2 text-sm">
+      <ul className="grid gap-3 text-sm md:grid-cols-2">
         {rows.map((c) => (
-          <li key={c.id} className="space-y-2 rounded-lg border border-line bg-card2 p-3">
+          <li key={c.id} className="min-w-0 space-y-2 rounded-lg border border-line bg-card2 p-3">
             <div className="flex items-center justify-between gap-3"><span className="truncate font-bold">{c.name}</span><span className="whitespace-nowrap rounded-full bg-brand-soft px-2.5 text-xs text-brand">استفاده {count(c.redeemed ?? 0)}</span></div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-ov8"><div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(2, ((c.revenue ?? 0) / max) * 100)}%` }} /></div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-ov8"><div className="h-full rounded-full bg-accent" style={{ width: `${c.revenue ? Math.max(2, (c.revenue / max) * 100) : 0}%` }} /></div>
             <div className="text-xs text-hint">درآمد: <b className="text-text"><Num>{money(c.revenue ?? 0)}</Num></b></div>
           </li>
         ))}

@@ -75,8 +75,9 @@ export default function ClubDashboard() {
         <div className="grid grid-cols-12 gap-4 xl:gap-6">
           <div className={cn("col-span-12 *:h-full", x.top_members?.length > 0 && "xl:col-span-7")}><Tiers rows={x.members_by_tier ?? []} selected={f.tier} pick={pick} /></div>
           {x.top_members?.length > 0 && <div className="col-span-12 *:h-full xl:col-span-5"><TopMembers rows={x.top_members} /></div>}
-          <div className={cn("col-span-12 *:h-full", x.campaigns?.length > 0 && "xl:col-span-7")}><Liability l={x.liability} /></div>
-          {x.campaigns?.length > 0 && <div className="col-span-12 *:h-full xl:col-span-5"><Campaigns rows={x.campaigns} /></div>}
+          {/* the campaign list is the tall one, so it takes the wide column and the liability figures stack beside it */}
+          {x.campaigns?.length > 0 && <div className="col-span-12 *:h-full xl:col-span-8"><Campaigns rows={x.campaigns} /></div>}
+          <div className={cn("col-span-12 *:h-full", x.campaigns?.length > 0 && "xl:col-span-4")}><Liability l={x.liability} stack={x.campaigns?.length > 0} /></div>
         </div>
       </>}
 
